@@ -82,6 +82,10 @@
   .review-item.wrong { border-color: #fca5a5; background: #fef2f2; }
   .review-item h3 { font-size: 15px; margin: 0 0 6px; line-height: 1.6; }
   .review-item p { font-size: 14px; margin: 4px 0; line-height: 1.6; }
+  .chart-btn { margin: 8px 0 4px; padding: 10px 16px; border: 1.5px solid var(--theme); border-radius: 999px; background: #fff; color: var(--theme); font-size: 15px; font-weight: 700; cursor: pointer; }
+  .chart-box { margin: 10px 0 4px; }
+  .chart-box iframe { width: 100%; height: 72vh; border: 1px solid #e2e8f0; border-radius: 12px; background: #f8fafc; }
+  .chart-fallback { font-size: 14px; color: #475569; }
   .weak-row { display: flex; justify-content: space-between; gap: 8px; padding: 10px 2px; border-bottom: 1px solid #eef2f0; font-size: 15px; }
   .badge { border-radius: 999px; padding: 2px 10px; font-size: 13px; white-space: nowrap; }
   .badge.good { background: #dcfce7; color: #15803d; }
@@ -772,6 +776,19 @@
     }
     return esc(name);
   }
+  // 一頁圖表解析（預先生成靜態檔，點開才延遲載入；失敗退回文字解析，文字解析永遠先顯示）
+  var CHART_MAP = [
+    { key: '光與聲', src: 'charts/light-sound.html', label: '光與聲圖表解析' },
+    { key: '中國史', src: 'charts/china-history.html', label: '中國史時間軸圖表' },
+    { key: '中國地理概覽', src: 'charts/china-geography.html', label: '中國地理地圖對照圖表' }
+  ];
+  function chartFor(chapter) {
+    if (!chapter) return null;
+    for (var i = 0; i < CHART_MAP.length; i++) {
+      if (String(chapter).indexOf(CHART_MAP[i].key) >= 0) return CHART_MAP[i];
+    }
+    return null;
+  }
   function renderResult(d) {
     show('view-result');
     var total = d.total != null ? d.total : (d.totalScore != null ? d.totalScore : '');
@@ -787,12 +804,16 @@
     var other = review.filter(function (r) { return r.isCorrect !== false && r.isCorrect !== true; });
     var html = '';
     if (!wrong.length) html += '<p>本卷沒有答錯的題目。</p>';
-    wrong.forEach(function (r) {
+    wrong.forEach(function (r, idx) {
+      var chart = chartFor(r.chapter);
       html += '<div class="review-item wrong"><h3>' + esc(r.question) + '</h3>' +
         '<p>你的答案：<strong>' + esc(r.studentAnswer || '未作答') + '</strong>　正確答案：<strong>' + esc(r.correctAnswer) + '</strong></p>' +
         '<p>解析：' + esc(r.explanation || '') + '</p>' +
         (r.formula ? '<p>計算式：' + esc(r.formula) + '</p>' : '') +
         (r.feynmanUrl || r.chapter ? '<p>費曼講解：' + feynmanHtml(r.feynmanUrl, r.chapter) + '</p>' : '') +
+        (chart ? '<button class="chart-btn" type="button" data-chart-src="' + esc(chart.src) +
+          '" data-chart-label="' + esc(chart.label) + '" aria-expanded="false">看圖表解析</button>' +
+          '<div class="chart-box hidden" id="chart-box-' + idx + '"></div>' : '') +
         '</div>';
     });
     if (right.length) html += '<p class="muted">答對 ' + right.length + ' 題。</p>';
@@ -820,6 +841,43 @@
     }
     els['result-feynman'].innerHTML = fh;
   }
+  // 圖表延遲載入：第一次點開才建立 iframe；載入失敗顯示 fallback，文字解析不受影響。
+  els['result-wrong'].addEventListener('click', function (ev) {
+    var btn = ev.target && ev.target.closest ? ev.target.closest('.chart-btn') : null;
+    if (!btn) return;
+    var box = btn.nextElementSibling;
+    if (!box) return;
+    var open = box.classList.toggle('hidden') === false;
+    btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+    btn.textContent = open ? '收起圖表解析' : '看圖表解析';
+    if (!open || box.dataset.loaded) return;
+    box.dataset.loaded = '1';
+    var src = btn.getAttribute('data-chart-src');
+    var label = btn.getAttribute('data-chart-label') || '圖表解析';
+    var frame = document.createElement('iframe');
+    frame.title = label;
+    frame.loading = 'lazy';
+    var done = false;
+    var timer = setTimeout(function () { fail(); }, 8000);
+    function fail() {
+      if (done) return; done = true; clearTimeout(timer);
+      box.innerHTML = '<p class="chart-fallback">圖表載入失敗，請先看上方文字解析，或<a href="' +
+        esc(src) + '" target="_blank" rel="noopener">在新分頁開啟圖表</a>。</p>';
+      delete box.dataset.loaded;
+    }
+    frame.onload = function () {
+      if (done) return;
+      // 同源靜態檔：載入後檢查是否為圖表頁（404 頁面標題不同視為失敗）
+      try {
+        var t = frame.contentDocument && frame.contentDocument.title;
+        if (!t || t.indexOf('圖表') < 0) { fail(); return; }
+      } catch (e) { /* 跨源時無法檢查，視為載入成功 */ }
+      done = true; clearTimeout(timer);
+    };
+    frame.onerror = fail;
+    frame.src = src;
+    box.appendChild(frame);
+  });
   els['btn-back-home'].onclick = function () {
     quiz = null;
     // 回地圖用快取狀態不重打 API；完成紀錄已變，強制重繪。

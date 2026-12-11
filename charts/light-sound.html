@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>光與聲｜錯題解析圖表</title>
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;background:#f8fafc;color:#1e293b;
+    font-family:"Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;
+    font-size:16px;line-height:1.65}
+  .wrap{max-width:720px;margin:0 auto;padding:20px 16px 32px}
+  .head{text-align:center;padding:18px 8px 6px}
+  .head h1{margin:8px 0 4px;font-size:30px;line-height:1.3;color:#14532d}
+  .head p{margin:0;color:#475569}
+  .tag{display:inline-block;background:#16a34a;color:#fff;font-weight:700;
+    padding:3px 14px;border-radius:999px;font-size:15px}
+  .card{background:#fff;border-radius:16px;box-shadow:0 2px 10px rgba(15,23,42,.08);
+    padding:20px 18px;margin:18px 0}
+  .card h2{margin:0 0 12px;font-size:21px;color:#16a34a;
+    border-left:6px solid #16a34a;padding-left:10px;line-height:1.4}
+  .card h3{margin:18px 0 6px;font-size:17px;color:#14532d}
+  .card p{margin:8px 0}
+  .card ul{margin:8px 0;padding-left:22px}
+  .card li{margin:5px 0}
+  figure{margin:10px 0}
+  figcaption{color:#475569;font-size:15px;margin-top:6px}
+  svg{display:block;width:100%;height:auto}
+  .mnemonic{background:#dcfce7;border:2px solid #16a34a;border-radius:16px;
+    padding:18px;text-align:center;margin:18px 0;
+    box-shadow:0 2px 10px rgba(22,163,74,.18)}
+  .mnemonic .label{color:#15803d;font-weight:700;font-size:15px;letter-spacing:2px}
+  .mnemonic .line{font-size:22px;font-weight:800;color:#14532d;line-height:1.55;margin-top:6px}
+  .tbl{width:100%;border-collapse:collapse;font-size:15px;margin:10px 0}
+  .tbl th,.tbl td{border:1px solid #cbd5e1;padding:9px 10px;text-align:left;vertical-align:top}
+  .tbl th{background:#16a34a;color:#fff}
+  .tbl tr:nth-child(even) td{background:#f0fdf4}
+  .mistakes{margin:8px 0;padding-left:22px}
+  .mistakes li{margin:9px 0}
+  .mistakes b{color:#b91c1c}
+  .summary{background:#14532d;color:#fff;border-radius:16px;padding:18px;
+    font-size:18px;font-weight:700;line-height:1.6;margin:18px 0;text-align:center}
+  .foot{color:#64748b;font-size:15px;text-align:center;padding:6px 10px 0}
+  .ray{stroke-dasharray:7 5;animation:dash 1.6s linear infinite}
+  @keyframes dash{to{stroke-dashoffset:-24}}
+  @media (prefers-reduced-motion: reduce){
+    .ray{animation:none}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="head">
+    <span class="tag">錯題解析圖表</span>
+    <h1>光與聲</h1>
+    <p>自然科・八年級上學期（國二上）單元</p>
+  </header>
+
+  <!-- ① 概念圖 -->
+  <section class="card">
+    <h2>① 概念圖</h2>
+    <p>光在同一介質中<strong>沿直線傳播</strong>；進入不同介質時，在界面改變方向，稱為<strong>折射</strong>。聲音則是<strong>振動</strong>產生的波，必須靠介質傳播。</p>
+
+    <h3>光的折射：空氣 → 水</h3>
+    <figure>
+      <svg viewBox="0 0 640 300" role="img" aria-label="光從空氣進入水的折射示意圖：折射光偏向法線">
+        <defs>
+          <marker id="arr1" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+            <path d="M0,0 L10,5 L0,10 z" fill="#d97706"></path>
+          </marker>
+        </defs>
+        <rect x="0" y="0" width="640" height="150" fill="#fef9c3"></rect>
+        <rect x="0" y="150" width="640" height="150" fill="#bae6fd"></rect>
+        <line x1="0" y1="150" x2="640" y2="150" stroke="#0284c7" stroke-width="3"></line>
+        <line x1="320" y1="18" x2="320" y2="284" stroke="#64748b" stroke-width="2" stroke-dasharray="8 6"></line>
+        <line class="ray" x1="140" y1="36" x2="316" y2="148" stroke="#d97706" stroke-width="4" marker-end="url(#arr1)"></line>
+        <line class="ray" x1="320" y1="150" x2="398" y2="272" stroke="#d97706" stroke-width="4" marker-end="url(#arr1)"></line>
+        <text x="36" y="52" font-size="20" font-weight="bold" fill="#854d0e">空氣</text>
+        <text x="36" y="262" font-size="20" font-weight="bold" fill="#075985">水</text>
+        <text x="330" y="42" font-size="17" fill="#475569">法線</text>
+        <text x="150" y="128" font-size="17" fill="#92400e">入射光</text>
+        <text x="408" y="232" font-size="17" fill="#92400e">折射光</text>
+        <text x="420" y="196" font-size="17" font-weight="bold" fill="#075985">偏向法線</text>
+      </svg>
+      <figcaption>空氣 → 水：折射光偏向法線。反過來，水 → 空氣：折射光偏離法線，所以水中魚看起來較淺，實際位置比看到的深；筷子在水裡也因此看起來彎折。折射不是光慢慢變彎，而是光在界面改變方向，進入水中後仍直線前進。</figcaption>
+    </figure>
+
+    <h3>透鏡：凸透鏡匯聚、凹透鏡發散</h3>
+    <figure>
+      <svg viewBox="0 0 640 330" role="img" aria-label="凸透鏡使平行光匯聚到焦點，凹透鏡使平行光發散的示意圖">
+        <defs>
+          <marker id="arr2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M0,0 L10,5 L0,10 z" fill="#d97706"></path>
+          </marker>
+        </defs>
+        <!-- 主軸 -->
+        <line x1="10" y1="160" x2="300" y2="160" stroke="#94a3b8" stroke-width="1.5" stroke-dasharray="6 5"></line>
+        <line x1="340" y1="160" x2="630" y2="160" stroke="#94a3b8" stroke-width="1.5" stroke-dasharray="6 5"></line>
+        <!-- 凸透鏡 -->
+        <path d="M150,42 Q202,160 150,278 Q98,160 150,42 Z" fill="#bbf7d0" stroke="#16a34a" stroke-width="3"></path>
+        <line class="ray" x1="18" y1="84" x2="168" y2="84" stroke="#d97706" stroke-width="3.5"></line>
+        <line class="ray" x1="168" y1="84" x2="262" y2="160" stroke="#d97706" stroke-width="3.5" marker-end="url(#arr2)"></line>
+        <line class="ray" x1="18" y1="160" x2="292" y2="160" stroke="#d97706" stroke-width="3.5" marker-end="url(#arr2)"></line>
+        <line class="ray" x1="18" y1="236" x2="168" y2="236" stroke="#d97706" stroke-width="3.5"></line>
+        <line class="ray" x1="168" y1="236" x2="262" y2="160" stroke="#d97706" stroke-width="3.5" marker-end="url(#arr2)"></line>
+        <circle cx="262" cy="160" r="6" fill="#dc2626"></circle>
+        <text x="104" y="316" font-size="19" font-weight="bold" fill="#14532d">凸透鏡・匯聚</text>
+        <text x="240" y="196" font-size="17" fill="#b91c1c">焦點</text>
+        <!-- 凹透鏡 -->
+        <path d="M462,42 L502,42 Q472,160 502,278 L462,278 Q492,160 462,42 Z" fill="#bbf7d0" stroke="#16a34a" stroke-width="3"></path>
+        <line class="ray" x1="348" y1="84" x2="480" y2="84" stroke="#d97706" stroke-width="3.5"></line>
+        <line class="ray" x1="480" y1="84" x2="618" y2="30" stroke="#d97706" stroke-width="3.5" marker-end="url(#arr2)"></line>
+        <line class="ray" x1="348" y1="160" x2="622" y2="160" stroke="#d97706" stroke-width="3.5" marker-end="url(#arr2)"></line>
+        <line class="ray" x1="348" y1="236" x2="480" y2="236" stroke="#d97706" stroke-width="3.5"></line>
+        <line class="ray" x1="480" y1="236" x2="618" y2="290" stroke="#d97706" stroke-width="3.5" marker-end="url(#arr2)"></line>
+        <line x1="480" y1="84" x2="384" y2="160" stroke="#94a3b8" stroke-width="1.5" stroke-dasharray="5 5"></line>
+        <line x1="480" y1="236" x2="384" y2="160" stroke="#94a3b8" stroke-width="1.5" stroke-dasharray="5 5"></line>
+        <circle cx="384" cy="160" r="6" fill="#dc2626"></circle>
+        <text x="424" y="316" font-size="19" font-weight="bold" fill="#14532d">凹透鏡・發散</text>
+      </svg>
+      <figcaption>凸透鏡中間厚、邊緣薄，使光線匯聚：矯正<strong>遠視</strong>，也用於放大鏡、相機（眼睛與相機都利用凸透鏡聚光成像）。凹透鏡中間薄、邊緣厚，使光線發散：矯正<strong>近視</strong>，門眼（貓眼）用它擴大視野。</figcaption>
+    </figure>
+
+    <h3>聲音：振動產生、需要介質</h3>
+    <figure>
+      <svg viewBox="0 0 640 300" role="img" aria-label="聲波示意圖：音調高時頻率高波形較密，響度大時振幅較大；真空無介質不能傳聲">
+        <text x="18" y="66" font-size="18" font-weight="bold" fill="#14532d">音調高</text>
+        <text x="18" y="92" font-size="16" fill="#475569">頻率高・波密</text>
+        <path d="M170,78 q10,-36 20,0 q10,36 20,0 q10,-36 20,0 q10,36 20,0 q10,-36 20,0 q10,36 20,0 q10,-36 20,0 q10,36 20,0 q10,-36 20,0 q10,36 20,0 q10,-36 20,0 q10,36 20,0"
+              fill="none" stroke="#16a34a" stroke-width="3.5"></path>
+        <text x="18" y="196" font-size="18" font-weight="bold" fill="#14532d">響度大</text>
+        <text x="18" y="222" font-size="16" fill="#475569">振幅大・波高</text>
+        <path d="M170,208 q23,-92 46,0 q23,92 46,0 q23,-92 46,0 q23,92 46,0 q23,-92 46,0 q23,92 46,0 q23,-92 46,0 q23,92 46,0"
+              fill="none" stroke="#0284c7" stroke-width="3.5"></path>
+        <text x="170" y="292" font-size="17" font-weight="bold" fill="#b91c1c">真空沒有介質 ✕ 不能傳聲</text>
+      </svg>
+      <figcaption>聲音由物體振動產生，靠空氣、水、固體等介質傳播；真空裡聽不到聲音。空氣中聲速約每秒 340 公尺，所以打雷時先看到閃電、後聽到雷聲。</figcaption>
+    </figure>
+    <ul>
+      <li><strong>音調</strong>：聲音的高低，由<strong>頻率</strong>決定——頻率越高，音調越高（越尖）。</li>
+      <li><strong>響度</strong>：聲音的大小，由<strong>振幅</strong>決定——振幅越大，響度越大（越大聲）。</li>
+      <li><strong>音色</strong>：聲音的特色，由波形決定——用來分辨不同發聲體，如鋼琴與小提琴。</li>
+    </ul>
+  </section>
+
+  <!-- ② 口訣 -->
+  <div class="mnemonic">
+    <div class="label">口 訣</div>
+    <div class="line">凸匯遠、凹散近；<br>聲靠振動傳介質，高低看頻率、大小看振幅。</div>
+  </div>
+
+  <!-- ③ 對比表 -->
+  <section class="card">
+    <h2>③ 對比表：凸透鏡 vs 凹透鏡</h2>
+    <table class="tbl">
+      <tr><th>比較</th><th>凸透鏡</th><th>凹透鏡</th></tr>
+      <tr><td>形狀</td><td>中間厚、邊緣薄</td><td>中間薄、邊緣厚</td></tr>
+      <tr><td>光線</td><td>匯聚（聚光成像）</td><td>發散（散開）</td></tr>
+      <tr><td>矯正視力</td><td>遠視</td><td>近視</td></tr>
+      <tr><td>應用</td><td>放大鏡、相機、眼睛成像</td><td>近視眼鏡、門眼擴大視野</td></tr>
+    </table>
+    <table class="tbl">
+      <tr><th>聲音要素</th><th>聽起來</th><th>由什麼決定</th></tr>
+      <tr><td>音調</td><td>高低（尖或低沉）</td><td>頻率</td></tr>
+      <tr><td>響度</td><td>大小（大聲或小聲）</td><td>振幅</td></tr>
+      <tr><td>音色</td><td>特色（分辨發聲體）</td><td>波形</td></tr>
+    </table>
+  </section>
+
+  <!-- ④ 常見錯誤 -->
+  <section class="card">
+    <h2>④ 常見錯誤</h2>
+    <ul class="mistakes">
+      <li><b>凸凹矯正搞反：</b>凸透鏡矯正遠視、凹透鏡矯正近視，記「凸匯遠、凹散近」，不要寫反。</li>
+      <li><b>以為聲音能在真空傳播：</b>聲音需要介質，真空沒有介質，不能傳聲；光則可以在真空中傳播。</li>
+      <li><b>折射方向寫反：</b>空氣 → 水偏向法線；水 → 空氣偏離法線。看水中魚時，魚的實際位置比看到的深。</li>
+      <li><b>音調與響度混淆：</b>聲音尖是頻率高（音調），聲音大是振幅大（響度），兩者不同。</li>
+      <li><b>以為折射是光慢慢變彎：</b>光只在界面改變方向，進入另一介質後仍沿直線前進。</li>
+    </ul>
+  </section>
+
+  <div class="summary">一句話總結：光直進、入水折射偏向法線，凸匯遠、凹散近；聲靠振動、需介質，高低看頻率、大小看振幅。</div>
+
+  <footer class="foot">
+    <p>依據：108 課綱自然領域・本單元費曼講解（光與聲）。<br>
+    看不懂時，回文字解析再讀一次，配合這張圖對照。</p>
+  </footer>
+
+</div>
+</body>
+</html>

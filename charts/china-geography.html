@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>中國地理概覽｜錯題解析圖表</title>
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;background:#f8fafc;color:#1e293b;
+    font-family:"PingFang TC","Microsoft JhengHei","Noto Sans TC",system-ui,sans-serif;
+    font-size:16px;line-height:1.65}
+  .wrap{max-width:720px;margin:0 auto;padding:20px 16px 32px}
+  .head{margin:8px 0 18px}
+  .head h1{font-size:26px;line-height:1.3;margin:8px 0 4px;color:#9a3412}
+  .head p{margin:0;color:#475569;font-size:15px}
+  .tag{display:inline-block;background:#ea580c;color:#fff;font-size:14px;font-weight:700;
+    padding:3px 12px;border-radius:999px}
+  .card{background:#fff;border-radius:14px;box-shadow:0 2px 10px rgba(15,23,42,.08);
+    padding:18px;margin:0 0 16px;animation:fade .45s ease both}
+  .card:nth-of-type(3){animation-delay:.06s}
+  .card:nth-of-type(4){animation-delay:.12s}
+  .card:nth-of-type(5){animation-delay:.18s}
+  @keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+  .card h2{font-size:19px;margin:0 0 10px;color:#ea580c}
+  .card p{margin:0 0 10px}
+  .card p:last-child{margin-bottom:0}
+  svg{width:100%;height:auto;display:block}
+  .caption{font-size:15px;color:#64748b;text-align:center;margin-top:6px}
+  .steps{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:15px;margin-top:12px}
+  .steps b{background:#fff7ed;border:1px solid #fed7aa;color:#9a3412;
+    border-radius:8px;padding:2px 10px}
+  .steps span{color:#ea580c;font-weight:700}
+  .mnemonic{background:#ea580c;color:#fff;border-radius:14px;padding:18px;
+    margin:0 0 16px;text-align:center;box-shadow:0 2px 10px rgba(234,88,12,.35)}
+  .mnemonic small{display:block;font-size:14px;letter-spacing:2px;opacity:.9}
+  .mnemonic strong{display:block;font-size:21px;line-height:1.55;margin-top:4px}
+  .tblwrap{overflow-x:auto}
+  .tbl{width:100%;border-collapse:collapse;font-size:15px;min-width:520px}
+  .tbl th,.tbl td{border:1px solid #e2e8f0;padding:9px 10px;text-align:left;vertical-align:top}
+  .tbl th{background:#fff7ed;color:#9a3412}
+  .tbl td:first-child{font-weight:700;white-space:nowrap;color:#9a3412}
+  .mistakes{margin:0;padding-left:22px}
+  .mistakes li{margin-bottom:10px}
+  .mistakes li:last-child{margin-bottom:0}
+  .mistakes b{color:#b91c1c}
+  .summary{background:#fff7ed;border-left:5px solid #ea580c;border-radius:10px;
+    padding:14px 16px;font-weight:700;color:#9a3412;margin:0 0 16px}
+  .foot{font-size:14px;color:#64748b;text-align:center;line-height:1.7}
+  @media (prefers-reduced-motion: reduce){
+    .card{animation:none}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="head">
+    <span class="tag">錯題解析圖表</span>
+    <h1>中國地理概覽：地圖對照</h1>
+    <p>社會｜八年級・中國地理概覽（地勢・河流・氣候・人口）</p>
+  </header>
+
+  <!-- ① 概念圖 -->
+  <section class="card">
+    <h2>① 概念圖：地勢三階梯，西高東低</h2>
+    <svg viewBox="0 0 360 315" role="img"
+      aria-label="示意圖：中國地勢由西向東分成三階梯逐漸降低，第一階梯青藏高原、第二階梯高原與盆地、第三階梯平原與丘陵；黃河在北方、長江在南方，兩河都自西向東流入海洋；夏季季風從東南方海洋吹向陸地帶來水氣，西北較乾燥。">
+      <defs>
+        <marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+          <path d="M0,0 L10,5 L0,10 z" fill="#0369a1"/>
+        </marker>
+        <marker id="arrO" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+          <path d="M0,0 L10,5 L0,10 z" fill="#ea580c"/>
+        </marker>
+      </defs>
+
+      <!-- 方位 -->
+      <text x="338" y="18" font-size="14" font-weight="bold" fill="#334155" text-anchor="middle">北</text>
+      <path d="M338,42 L338,24" stroke="#334155" stroke-width="2" marker-end="url(#arrO)"/>
+
+      <!-- 氣候標示 -->
+      <text x="175" y="34" font-size="14" font-weight="bold" fill="#b45309" text-anchor="middle">西北：乾燥</text>
+      <text x="280" y="34" font-size="14" font-weight="bold" fill="#0369a1" text-anchor="middle">東部：較濕潤</text>
+
+      <!-- 三階梯 -->
+      <path d="M10,60 L115,60 L115,252 L10,252 Z" fill="#c2410c"/>
+      <path d="M115,108 L235,108 L235,252 L115,252 Z" fill="#f59e0b"/>
+      <path d="M235,156 L322,156 L322,252 L235,252 Z" fill="#86efac"/>
+      <path d="M322,156 L352,156 L352,252 L322,252 Z" fill="#7dd3fc"/>
+      <!-- 階梯頂邊 -->
+      <path d="M10,60 L115,60 L115,108 L235,108 L235,156 L352,156"
+        fill="none" stroke="#7c2d12" stroke-width="2.5"/>
+
+      <!-- 階梯標籤 -->
+      <text x="62" y="86" font-size="14" font-weight="bold" fill="#fff" text-anchor="middle">第一階梯</text>
+      <text x="62" y="106" font-size="14" fill="#fff" text-anchor="middle">青藏高原</text>
+      <text x="62" y="126" font-size="13" fill="#ffedd5" text-anchor="middle">高原・山地</text>
+      <text x="62" y="146" font-size="13" fill="#ffedd5" text-anchor="middle">高寒</text>
+
+      <text x="175" y="134" font-size="14" font-weight="bold" fill="#451a03" text-anchor="middle">第二階梯</text>
+      <text x="175" y="154" font-size="13" fill="#451a03" text-anchor="middle">高原・盆地</text>
+
+      <text x="278" y="182" font-size="14" font-weight="bold" fill="#14532d" text-anchor="middle">第三階梯</text>
+      <text x="278" y="202" font-size="13" fill="#14532d" text-anchor="middle">平原・丘陵</text>
+      <text x="278" y="222" font-size="13" fill="#14532d" text-anchor="middle">人口密集</text>
+
+      <text x="337" y="200" font-size="13" font-weight="bold" fill="#075985" text-anchor="middle">海</text>
+      <text x="337" y="218" font-size="13" font-weight="bold" fill="#075985" text-anchor="middle">洋</text>
+
+      <!-- 河流：自西向東 -->
+      <path d="M28,178 C70,162 100,190 145,176 C190,162 225,186 270,176 C295,171 310,174 320,176"
+        fill="none" stroke="#0284c7" stroke-width="3" stroke-linecap="round" marker-end="url(#arr)"/>
+      <text x="150" y="196" font-size="14" font-weight="bold" fill="#075985" text-anchor="middle">黃河（北）</text>
+
+      <path d="M28,232 C75,218 115,240 165,228 C215,216 260,236 320,228"
+        fill="none" stroke="#0284c7" stroke-width="3.5" stroke-linecap="round" marker-end="url(#arr)"/>
+      <text x="168" y="248" font-size="14" font-weight="bold" fill="#075985" text-anchor="middle">長江（南）</text>
+
+      <!-- 夏季季風 -->
+      <path d="M348,298 C320,282 298,268 282,256" fill="none" stroke="#0369a1"
+        stroke-width="2.5" stroke-dasharray="6 4" marker-end="url(#arr)"/>
+      <text x="196" y="292" font-size="14" font-weight="bold" fill="#0369a1" text-anchor="middle">夏季季風：海洋→陸地，帶來水氣</text>
+
+      <!-- 東西標示 -->
+      <text x="20" y="276" font-size="15" font-weight="bold" fill="#9a3412">西（高）</text>
+      <text x="252" y="276" font-size="15" font-weight="bold" fill="#9a3412">東（低）</text>
+    </svg>
+    <p class="caption">示意圖，非精確地圖：只表示地勢高低、河流方向與氣候概念，不描繪國界。</p>
+    <p>地形<strong>西高東低</strong>，像三級樓梯往東降：西部多高原、山地，東部多平原、丘陵。
+    因為西高東低，黃河、長江都<strong>自西向東</strong>流入海洋，流域人口密集、農業發達。</p>
+    <div class="steps" aria-label="判讀地圖步驟">
+      <b>先看方位</b><span>→</span><b>找山脈・河流・平原</b><span>→</span><b>對照人口分布</b>
+    </div>
+  </section>
+
+  <!-- ② 口訣 -->
+  <div class="mnemonic">
+    <small>口 訣</small>
+    <strong>西高東低、南暖北冷<br>東濕西乾、人口東密西疏</strong>
+  </div>
+
+  <!-- ③ 對比表 -->
+  <section class="card">
+    <h2>③ 對比表：三大區域一次分清</h2>
+    <div class="tblwrap">
+    <table class="tbl">
+      <thead>
+        <tr><th>區域</th><th>位置</th><th>地形</th><th>氣候</th><th>人口與生活</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>東部季風區</td>
+          <td>東部沿海與平原</td>
+          <td>平原、丘陵為主</td>
+          <td>季風明顯，較濕潤；南方溫暖、北方較冷</td>
+          <td>人口、城市密集，農業發達</td>
+        </tr>
+        <tr>
+          <td>西北乾旱區</td>
+          <td>西北內陸</td>
+          <td>高原、盆地，多沙漠</td>
+          <td>乾燥，雨量少</td>
+          <td>人口較少，地廣人稀</td>
+        </tr>
+        <tr>
+          <td>青藏高原區</td>
+          <td>西部高原</td>
+          <td>高原、山地，海拔高</td>
+          <td>高寒，氣溫低</td>
+          <td>人口稀少；西部資源豐富</td>
+        </tr>
+      </tbody>
+    </table>
+    </div>
+    <p>對照訣竅：先問「在東還是西、南還是北」，再推氣候與人口，區域差異就出來了。</p>
+  </section>
+
+  <!-- ④ 常見錯誤 -->
+  <section class="card">
+    <h2>④ 常見錯誤</h2>
+    <ul class="mistakes">
+      <li><b>地勢方向寫反：</b>不是「東高西低」，是西高東低——所以大河多自西向東流。</li>
+      <li><b>黃河、長江搞混：</b>黃河在北方、長江在南方；長江水量較大，兩河流域特色不同。</li>
+      <li><b>以為各地氣候一樣：</b>南方和北方、沿海和內陸差異很大，南暖北冷、東濕西乾。</li>
+      <li><b>季風方向搞反：</b>夏季季風從海洋吹向陸地，帶來水氣；冬季季風方向相反，較乾燥寒冷。</li>
+      <li><b>以為到處都擁擠：</b>人口集中在東部沿海和平原，西部許多地區地廣人稀。</li>
+    </ul>
+  </section>
+
+  <p class="summary">一句話總結：把地形、河流、氣候、人口放在一起看，中國的區域差異就清楚了。</p>
+
+  <footer class="foot">
+    依據：國二社會「中國地理概覽」單元講解（費曼講解）整理；圖為概念示意，非精確地圖。<br>
+    看不懂時，回文字解析慢慢看，再回來對照這張圖。
+  </footer>
+
+</div>
+</body>
+</html>
