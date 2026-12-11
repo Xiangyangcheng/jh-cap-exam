@@ -8,8 +8,9 @@
 <link rel="preconnect" href="https://script.googleusercontent.com" crossorigin>
 <style>
   * { box-sizing: border-box; }
-  :root { --theme: #175cd3; --theme-soft: #eff4ff; }
-  body { margin: 0; font-family: system-ui, -apple-system, "PingFang TC", "Microsoft JhengHei", "Noto Sans TC", sans-serif; background: #eef6ee; color: #1c2733; }
+  /* --theme/--theme-soft 為科目色（applyTheme 設定）；--season-* 為季節背景色，兩者互不干擾。 */
+  :root { --theme: #175cd3; --theme-soft: #eff4ff; --season-bg: #eef6ee; --season-map-top: #e8f5e9; --season-map-bottom: #fff8e1; --season-decor: #f9a8c9; }
+  body { margin: 0; font-family: system-ui, -apple-system, "PingFang TC", "Microsoft JhengHei", "Noto Sans TC", sans-serif; background: var(--season-bg); color: #1c2733; }
   header { background: var(--theme); color: #fff; padding: 14px 16px; }
   header h1 { font-size: 19px; margin: 0; }
   header p { margin: 4px 0 0; font-size: 13px; opacity: .92; }
@@ -23,7 +24,11 @@
   .countdown { font-size: 28px; font-weight: 800; line-height: 1.3; margin: 4px 0; color: #b42318; }
   .exam-dates { font-size: 16px; font-weight: 700; line-height: 1.7; }
   /* 闖關地圖 */
-  .map-wrap { background: linear-gradient(180deg, #e8f5e9, #fff8e1); border-radius: 14px; padding: 6px 2px; contain: layout paint; }
+  .map-wrap { background: linear-gradient(180deg, var(--season-map-top), var(--season-map-bottom)); border-radius: 14px; padding: 6px 2px; contain: layout paint; }
+  .season-label { margin-left: auto; font-weight: 700; color: #475569; }
+  /* 季節裝飾緩降／漂移：輕量 transform 動畫，reduced-motion 與分頁隱藏時停用（見下方）。 */
+  .season-drift { transform-box: fill-box; animation: season-drift 5s ease-in-out infinite alternate; }
+  @keyframes season-drift { from { transform: translateY(0); } to { transform: translateY(7px); } }
   .map-wrap svg { display: block; width: 100%; height: auto; }
   .map-legend { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 13px; color: #475569; margin-top: 8px; }
   .map-current-ring { transform-origin: center; transform-box: fill-box; animation: map-pulse 1.6s ease-in-out infinite; }
@@ -98,9 +103,9 @@
   .transcript { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 12px; font-size: 15px; line-height: 1.7; white-space: pre-wrap; }
   .transcript-box { margin: 8px 0; }
   .transcript-box summary { cursor: pointer; font-weight: 700; padding: 8px 2px; }
-  body.anim-paused .map-current-ring, body.anim-paused .level-node.current { animation-play-state: paused; }
+  body.anim-paused .map-current-ring, body.anim-paused .level-node.current, body.anim-paused .season-drift { animation-play-state: paused; }
   @media (prefers-reduced-motion: reduce) {
-    .map-current-ring, .level-node.current, .level-node.passed, .feedback.good { animation: none; }
+    .map-current-ring, .level-node.current, .level-node.passed, .feedback.good, .season-drift { animation: none; }
   }
   @media (max-width: 420px) {
     .day { min-height: 64px; padding: 6px 1px; }
@@ -126,7 +131,7 @@
       <h2>今日地圖</h2>
       <div class="map-wrap" id="map-wrap" role="img" aria-label="闖關地圖：今日關卡往前通往第三次考試旗幟"></div>
       <div class="map-legend">
-        <span>★ 已完成</span><span>◎ 目前關卡</span><span>○ 待解鎖</span><span>⚑ 第三次考試</span>
+        <span>★ 已完成</span><span>◎ 目前關卡</span><span>○ 待解鎖</span><span>⚑ 第三次考試</span><span class="season-label" id="season-label"></span>
       </div>
       <p class="task-line" id="task-line">載入中…</p>
       <p class="muted" id="task-note"></p>
@@ -208,6 +213,123 @@
   };
   var WEEKDAY_LABEL = ['日', '一', '二', '三', '四', '五', '六'];
 
+  /* season-theme:start */
+  // 背景主題隨系統時間（月份）自動變化：純前端判斷，不影響科目色、旗幟紅、計分與後端。
+  // 春 3–5 月森林＋櫻花粉綠；夏 6–8 月大海藍＋浪花；秋 9–11 月高山楓紅橘；
+  // 冬 12–2 月選「雪山」藍白：沉靜感配合考試倒數、深色字對比可讀；
+  // 不選火山暖色，避免與衝刺紅／旗幟紅混淆。
+  // 每月細微變化以資料表呈現：同季節三個月漸層逐步加深、裝飾數量（n）遞增。
+  // 欄位：bg 頁面底色、top/bottom 地圖漸層、path 路徑底色、decor/decor2 裝飾色、n 裝飾數量。
+  var SEASON_THEMES = {
+    spring: { label: '春・森林櫻花', months: {
+      3: { bg: '#eef6ee', top: '#e8f5e9', bottom: '#fff0f3', path: '#b7c9a8', decor: '#f9a8c9', decor2: '#4d9b6a', n: 8 },
+      4: { bg: '#e9f5e3', top: '#dff0dc', bottom: '#ffe4ec', path: '#a9c79b', decor: '#f472b6', decor2: '#3f8f5f', n: 12 },
+      5: { bg: '#e3f2d8', top: '#d3ecd2', bottom: '#ffd9e6', path: '#98bd8a', decor: '#ec4899', decor2: '#357a50', n: 16 } } },
+    summer: { label: '夏・大海浪花', months: {
+      6: { bg: '#e6f2fb', top: '#d9f0fb', bottom: '#e8fbff', path: '#9fc6d8', decor: '#0284c7', decor2: '#f59e0b', n: 6 },
+      7: { bg: '#ddf0fb', top: '#c8e9fb', bottom: '#d9f7ff', path: '#8ab8d2', decor: '#0369a1', decor2: '#f59e0b', n: 9 },
+      8: { bg: '#d2ebfa', top: '#b7e2f8', bottom: '#c9f0ff', path: '#74a9c9', decor: '#075985', decor2: '#d97706', n: 12 } } },
+    autumn: { label: '秋・高山楓紅', months: {
+      9:  { bg: '#fdf1e3', top: '#fff3e0', bottom: '#fde8d7', path: '#cbb08a', decor: '#ea580c', decor2: '#a16207', n: 8 },
+      10: { bg: '#fbe8d3', top: '#ffe6c7', bottom: '#fbd9b8', path: '#c19a6b', decor: '#c2410c', decor2: '#92400e', n: 12 },
+      11: { bg: '#f9dfc4', top: '#ffdcb0', bottom: '#f8c99a', path: '#b48352', decor: '#9a3412', decor2: '#78350f', n: 16 } } },
+    winter: { label: '冬・雪山', months: {
+      12: { bg: '#edf4fb', top: '#e3eef9', bottom: '#ffffff', path: '#b8cbdd', decor: '#ffffff', decor2: '#7aa5c4', n: 8 },
+      1:  { bg: '#e6eff9', top: '#d7e7f5', bottom: '#f4f9ff', path: '#a8bfd6', decor: '#ffffff', decor2: '#5b8ab5', n: 12 },
+      2:  { bg: '#eef6fc', top: '#e8f1f9', bottom: '#ffffff', path: '#b8cbdd', decor: '#ffffff', decor2: '#7aa5c4', n: 16 } } }
+  };
+  var SEASON_MONTHS = { spring: [3, 4, 5], summer: [6, 7, 8], autumn: [9, 10, 11], winter: [12, 1, 2] };
+  function seasonForMonth(m) {
+    if (m >= 3 && m <= 5) return 'spring';
+    if (m >= 6 && m <= 8) return 'summer';
+    if (m >= 9 && m <= 11) return 'autumn';
+    return 'winter'; // 12、1、2
+  }
+  // 預覽參數 ?theme=spring|summer|autumn|winter、?month=1-12（與既有 ?test=1 不衝突）。
+  // 規則：theme 定季節；month 在該季節內則定月份變體，不在則用該季首月；
+  // 只有 month 時由月份推季節；都沒有（或無效）時依當月自動。
+  function resolveSeasonTheme(search, nowMonth) {
+    var tm = /[?&]theme=(spring|summer|autumn|winter)(?:&|$)/.exec(search || '');
+    var mm = /[?&]month=(\d{1,2})(?:&|$)/.exec(search || '');
+    var pMonth = mm ? Number(mm[1]) : null;
+    if (pMonth != null && (pMonth < 1 || pMonth > 12)) pMonth = null;
+    var key, month;
+    if (tm) {
+      key = tm[1];
+      month = (pMonth != null && SEASON_MONTHS[key].indexOf(pMonth) >= 0) ? pMonth
+        : (SEASON_MONTHS[key].indexOf(nowMonth) >= 0 ? nowMonth : SEASON_MONTHS[key][0]);
+    } else if (pMonth != null) {
+      month = pMonth; key = seasonForMonth(month);
+    } else {
+      month = nowMonth; key = seasonForMonth(month);
+    }
+    var t = SEASON_THEMES[key];
+    return { key: key, label: t.label, month: month, preview: !!(tm || pMonth != null),
+             colors: t.months[month] };
+  }
+  /* season-theme:end */
+  var SEASON = resolveSeasonTheme(window.location.search, new Date().getMonth() + 1);
+  function applySeason() {
+    var c = SEASON.colors, root = document.documentElement.style;
+    root.setProperty('--season-bg', c.bg);
+    root.setProperty('--season-map-top', c.top);
+    root.setProperty('--season-map-bottom', c.bottom);
+    root.setProperty('--season-decor', c.decor);
+    document.body.setAttribute('data-season', SEASON.key);
+    els['season-label'].textContent = SEASON.label + '・' + SEASON.month + '月' +
+      (SEASON.preview ? '（預覽）' : '');
+  }
+  // 季節裝飾（背景層、只放左右邊緣，不遮擋路徑節點與標籤；數量由月份資料表控制）。
+  function seasonDecorSvg(W, H) {
+    var c = SEASON.colors, out = '', i, x, y;
+    function edge(i) { return { x: i % 2 ? W - 30 - (i * 13) % 22 : 18 + (i * 17) % 22,
+                                y: 26 + (i * 53) % Math.max(40, H - 52) }; }
+    if (SEASON.key === 'spring') {
+      // 邊緣小樹（樹幹＋樹冠）
+      [[22, 70], [W - 22, 150], [22, H - 80]].forEach(function (t) {
+        out += '<rect x="' + (t[0] - 2) + '" y="' + t[1] + '" width="4" height="14" fill="#8a6d4b" opacity=".7"/>' +
+          '<circle cx="' + t[0] + '" cy="' + (t[1] - 8) + '" r="13" fill="' + c.decor2 + '" opacity=".55"/>' +
+          '<circle cx="' + (t[0] + 8) + '" cy="' + t[1] + '" r="9" fill="' + c.decor + '" opacity=".6"/>';
+      });
+      for (i = 0; i < c.n; i++) { var p = edge(i);
+        out += '<ellipse class="season-drift" style="animation-delay:' + (i % 5) * 0.7 + 's" cx="' + p.x +
+          '" cy="' + p.y + '" rx="5" ry="3.5" fill="' + c.decor + '" opacity=".55"/>'; }
+    } else if (SEASON.key === 'summer') {
+      // 右上太陽＋邊緣浪花弧線
+      out += '<circle cx="' + (W - 34) + '" cy="38" r="15" fill="' + c.decor2 + '" opacity=".75"/>';
+      for (i = 0; i < 8; i++) { var a = i * Math.PI / 4;
+        out += '<line x1="' + (W - 34 + Math.cos(a) * 19) + '" y1="' + (38 + Math.sin(a) * 19) +
+          '" x2="' + (W - 34 + Math.cos(a) * 25) + '" y2="' + (38 + Math.sin(a) * 25) +
+          '" stroke="' + c.decor2 + '" stroke-width="3" stroke-linecap="round" opacity=".7"/>'; }
+      for (i = 0; i < c.n; i++) { var q = edge(i); x = q.x - 14; y = q.y;
+        out += '<path class="season-drift" style="animation-delay:' + (i % 5) * 0.7 + 's" d="M ' + x + ' ' + y + ' q 7 -8 14 0 q 7 8 14 0" fill="none" stroke="' + c.decor +
+          '" stroke-width="3" stroke-linecap="round" opacity=".45"/>'; }
+    } else if (SEASON.key === 'autumn') {
+      // 上下邊緣山形＋楓葉點（橘色系，與旗幟紅區隔）
+      out += '<polygon points="0,64 44,14 88,64" fill="' + c.decor2 + '" opacity=".28"/>' +
+        '<polygon points="' + (W - 88) + ',' + H + ' ' + (W - 44) + ',' + (H - 54) + ' ' + W + ',' + H +
+        '" fill="' + c.decor2 + '" opacity=".28"/>';
+      for (i = 0; i < c.n; i++) { var r = edge(i);
+        out += '<polygon class="season-drift" style="animation-delay:' + (i % 5) * 0.7 + 's" points="' +
+          r.x + ',' + (r.y - 6) + ' ' + (r.x + 5) + ',' + r.y + ' ' + r.x + ',' + (r.y + 6) + ' ' +
+          (r.x - 5) + ',' + r.y + '" fill="' + c.decor + '" opacity=".55"/>'; }
+    } else { // winter 雪山
+      // 上下邊緣雪山形（山體＋白色雪帽）＋雪點
+      out += '<polygon points="0,70 46,16 92,70" fill="' + c.decor2 + '" opacity=".4"/>' +
+        '<polygon points="34,32 46,16 58,32 50,27 46,31 42,27" fill="#ffffff" opacity=".95"/>' +
+        '<polygon points="' + (W - 92) + ',' + H + ' ' + (W - 46) + ',' + (H - 58) + ' ' + W + ',' + H +
+        '" fill="' + c.decor2 + '" opacity=".4"/>' +
+        '<polygon points="' + (W - 58) + ',' + (H - 42) + ' ' + (W - 46) + ',' + (H - 58) + ' ' +
+        (W - 34) + ',' + (H - 42) + ' ' + (W - 42) + ',' + (H - 47) + ' ' + (W - 46) + ',' + (H - 43) +
+        ' ' + (W - 50) + ',' + (H - 47) + '" fill="#ffffff" opacity=".95"/>';
+      for (i = 0; i < c.n; i++) { var w = edge(i);
+        out += '<circle class="season-drift" style="animation-delay:' + (i % 5) * 0.7 + 's" cx="' + w.x +
+          '" cy="' + w.y + '" r="3.5" fill="#ffffff" stroke="' + c.decor2 + '" stroke-width="1" opacity=".9"/>'; }
+    }
+    return out;
+  }
+
+
   var stored = loadConfig();
   var cfg = {
     apiUrl: DEFAULT_CONFIG.apiUrl,
@@ -223,7 +345,7 @@
 
   var els = {};
   ['view-home','view-quiz','view-result','error-box','goal-line','exam-dates','countdown',
-   'map-wrap','month-watermark','week','task-line','task-note','btn-start',
+   'map-wrap','season-label','month-watermark','week','task-line','task-note','btn-start',
    'level-nodes','level-caption','quiz-body','feedback-box','btn-action',
    'result-score','result-meta','result-wrong','result-weakness','result-feynman','btn-back-home'
   ].forEach(function (id) { els[id] = document.getElementById(id); });
@@ -394,7 +516,8 @@
       d += ' C ' + prev.x + ' ' + midY + ', ' + cur.x + ' ' + midY + ', ' + cur.x + ' ' + cur.y;
     }
     var svg = '<svg viewBox="0 0 ' + W + ' ' + H + '" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">';
-    svg += '<path d="' + d + '" fill="none" stroke="#b7c9a8" stroke-width="14" stroke-linecap="round"/>';
+    svg += seasonDecorSvg(W, H); // 背景裝飾層，先畫，路徑與節點在其上
+    svg += '<path d="' + d + '" fill="none" stroke="' + SEASON.colors.path + '" stroke-width="14" stroke-linecap="round"/>';
     svg += '<path d="' + d + '" fill="none" stroke="#ffffff" stroke-width="3" stroke-dasharray="2 10" stroke-linecap="round"/>';
     nodes.forEach(function (n, idx) {
       var p = pts[idx];
@@ -412,9 +535,9 @@
       var anchor = p.x < 150 ? 'start' : p.x > 210 ? 'end' : 'middle';
       var lx = anchor === 'start' ? p.x + 34 : anchor === 'end' ? p.x - 34 : p.x;
       var ly = anchor === 'middle' ? p.y + 44 : p.y - 2;
-      svg += '<text x="' + lx + '" y="' + ly + '" text-anchor="' + anchor + '" font-size="14" font-weight="700" fill="#1c2733">' + esc(n.label) + '</text>';
+      svg += '<text x="' + lx + '" y="' + ly + '" text-anchor="' + anchor + '" font-size="14" font-weight="700" fill="#1c2733" stroke="#ffffff" stroke-width="3" style="paint-order:stroke">' + esc(n.label) + '</text>';
       if (n.sub) {
-        svg += '<text x="' + lx + '" y="' + (ly + 17) + '" text-anchor="' + anchor + '" font-size="12" fill="#64748b">' + esc(n.sub) + '</text>';
+        svg += '<text x="' + lx + '" y="' + (ly + 17) + '" text-anchor="' + anchor + '" font-size="12" fill="#475569" stroke="#ffffff" stroke-width="3" style="paint-order:stroke">' + esc(n.sub) + '</text>';
       }
     });
     svg += '</svg>';
@@ -892,6 +1015,7 @@
     document.body.classList.toggle('anim-paused', document.hidden);
   });
 
+  applySeason();
   loadHome();
 })();
 </script>
