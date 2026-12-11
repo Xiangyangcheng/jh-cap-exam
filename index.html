@@ -2,40 +2,49 @@
 <html lang="zh-Hant">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>國中會考・考生專用考試頁</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>考生專用考試頁</title>
 <style>
   * { box-sizing: border-box; }
   body { margin: 0; font-family: system-ui, -apple-system, "PingFang TC", "Microsoft JhengHei", "Noto Sans TC", sans-serif; background: #f4f6f8; color: #1c2733; }
-  header { background: #175cd3; color: #fff; padding: 14px 16px; display: flex; align-items: center; justify-content: space-between; position: sticky; top: 0; z-index: 10; }
+  header { background: #175cd3; color: #fff; padding: 14px 16px; }
   header h1 { font-size: 19px; margin: 0; }
-  header .sub { font-size: 12px; opacity: .85; margin-top: 2px; }
-  header button { background: rgba(255,255,255,.18); color: #fff; border: 1px solid rgba(255,255,255,.4); border-radius: 8px; padding: 8px 12px; font-size: 14px; }
   main { max-width: 720px; margin: 0 auto; padding: 16px 14px 48px; }
   .card { background: #fff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 16px; margin-bottom: 14px; }
   .card h2 { font-size: 17px; margin: 0 0 8px; }
   .card p { margin: 6px 0; line-height: 1.6; font-size: 15px; }
   .muted { color: #64748b; font-size: 13px; }
-  .big-btn { display: block; width: 100%; min-height: 56px; border: none; border-radius: 12px; background: #175cd3; color: #fff; font-size: 17px; font-weight: 600; margin: 8px 0; padding: 12px; }
-  .big-btn:disabled { background: #cbd5e1; color: #64748b; }
+  .exam-dates { font-size: 17px; font-weight: 700; line-height: 1.7; }
+  .countdown { font-size: 30px; font-weight: 800; line-height: 1.3; margin: 4px 0; }
+  .week-wrap { position: relative; overflow: hidden; border-radius: 12px; padding: 14px 8px 10px; background: #fff; }
+  .month-watermark { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: clamp(56px, 16vw, 96px); font-weight: 800; color: rgba(100,116,139,.13); pointer-events: none; white-space: nowrap; }
+  .week { position: relative; display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; }
+  .day { min-height: 72px; border-radius: 10px; padding: 8px 2px; text-align: center; border: 2px solid transparent; }
+  .day .wd { font-size: 13px; font-weight: 700; }
+  .day .md { font-size: 12px; margin-top: 2px; }
+  .day .dn { font-size: 20px; font-weight: 800; line-height: 1.2; }
+  .day.past { background: #e5e7eb; color: #6b7280; }
+  .day.today { background: #16a34a; color: #fff; }
+  .day.future { background: #fde047; color: #713f12; }
+  .day.exam { background: #dc2626; color: #fff; }
+  .day.exam.today { border-color: #14532d; box-shadow: 0 0 0 3px #86efac inset; }
+  .task-line { font-size: 18px; font-weight: 700; line-height: 1.7; }
+  .big-btn { display: block; width: 100%; min-height: 60px; border: none; border-radius: 12px; background: #175cd3; color: #fff; font-size: 18px; font-weight: 700; margin: 10px 0 0; padding: 12px; cursor: pointer; }
+  .big-btn:disabled { background: #cbd5e1; color: #64748b; cursor: default; }
   .big-btn.secondary { background: #fff; color: #175cd3; border: 1.5px solid #175cd3; }
   .big-btn.danger { background: #b42318; }
-  .opt { display: block; width: 100%; text-align: left; min-height: 56px; border: 1.5px solid #cbd5e1; background: #fff; border-radius: 12px; font-size: 16px; line-height: 1.5; padding: 12px 14px; margin: 8px 0; }
+  .progress { font-size: 15px; font-weight: 700; margin: 0 0 12px; }
+  .question { background: #fff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 16px; margin-bottom: 14px; }
+  .question h2 { font-size: 18px; line-height: 1.7; margin: 0 0 8px; }
+  .qno { font-size: 14px; color: #475569; font-weight: 700; margin-bottom: 6px; }
+  .opt { display: block; width: 100%; text-align: left; min-height: 56px; border: 1.5px solid #cbd5e1; background: #fff; border-radius: 12px; font-size: 16px; line-height: 1.5; padding: 12px 14px; margin: 8px 0; cursor: pointer; }
   .opt[aria-pressed="true"] { border-color: #175cd3; background: #eff4ff; box-shadow: 0 0 0 2px #b2ccff inset; }
   .opt .key { display: inline-block; width: 26px; height: 26px; line-height: 26px; text-align: center; border-radius: 50%; background: #e2e8f0; margin-right: 8px; font-weight: 700; }
   .opt[aria-pressed="true"] .key { background: #175cd3; color: #fff; }
-  .nav-row { display: flex; gap: 8px; margin: 12px 0; }
-  .nav-row button { flex: 1; min-height: 48px; border-radius: 10px; border: 1.5px solid #cbd5e1; background: #fff; font-size: 15px; }
-  .qnum { display: inline-block; min-width: 36px; height: 36px; line-height: 36px; text-align: center; border-radius: 8px; border: 1.5px solid #cbd5e1; background: #fff; margin: 3px; font-size: 14px; }
-  .qnum.answered { background: #dcfce7; border-color: #16a34a; }
-  .qnum.marked { border-color: #f59e0b; background: #fef3c7; }
-  .qnum.current { border-color: #175cd3; background: #175cd3; color: #fff; }
-  .chip { display: inline-block; background: #eef2ff; color: #175cd3; border-radius: 999px; padding: 2px 10px; font-size: 13px; margin-right: 6px; }
   .score { font-size: 52px; font-weight: 800; line-height: 1; margin: 8px 0; }
   .pass { color: #15803d; } .fail { color: #b42318; }
   .review-item { border: 1px solid #e2e8f0; border-radius: 10px; padding: 12px; margin: 10px 0; }
   .review-item.wrong { border-color: #fca5a5; background: #fef2f2; }
-  .review-item.right { border-color: #bbf7d0; background: #f0fdf4; }
   .review-item h3 { font-size: 15px; margin: 0 0 6px; line-height: 1.6; }
   .review-item p { font-size: 14px; margin: 4px 0; line-height: 1.6; }
   .weak-row { display: flex; justify-content: space-between; gap: 8px; padding: 10px 2px; border-bottom: 1px solid #eef2f0; font-size: 15px; }
@@ -44,83 +53,45 @@
   .badge.mid { background: #fef9c3; color: #854d0e; }
   .badge.bad { background: #fee2e2; color: #b42318; }
   .badge.na { background: #e2e8f0; color: #475569; }
-  label { display: block; font-size: 14px; font-weight: 600; margin: 12px 0 4px; }
-  input[type="text"], input[type="password"], input[type="url"] { width: 100%; min-height: 48px; border: 1.5px solid #cbd5e1; border-radius: 10px; padding: 10px 12px; font-size: 15px; }
   .error { background: #fef2f2; border: 1px solid #fca5a5; color: #7f1d1d; border-radius: 10px; padding: 12px; margin: 12px 0; font-size: 15px; line-height: 1.6; }
   .hidden { display: none !important; }
   audio { width: 100%; margin: 8px 0; }
   .transcript { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 12px; font-size: 15px; line-height: 1.7; white-space: pre-wrap; }
-  .stepbar { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; }
-  .stepbar span { font-size: 13px; background: #eef2ff; border-radius: 999px; padding: 4px 10px; }
-  .stepbar span.done { background: #dcfce7; }
+  @media (max-width: 420px) {
+    .day { min-height: 64px; padding: 6px 1px; }
+    .day .dn { font-size: 17px; }
+    .countdown { font-size: 26px; }
+  }
 </style>
 </head>
 <body>
-<header>
-  <div>
-    <h1>國中會考・考生專用考試頁</h1>
-    <div class="sub">只看到考試・交卷後立即批改・成績回傳紀錄</div>
-  </div>
-  <button id="btn-settings" type="button">設定</button>
-</header>
+<header><h1>考生專用考試頁</h1></header>
 <main>
-  <div id="view-setup" class="hidden">
+  <div id="view-home">
     <div class="card">
-      <h2>後端 API 設定（家長設定一次即可）</h2>
-      <p class="muted">本頁已預設連線到國中會考 GAS 後端 API，開啟即可取題與交卷；如需更換後端，可在此修改執行網址（/exec 結尾）與 Token。本頁不內含任何題目，不會用假資料。</p>
-      <label for="in-api">API 執行網址（/exec）</label>
-      <input id="in-api" type="url" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off">
-      <label for="in-token">API Token（若後端有設定，選填）</label>
-      <input id="in-token" type="password" placeholder="與 Script Properties 的 JH_API_TOKEN 相同" autocomplete="off">
-      <label for="in-name">考生姓名（顯示用）</label>
-      <input id="in-name" type="text" placeholder="考生" autocomplete="off">
-      <label for="in-grade">學年</label>
-      <input id="in-grade" type="text" value="八" autocomplete="off">
-      <p><label style="display:inline;font-weight:400;"><input id="in-test" type="checkbox"> 測試作答（本次交卷標註為測試，不計入正式學習紀錄）</label></p>
-      <button class="big-btn" id="btn-save-config" type="button">儲存並開始</button>
-      <p class="muted">設定只存在這台裝置的瀏覽器裡，不會上傳或分享給他人。</p>
-    </div>
-  </div>
-
-  <div id="view-home" class="hidden">
-    <div class="card" id="card-daily">
-      <h2>今日小考</h2>
-      <p id="daily-info" class="muted">載入中…</p>
-      <button class="big-btn" id="btn-start-daily" type="button" disabled>開始今日小考</button>
+      <h2>第三次考試</h2>
+      <div class="exam-dates" id="exam-dates">2027-01-14、2027-01-15、2027-01-18</div>
+      <div class="countdown" id="countdown"></div>
     </div>
     <div class="card">
-      <h2>章節小考</h2>
-      <p class="muted">只列出已有有效題目的單元；尚無入庫題目的單元不會出現。</p>
-      <div id="chapter-list"><p class="muted">載入中…</p></div>
+      <h2>本週</h2>
+      <div class="week-wrap">
+        <div class="month-watermark" id="month-watermark" aria-hidden="true"></div>
+        <div class="week" id="week"></div>
+      </div>
     </div>
     <div class="card">
-      <h2>錯題重測</h2>
-      <p class="muted">到期（2 天後／7 天後）的錯題，兩次通過才從錯題庫移除。</p>
-      <button class="big-btn secondary" id="btn-start-retest" type="button">開始錯題重測</button>
-    </div>
-    <div class="card">
-      <h2>練習卷（15 題）</h2>
-      <p class="muted">混合當期單元出題，已備存單元不混入；題庫不足 15 題時無法開卷。</p>
-      <button class="big-btn secondary" id="btn-start-practice" type="button">開始練習卷</button>
+      <h2>今日任務</h2>
+      <p class="task-line" id="task-line">載入中…</p>
+      <p class="muted" id="task-note"></p>
+      <button class="big-btn" id="btn-start" type="button">開始</button>
     </div>
   </div>
 
   <div id="view-quiz" class="hidden">
-    <div class="card">
-      <div id="quiz-meta" class="muted"></div>
-      <div class="stepbar" id="quiz-steps"></div>
-      <div id="quiz-timer" class="muted">用時 00:00</div>
-      <div id="quiz-body"></div>
-      <div id="quiz-nav" class="nav-row"></div>
-      <div id="quiz-qnums"></div>
-      <div class="nav-row">
-        <button id="btn-prev" type="button">上一題</button>
-        <button id="btn-mark" type="button">標記不確定</button>
-        <button id="btn-next" type="button">下一題</button>
-      </div>
-      <button class="big-btn danger hidden" id="btn-submit" type="button">交卷</button>
-      <button class="big-btn secondary" id="btn-quit-quiz" type="button">回考試首頁（本次不計分）</button>
-    </div>
+    <p class="progress" id="quiz-progress"></p>
+    <div id="quiz-body"></div>
+    <button class="big-btn danger" id="btn-submit" type="button">交卷</button>
   </div>
 
   <div id="view-result" class="hidden">
@@ -141,7 +112,7 @@
       <h2>費曼講解</h2>
       <div id="result-feynman"></div>
     </div>
-    <button class="big-btn" id="btn-back-home" type="button">回考試首頁</button>
+    <button class="big-btn" id="btn-back-home" type="button">回首頁</button>
   </div>
 
   <div id="error-box" class="error hidden"></div>
@@ -150,60 +121,196 @@
 <script>
 (function () {
   'use strict';
+  /*
+    AI 預先生成補題規則（後台作業，不顯示於考生入口）：
+    補題必須可追溯 108 課綱單元與學習內容，出處如實記錄；
+    不可捏造課綱代碼、頁碼、歷屆年份或連結；
+    無法查證者標記待查核，不入庫為有效題。本頁不呼叫 AI API。
+  */
   var CONFIG_KEY = 'jh-cap-config-v1';
-  // 預設後端（2026-12-11 部署）：考生開啟連結即可作答，設定畫面仍可修改。
+  var KNOWN_EXAM_DATES = ['2027-01-14', '2027-01-15', '2027-01-18'];
+  var SPRINT_START = '2027-01-09';
+  var SPRINT_END = '2027-01-13';
+  // 正式預設：每次載入覆蓋舊值，避免舊裝置紀錄干擾正式使用。
   var DEFAULT_CONFIG = {
     apiUrl: 'https://script.google.com/macros/s/AKfycbzDrotwhJLhs7uo0TDzkMX-HPL-Wiu1sFbd98eVsvlmHw1mjIJvj2M2whtFXin2j7hP/exec',
     token: 'a21cc383573293c7810dc547',
     studentName: '考生',
     grade: '八'
   };
-  var cfg = loadConfig();
-  if (!cfg.defaultsApplied) {
-    ['apiUrl', 'token', 'studentName', 'grade'].forEach(function (k) {
-      if (!cfg[k]) cfg[k] = DEFAULT_CONFIG[k];
-    });
-    cfg.defaultsApplied = true;
-    saveConfig(cfg);
-  }
-  if (!cfg.studentId) { cfg.studentId = 'stu-' + Math.random().toString(36).slice(2, 10); saveConfig(cfg); }
+  var WEEKDAY_SUBJECT = { 1: '數學', 2: '國文', 3: '英文', 4: '社會', 5: '自然' }; // getDay(): 1=週一…5=週五
+  var WEEKDAY_LABEL = ['日', '一', '二', '三', '四', '五', '六'];
+
+  var stored = loadConfig();
+  var cfg = {
+    apiUrl: DEFAULT_CONFIG.apiUrl,
+    token: DEFAULT_CONFIG.token,
+    studentName: DEFAULT_CONFIG.studentName,
+    grade: DEFAULT_CONFIG.grade,
+    // 保留既有 studentId，維持出題頻率與錯題紀錄的連續性；無則產生。
+    studentId: stored.studentId || ('stu-' + Math.random().toString(36).slice(2, 10)),
+    // 預設正式作答；僅 ?test=1 的隱藏方式可標註測試，入口不顯示。
+    testMode: /[?&]test=1(?:&|$)/.test(window.location.search)
+  };
+  saveConfig(cfg);
 
   var els = {};
-  ['view-setup','view-home','view-quiz','view-result','error-box','btn-settings',
-   'in-api','in-token','in-name','in-grade','in-test','btn-save-config',
-   'card-daily','daily-info','btn-start-daily','chapter-list','btn-start-retest','btn-start-practice',
-   'quiz-meta','quiz-steps','quiz-timer','quiz-body','quiz-nav','quiz-qnums','btn-prev','btn-mark','btn-next','btn-submit','btn-quit-quiz',
+  ['view-home','view-quiz','view-result','error-box','exam-dates','countdown',
+   'month-watermark','week','task-line','task-note','btn-start',
+   'quiz-progress','quiz-body','btn-submit',
    'result-score','result-meta','result-wrong','result-weakness','result-feynman','btn-back-home'
   ].forEach(function (id) { els[id] = document.getElementById(id); });
 
-  var quiz = null; // {mode, node, subject, questions, answers:{qid:{answer,timeMs,marked}}, idx, qStart, timerId, startedAt}
-  var dailyCache = null;
+  var quiz = null;
+  var homeState = null;
 
   function loadConfig() { try { return JSON.parse(localStorage.getItem(CONFIG_KEY)) || {}; } catch (e) { return {}; } }
   function saveConfig(c) { try { localStorage.setItem(CONFIG_KEY, JSON.stringify(c)); } catch (e) {} }
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
   function show(viewId) {
-    ['view-setup','view-home','view-quiz','view-result'].forEach(function (v) {
+    ['view-home','view-quiz','view-result'].forEach(function (v) {
       document.getElementById(v).classList.toggle('hidden', v !== viewId);
     });
     hideError();
     window.scrollTo(0, 0);
   }
-  function showError(msg, withSettings) {
-    els['error-box'].innerHTML = esc(msg) + (withSettings ? ' <button type="button" id="err-settings" style="margin-left:8px;">前往設定</button>' : '');
+  function showError(msg) {
+    els['error-box'].textContent = msg;
     els['error-box'].classList.remove('hidden');
-    var b = document.getElementById('err-settings');
-    if (b) b.onclick = function () { openSetup(); };
   }
   function hideError() { els['error-box'].classList.add('hidden'); }
 
+  // ---------- 日期（本地日期，避免時區位移） ----------
+  function parseDate(s) {
+    if (!s) return null;
+    var m = String(s).match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
+    if (!m) return null;
+    var d = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]), 12, 0, 0);
+    return isNaN(d.getTime()) ? null : d;
+  }
+  function dateKey(d) {
+    return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  }
+  function todayLocal() { var n = new Date(); return new Date(n.getFullYear(), n.getMonth(), n.getDate(), 12, 0, 0); }
+  function addDays(d, n) { var x = new Date(d.getTime()); x.setDate(x.getDate() + n); return x; }
+  function diffDays(from, to) { return Math.round((to.getTime() - from.getTime()) / 86400000); }
+
+  function normalizeExamDates(raw) {
+    if (!Array.isArray(raw)) return KNOWN_EXAM_DATES.slice();
+    var out = [];
+    raw.forEach(function (item) {
+      var s = typeof item === 'string' ? item : (item && (item.date || item.day));
+      var d = parseDate(s);
+      if (d) out.push(dateKey(d));
+    });
+    return out.length ? out : KNOWN_EXAM_DATES.slice();
+  }
+
+  function fallbackHome() {
+    var today = todayLocal();
+    var key = dateKey(today);
+    var wd = today.getDay();
+    var inSprint = key >= SPRINT_START && key <= SPRINT_END;
+    var weekend = wd === 0 || wd === 6;
+    var task = { taskType: 'daily', subject: WEEKDAY_SUBJECT[wd] || '', questionCount: 5, totalScore: 100, passScore: 80, passCount: 4 };
+    if (inSprint) {
+      task = { taskType: 'sprint', subject: WEEKDAY_SUBJECT[wd] || '衝刺複習', questionCount: 10, totalScore: 10, passScore: 7, passCount: 7 };
+    } else if (weekend) {
+      // 週末由後端決定錯題重測或複習，題數以取題結果為準。
+      task = { taskType: 'retest', subject: '錯題重測／複習', questionCount: null, totalScore: null, passScore: null, passCount: null };
+    }
+    return {
+      examDates: KNOWN_EXAM_DATES.slice(),
+      countdownDays: diffDays(today, parseDate(KNOWN_EXAM_DATES[0])),
+      today: key,
+      taskType: task.taskType,
+      subject: task.subject,
+      questionCount: task.questionCount,
+      totalScore: task.totalScore,
+      passScore: task.passScore,
+      passCount: task.passCount,
+      inSprint: inSprint,
+      message: ''
+    };
+  }
+
+  function mergeHome(d) {
+    var fb = fallbackHome();
+    if (!d || typeof d !== 'object') return fb;
+    var today = parseDate(d.today) || parseDate(fb.today);
+    var examDates = normalizeExamDates(d.examDates);
+    var countdown = (typeof d.countdownDays === 'number' && isFinite(d.countdownDays))
+      ? d.countdownDays : diffDays(today, parseDate(examDates[0]));
+    function num(v, fallback) { return (typeof v === 'number' && isFinite(v)) ? v : fallback; }
+    return {
+      examDates: examDates,
+      countdownDays: countdown,
+      today: dateKey(today),
+      taskType: d.taskType || d.mode || fb.taskType,
+      subject: d.subject || fb.subject,
+      questionCount: num(d.questionCount, fb.questionCount),
+      totalScore: num(d.totalScore, fb.totalScore),
+      passScore: num(d.passScore, fb.passScore),
+      passCount: num(d.passCount, fb.passCount),
+      inSprint: typeof d.inSprint === 'boolean' ? d.inSprint : fb.inSprint,
+      message: d.message || ''
+    };
+  }
+
+  function taskTypeLabel(t, inSprint) {
+    if (inSprint || t === 'sprint') return '衝刺';
+    if (t === 'retest') return '錯題重測';
+    if (t === 'review') return '複習';
+    return '今日小考';
+  }
+
+  function renderHome(state) {
+    homeState = state;
+    els['exam-dates'].textContent = state.examDates.join('、');
+    var cd = state.countdownDays;
+    els['countdown'].textContent = cd > 0 ? '距 01-14 還有 ' + cd + ' 天'
+      : cd === 0 ? '01-14 就是今天' : '距 01-14 已過 ' + Math.abs(cd) + ' 天';
+
+    // 本週時間軸：週日起 7 格。考試日紅（優先），其餘過去灰、今天綠、未來黃。
+    var today = parseDate(state.today) || todayLocal();
+    var sunday = addDays(today, -today.getDay());
+    var examSet = {};
+    state.examDates.forEach(function (s) { examSet[s] = true; });
+    var months = [];
+    var html = '';
+    for (var i = 0; i < 7; i++) {
+      var d = addDays(sunday, i);
+      var key = dateKey(d);
+      if (months.indexOf(d.getMonth() + 1) < 0) months.push(d.getMonth() + 1);
+      var cls = examSet[key] ? 'exam' : key < state.today ? 'past' : key === state.today ? 'today' : 'future';
+      if (examSet[key] && key === state.today) cls += ' today';
+      html += '<div class="day ' + cls + '"><div class="wd">週' + WEEKDAY_LABEL[d.getDay()] + '</div>' +
+        '<div class="dn">' + d.getDate() + '</div><div class="md">' + (d.getMonth() + 1) + '/' + d.getDate() + '</div></div>';
+    }
+    els['week'].innerHTML = html;
+    els['month-watermark'].textContent = months.map(function (m) { return m + '月'; }).join(' / ');
+
+    var label = taskTypeLabel(state.taskType, state.inSprint);
+    var parts = [label];
+    if (state.subject) parts.push(state.subject);
+    parts.push(state.questionCount == null ? '題數依到期錯題' : state.questionCount + ' 題');
+    if (state.totalScore != null) parts.push('總分 ' + state.totalScore + ' 分');
+    if (state.passScore != null) {
+      parts.push('及格 ' + state.passScore + ' 分' + (state.passCount != null ? '（答對 ' + state.passCount + ' 題）' : ''));
+    }
+    els['task-line'].textContent = parts.join('・');
+    els['task-note'].textContent = state.message || '';
+    var noQuestions = state.questionCount === 0;
+    els['btn-start'].disabled = noQuestions;
+    els['btn-start'].textContent = noQuestions ? '今日複習' : '開始' + label;
+  }
+
+  // ---------- API ----------
   function apiUrlWith(action, extra) {
-    var base = (cfg.apiUrl || '').trim();
-    var sep = base.indexOf('?') >= 0 ? '&' : '?';
-    var q = 'action=' + encodeURIComponent(action);
-    if (cfg.token) q += '&token=' + encodeURIComponent(cfg.token);
+    var base = cfg.apiUrl;
+    var q = 'action=' + encodeURIComponent(action) + '&token=' + encodeURIComponent(cfg.token);
     if (extra) for (var k in extra) q += '&' + encodeURIComponent(k) + '=' + encodeURIComponent(extra[k]);
-    return base + sep + q;
+    return base + '?' + q;
   }
   function apiGet(action, extra) {
     return fetch(apiUrlWith(action, extra)).then(function (r) {
@@ -215,209 +322,125 @@
     });
   }
   function apiPostSubmit(payload) {
-    var url = apiUrlWith('submit', null);
-    return fetch(url, { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify(payload) })
-      .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
-      .then(function (d) { if (!d || d.ok === false) throw new Error((d && d.error) || '交卷失敗'); return d; });
-  }
-
-  // ---------- 設定 ----------
-  function openSetup() {
-    els['in-api'].value = cfg.apiUrl || '';
-    els['in-token'].value = cfg.token || '';
-    els['in-name'].value = cfg.studentName || '';
-    els['in-grade'].value = cfg.grade || '八';
-    els['in-test'].checked = !!cfg.testMode;
-    show('view-setup');
-  }
-  els['btn-settings'].onclick = openSetup;
-  els['btn-save-config'].onclick = function () {
-    var url = els['in-api'].value.trim();
-    if (!url || url.indexOf('https://script.google.com/macros/s/') !== 0) {
-      showError('請貼上正確的 GAS Web App 執行網址（以 https://script.google.com/macros/s/ 開頭、/exec 結尾）。');
-      return;
-    }
-    cfg.apiUrl = url.replace(/\/$/, '');
-    cfg.token = els['in-token'].value.trim();
-    cfg.studentName = els['in-name'].value.trim() || '考生';
-    cfg.grade = els['in-grade'].value.trim() || '八';
-    cfg.testMode = els['in-test'].checked;
-    saveConfig(cfg);
-    loadHome();
-  };
-
-  // ---------- 首頁 ----------
-  function loadHome() {
-    if (!cfg.apiUrl) { openSetup(); return; }
-    show('view-home');
-    els['daily-info'].textContent = '載入中…';
-    els['btn-start-daily'].disabled = true;
-    els['chapter-list'].innerHTML = '<p class="muted">載入中…</p>';
-    apiGet('questions', { mode: 'daily', grade: cfg.grade }).then(function (d) {
-      dailyCache = d;
-      if (d.mode === 'review') {
-        els['daily-info'].textContent = d.message || '今日為複習日，請做錯題重測。';
-        els['btn-start-daily'].disabled = true;
-        els['btn-start-daily'].textContent = '今日為複習日';
-      } else {
-        var label = d.mode === 'sprint' ? '衝刺卷' : '今日小考';
-        els['daily-info'].textContent = label + '・' + (d.subject || '') + '・共 ' + d.questions.length + ' 題' +
-          (d.mode === 'sprint' ? '・每題 1 分，總分 10 分，答對 7 題及格' : '・總分 100 分，80 分及格');
-        els['btn-start-daily'].disabled = d.questions.length === 0;
-        els['btn-start-daily'].textContent = d.mode === 'sprint' ? '開始衝刺卷' : '開始今日小考';
-        if (d.message) els['daily-info'].textContent += '（' + d.message + '）';
-      }
-    }).catch(function (err) {
-      els['daily-info'].textContent = '無法連線到後端 API：' + err.message;
-      showError('無法連線到後端 API：' + err.message + '。請檢查網路與 API 設定。', true);
+    return fetch(apiUrlWith('submit', null), {
+      method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify(payload)
+    }).then(function (r) {
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      return r.json();
+    }).then(function (d) {
+      if (!d || d.ok === false) throw new Error((d && d.error) || '交卷失敗');
+      return d;
     });
-    apiGet('chapters', { grade: cfg.grade }).then(function (d) {
-      if (!d.chapters || !d.chapters.length) {
-        els['chapter-list'].innerHTML = '<p class="muted">尚無入庫題目。題庫補齊並入庫後，單元會出現在這裡。</p>';
+  }
+
+  function loadHome() {
+    show('view-home');
+    // 先以本地日期顯示入口；home 尚未部署或失敗時不卡住，開始時仍取題。
+    renderHome(fallbackHome());
+    apiGet('home', { grade: cfg.grade, student: cfg.studentId }).then(function (d) {
+      renderHome(mergeHome(d));
+    }).catch(function () {
+      // 保留本地 fallback 畫面，不顯示雜訊。
+    });
+  }
+
+  els['btn-start'].onclick = function () {
+    els['btn-start'].disabled = true;
+    els['btn-start'].textContent = '取題中…';
+    hideError();
+    apiGet('questions', { mode: 'daily', grade: cfg.grade, student: cfg.studentId }).then(function (d) {
+      var questions = Array.isArray(d.questions) ? d.questions : [];
+      if (!questions.length) {
+        // 舊後端週末可能回 review 0 題：顯示後端訊息並停用開始。
+        els['task-note'].textContent = d.message || '今日為複習日，請複習錯題。';
+        els['btn-start'].disabled = true;
+        els['btn-start'].textContent = '今日複習';
         return;
       }
-      els['chapter-list'].innerHTML = '';
-      d.chapters.forEach(function (ch) {
-        var b = document.createElement('button');
-        b.className = 'big-btn secondary';
-        b.type = 'button';
-        b.textContent = ch.subject + '・' + ch.chapter + '（' + ch.count + ' 題）';
-        b.onclick = function () { startChapter(ch.chapter, ch.subject); };
-        els['chapter-list'].appendChild(b);
-      });
+      startQuiz(d.mode || 'daily', questions, d.subject || (homeState && homeState.subject) || '');
     }).catch(function (err) {
-      els['chapter-list'].innerHTML = '<p class="muted">單元清單載入失敗：' + esc(err.message) + '</p>';
+      els['btn-start'].disabled = false;
+      els['btn-start'].textContent = '開始' + taskTypeLabel(homeState && homeState.taskType, homeState && homeState.inSprint);
+      showError('取題失敗：' + err.message + '。請檢查網路後再試一次。');
     });
-  }
+  };
 
-  els['btn-start-daily'].onclick = function () {
-    if (!dailyCache || !dailyCache.questions || !dailyCache.questions.length) return;
-    startQuiz(dailyCache.mode, dailyCache.questions, dailyCache.subject, '');
-  };
-  els['btn-start-retest'].onclick = function () {
-    apiGet('questions', { mode: 'retest', grade: cfg.grade, student: cfg.studentId }).then(function (d) {
-      if (!d.questions || !d.questions.length) { showError(d.message || '目前沒有到期的錯題可重測。'); return; }
-      startQuiz('retest', d.questions, '', '');
-    }).catch(function (err) { showError('錯題重測載入失敗：' + err.message, true); });
-  };
-  els['btn-start-practice'].onclick = function () {
-    apiGet('questions', { mode: 'practice', grade: cfg.grade }).then(function (d) {
-      if (!d.questions || !d.questions.length) { showError(d.message || '練習卷題庫不足。'); return; }
-      startQuiz('practice', d.questions, '', '');
-    }).catch(function (err) { showError('練習卷載入失敗：' + err.message, true); });
-  };
-  function startChapter(node, subject) {
-    apiGet('questions', { mode: 'chapter', grade: cfg.grade, node: node }).then(function (d) {
-      if (!d.questions || !d.questions.length) { showError(d.message || '本單元尚無有效題目。'); return; }
-      startQuiz('chapter', d.questions, subject, node);
-    }).catch(function (err) { showError('章節小考載入失敗：' + err.message, true); });
-  }
-
-  // ---------- 考試 ----------
-  function startQuiz(mode, questions, subject, node) {
-    quiz = { mode: mode, node: node, subject: subject, questions: questions,
-      answers: {}, idx: 0, qStart: Date.now(), startedAt: Date.now(), timerId: null };
+  // ---------- 考試（一頁全部題目） ----------
+  function startQuiz(mode, questions, subject) {
+    quiz = { mode: mode, subject: subject, questions: questions, answers: {}, startedAt: Date.now(), lastActionAt: Date.now() };
     show('view-quiz');
-    els['quiz-meta'].textContent = (mode === 'sprint' ? '衝刺卷' : mode === 'chapter' ? '章節小考：' + node : mode === 'practice' ? '練習卷' : mode === 'retest' ? '錯題重測' : '今日小考') +
-      '・' + (subject || '') + '・共 ' + questions.length + ' 題';
-    els['quiz-steps'].innerHTML = ['1 進入頁面','2 考試','3 交卷','4 評分','5 錯題解析','6 弱點分析','7 統計成績']
-      .map(function (s, i) { return '<span class="' + (i < 2 ? 'done' : '') + '">' + esc(s) + '</span>'; }).join('');
-    quiz.timerId = setInterval(function () {
-      var s = Math.floor((Date.now() - quiz.startedAt) / 1000);
-      els['quiz-timer'].textContent = '用時 ' + String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0');
-    }, 1000);
-    renderQuestion();
+    renderQuiz();
   }
-  function recordTime() {
-    if (!quiz) return;
-    var q = quiz.questions[quiz.idx];
-    var a = quiz.answers[q.id] || (quiz.answers[q.id] = { answer: '', timeMs: 0, marked: false });
-    a.timeMs += Date.now() - quiz.qStart;
-    quiz.qStart = Date.now();
+  function answeredCount() {
+    return quiz.questions.filter(function (q) { var a = quiz.answers[q.id]; return a && a.answer; }).length;
   }
-  function renderQuestion() {
-    var q = quiz.questions[quiz.idx];
-    var a = quiz.answers[q.id] || { answer: '', timeMs: 0, marked: false };
-    var html = '<p><span class="chip">' + esc(q.subject) + '</span><span class="chip">' + esc(q.chapter) + '</span>' +
-      '<span class="chip">' + esc(q.type2) + '・' + esc(q.type3) + '</span></p>';
-    html += '<p style="font-size:15px;color:#475569;">第 ' + (quiz.idx + 1) + ' / ' + quiz.questions.length + ' 題' + (a.marked ? '・已標記不確定' : '') + '</p>';
-    if (q.type1 === '聽力題') {
-      html += '<div class="card" style="background:#f8fafc;"><h2 style="font-size:16px;">聽力題：請先聽一段，再作答</h2>';
-      if (q.audioUrl) html += '<audio controls src="' + esc(q.audioUrl) + '"></audio>';
-      if (q.transcript) {
-        html += '<div class="transcript">' + esc(q.transcript) + '</div>';
-        html += '<button class="big-btn secondary" type="button" id="btn-read-aloud">朗讀逐字稿</button>';
+  function renderQuiz() {
+    els['quiz-progress'].textContent = '已作答 ' + answeredCount() + ' / ' + quiz.questions.length + ' 題';
+    var html = '';
+    quiz.questions.forEach(function (q, idx) {
+      var a = quiz.answers[q.id] || { answer: '' };
+      html += '<section class="question"><div class="qno">第 ' + (idx + 1) + ' / ' + quiz.questions.length + ' 題</div>';
+      if (q.type1 === '聽力題' || q.audioUrl || q.transcript) {
+        html += '<p><strong>聽力題：請先聽一段，再作答</strong></p>';
+        if (q.audioUrl) html += '<audio controls src="' + esc(q.audioUrl) + '"></audio>';
+        if (q.transcript) {
+          html += '<div class="transcript">' + esc(q.transcript) + '</div>';
+          html += '<button class="big-btn secondary" type="button" data-read="' + idx + '">朗讀逐字稿</button>';
+        }
       }
-      if (!q.audioUrl && !q.transcript) html += '<p class="muted">本題無音檔與逐字稿，請聯絡家長確認後端設定。</p>';
-      html += '</div>';
-    }
-    html += '<h2 style="font-size:18px;line-height:1.7;">' + esc(q.question) + '</h2>';
-    ['A','B','C','D'].forEach(function (key) {
-      html += '<button class="opt" type="button" data-opt="' + key + '" aria-pressed="' + (a.answer === key) + '">' +
-        '<span class="key">' + key + '</span>' + esc(q.options[key] || '') + '</button>';
+      html += '<h2>' + esc(q.question) + '</h2>';
+      ['A', 'B', 'C', 'D'].forEach(function (key) {
+        html += '<button class="opt" type="button" data-q="' + idx + '" data-opt="' + key + '" aria-pressed="' + (a.answer === key) + '">' +
+          '<span class="key">' + key + '</span>' + esc((q.options && q.options[key]) || '') + '</button>';
+      });
+      html += '</section>';
     });
     els['quiz-body'].innerHTML = html;
     els['quiz-body'].querySelectorAll('[data-opt]').forEach(function (btn) {
       btn.onclick = function () {
-        recordTime();
+        var q = quiz.questions[Number(btn.getAttribute('data-q'))];
+        var now = Date.now();
         var ans = quiz.answers[q.id] || (quiz.answers[q.id] = { answer: '', timeMs: 0, marked: false });
+        ans.timeMs += now - quiz.lastActionAt;
+        quiz.lastActionAt = now;
         ans.answer = btn.getAttribute('data-opt');
-        renderQuestion();
+        // 原地更新選取狀態，避免一頁作答時捲動跳回頂部。
+        els['quiz-body'].querySelectorAll('[data-q="' + btn.getAttribute('data-q') + '"]').forEach(function (b) {
+          b.setAttribute('aria-pressed', String(b === btn));
+        });
+        els['quiz-progress'].textContent = '已作答 ' + answeredCount() + ' / ' + quiz.questions.length + ' 題';
       };
     });
-    var readBtn = document.getElementById('btn-read-aloud');
-    if (readBtn) readBtn.onclick = function () {
-      try {
-        var u = new SpeechSynthesisUtterance(q.transcript);
-        u.lang = 'zh-TW';
-        window.speechSynthesis.cancel();
-        window.speechSynthesis.speak(u);
-      } catch (e) { showError('此裝置不支援朗讀，請直接閱讀逐字稿。'); }
-    };
-    // 題號導覽
-    var nums = '';
-    quiz.questions.forEach(function (qq, i) {
-      var aa = quiz.answers[qq.id];
-      var cls = 'qnum' + (i === quiz.idx ? ' current' : '') + (aa && aa.answer ? ' answered' : '') + (aa && aa.marked ? ' marked' : '');
-      nums += '<button type="button" class="' + cls + '" data-goto="' + i + '">' + (i + 1) + '</button>';
+    els['quiz-body'].querySelectorAll('[data-read]').forEach(function (btn) {
+      btn.onclick = function () {
+        var q = quiz.questions[Number(btn.getAttribute('data-read'))];
+        try {
+          var u = new SpeechSynthesisUtterance(q.transcript);
+          u.lang = 'zh-TW';
+          window.speechSynthesis.cancel();
+          window.speechSynthesis.speak(u);
+        } catch (e) { showError('此裝置不支援朗讀，請直接閱讀逐字稿。'); }
+      };
     });
-    els['quiz-qnums'].innerHTML = nums;
-    els['quiz-qnums'].querySelectorAll('[data-goto]').forEach(function (b) {
-      b.onclick = function () { recordTime(); quiz.idx = parseInt(b.getAttribute('data-goto'), 10); renderQuestion(); };
-    });
-    els['btn-prev'].disabled = quiz.idx === 0;
-    els['btn-next'].disabled = quiz.idx === quiz.questions.length - 1;
-    els['btn-submit'].classList.toggle('hidden', quiz.idx !== quiz.questions.length - 1);
   }
-  els['btn-prev'].onclick = function () { if (quiz.idx > 0) { recordTime(); quiz.idx--; renderQuestion(); } };
-  els['btn-next'].onclick = function () { if (quiz.idx < quiz.questions.length - 1) { recordTime(); quiz.idx++; renderQuestion(); } };
-  els['btn-mark'].onclick = function () {
-    var q = quiz.questions[quiz.idx];
-    var a = quiz.answers[q.id] || (quiz.answers[q.id] = { answer: '', timeMs: 0, marked: false });
-    a.marked = !a.marked;
-    renderQuestion();
-  };
-  els['btn-quit-quiz'].onclick = function () {
-    if (quiz && quiz.timerId) clearInterval(quiz.timerId);
-    quiz = null;
-    loadHome();
-  };
+
   els['btn-submit'].onclick = function () {
-    recordTime();
-    var unanswered = quiz.questions.filter(function (q) { var a = quiz.answers[q.id]; return !a || !a.answer; }).length;
-    var msg = unanswered > 0 ? '還有 ' + unanswered + ' 題未作答（未作答不計分也不計錯），確定要交卷嗎？' : '確定要交卷嗎？交卷後不能再改答案。';
+    if (!quiz) return;
+    var unanswered = quiz.questions.length - answeredCount();
+    var msg = unanswered > 0 ? '還有 ' + unanswered + ' 題未作答，確定要交卷嗎？' : '確定要交卷嗎？交卷後不能再改答案。';
     if (!window.confirm(msg)) return;
     var answers = quiz.questions.map(function (q) {
       var a = quiz.answers[q.id] || { answer: '', timeMs: 0, marked: false };
-      return { qid: q.id, answer: a.answer || '', timeMs: a.timeMs || 0, marked: !!a.marked };
+      return { qid: q.id, answer: a.answer || '', timeMs: a.timeMs || 0, marked: false };
     });
-    var payload = { action: 'submit', token: cfg.token || '', student_id: cfg.studentId,
-      student_name: cfg.studentName || '考生', grade: cfg.grade || '八', subject: quiz.subject || '',
-      mode: quiz.mode, node: quiz.node || '', test: !!cfg.testMode, answers: answers };
+    var payload = {
+      action: 'submit', token: cfg.token, student_id: cfg.studentId,
+      student_name: cfg.studentName, grade: cfg.grade, subject: quiz.subject || '',
+      mode: quiz.mode, node: '', test: !!cfg.testMode, answers: answers
+    };
     els['btn-submit'].disabled = true;
     els['btn-submit'].textContent = '批改中…';
     apiPostSubmit(payload).then(function (d) {
-      if (quiz.timerId) clearInterval(quiz.timerId);
       renderResult(d);
     }).catch(function (err) {
       els['btn-submit'].disabled = false;
@@ -433,58 +456,67 @@
     if (status === '待加強') return '<span class="badge bad">待加強</span>';
     return '<span class="badge na">樣本不足</span>';
   }
+  // 僅 http(s) 連結可點；tree-node: 等內部格式只顯示單元名稱，不做成壞連結。
+  function feynmanHtml(url, unitName) {
+    var name = unitName || '單元講解';
+    if (url && /^https?:\/\//i.test(url)) {
+      return '<a href="' + esc(url) + '" target="_blank" rel="noopener">' + esc(name) + '</a>';
+    }
+    return esc(name);
+  }
   function renderResult(d) {
     show('view-result');
-    var total = d.total || 10;
-    var passText = d.passed ? '及格' : '未達及格線';
-    els['result-score'].innerHTML = '<div class="score ' + (d.passed ? 'pass' : 'fail') + '">' + esc(String(d.score)) + ' / ' + esc(String(total)) + ' 分</div>' +
-      '<p><strong>' + passText + '</strong>・答對 ' + esc(String(d.correctCount)) + ' / ' + esc(String(d.totalCount)) + ' 題' +
-      (d.test ? '・<strong>測試作答</strong>' : '') + '</p>';
-    els['result-meta'].textContent = '會考等級換算：' + (d.levelResult || '待確認') + '（切點未公告）・作答編號：' + (d.attempt_id || '') + '・紀錄已回傳';
-    var wrong = (d.review || []).filter(function (r) { return r.isCorrect === false; });
-    var right = (d.review || []).filter(function (r) { return r.isCorrect === true; });
-    var unanswered = (d.review || []).filter(function (r) { return r.isCorrect === '未作答' || r.isCorrect === '待評分'; });
+    els['btn-submit'].disabled = false;
+    els['btn-submit'].textContent = '交卷';
+    var total = d.total != null ? d.total : (d.totalScore != null ? d.totalScore : '');
+    els['result-score'].innerHTML = '<div class="score ' + (d.passed ? 'pass' : 'fail') + '">' +
+      esc(String(d.score)) + (total !== '' ? ' / ' + esc(String(total)) : '') + ' 分</div>' +
+      '<p><strong>' + (d.passed ? '及格' : '未達及格線') + '</strong>・答對 ' + esc(String(d.correctCount)) +
+      ' / ' + esc(String(d.totalCount)) + ' 題' + (d.test ? '・<strong>測試作答</strong>' : '') + '</p>';
+    els['result-meta'].textContent = '紀錄已回傳' + (d.attempt_id ? '・作答編號：' + d.attempt_id : '');
+
+    var review = Array.isArray(d.review) ? d.review : [];
+    var wrong = review.filter(function (r) { return r.isCorrect === false; });
+    var right = review.filter(function (r) { return r.isCorrect === true; });
+    var other = review.filter(function (r) { return r.isCorrect !== false && r.isCorrect !== true; });
     var html = '';
-    if (!wrong.length) html += '<p>本卷沒有答錯的題目，錯題庫沒有新增。</p>';
+    if (!wrong.length) html += '<p>本卷沒有答錯的題目。</p>';
     wrong.forEach(function (r) {
       html += '<div class="review-item wrong"><h3>' + esc(r.question) + '</h3>' +
         '<p>你的答案：<strong>' + esc(r.studentAnswer || '未作答') + '</strong>　正確答案：<strong>' + esc(r.correctAnswer) + '</strong></p>' +
         '<p>解析：' + esc(r.explanation || '') + '</p>' +
         (r.formula ? '<p>計算式：' + esc(r.formula) + '</p>' : '') +
-        (r.feynmanUrl ? '<p>費曼講解：<a href="' + esc(r.feynmanUrl) + '" target="_blank" rel="noopener">' + esc(r.feynmanUrl) + '</a></p>' : '') +
+        (r.feynmanUrl || r.chapter ? '<p>費曼講解：' + feynmanHtml(r.feynmanUrl, r.chapter) + '</p>' : '') +
         '</div>';
     });
-    if (right.length) {
-      html += '<p class="muted">答對 ' + right.length + ' 題：' + right.map(function (r) { return esc(r.qid); }).join('、') + '</p>';
-    }
-    if (unanswered.length) {
-      html += '<p class="muted">未作答／待評分 ' + unanswered.length + ' 題：' + unanswered.map(function (r) { return esc(r.qid); }).join('、') + '（未作答不計分也不計錯）</p>';
-    }
+    if (right.length) html += '<p class="muted">答對 ' + right.length + ' 題。</p>';
+    if (other.length) html += '<p class="muted">未作答／待評分 ' + other.length + ' 題。</p>';
     els['result-wrong'].innerHTML = html;
+
     var wh = '';
-    if (!d.weakness || !d.weakness.length) {
-      wh = '<p>樣本不足：本次無弱點判定（同一單元至少 3 題作答紀錄才判定）。</p>';
+    if (!Array.isArray(d.weakness) || !d.weakness.length) {
+      wh = '<p>樣本不足：本次無弱點判定。</p>';
     } else {
       d.weakness.forEach(function (w) {
-        wh += '<div class="weak-row"><span>' + esc(w.node) + '（' + esc(String(w.responses)) + ' 題回應）</span><span>' + esc(String(w.rate)) + '% ' + badgeFor(w.status) + '</span></div>';
+        wh += '<div class="weak-row"><span>' + esc(w.node) + '（' + esc(String(w.responses)) + ' 題回應）</span>' +
+          '<span>' + esc(String(w.rate)) + '% ' + badgeFor(w.status) + '</span></div>';
       });
-      wh += '<p class="muted">弱點判定規則：同一單元至少 3 題作答紀錄才判定；樣本不足時不做弱點結論；難度標籤未校準前不解讀為能力。</p>';
     }
     els['result-weakness'].innerHTML = wh;
+
     var fh = '';
-    if (!d.feynman || !d.feynman.length) {
-      fh = '<p class="muted">本卷尚無費曼講解連結。</p>';
+    if (!Array.isArray(d.feynman) || !d.feynman.length) {
+      fh = '<p class="muted">本卷尚無費曼講解。</p>';
     } else {
       d.feynman.forEach(function (f) {
-        fh += '<p>' + esc(f.chapter) + '：<a href="' + esc(f.url) + '" target="_blank" rel="noopener">' + esc(f.url) + '</a></p>';
+        fh += '<p>' + feynmanHtml(f.url, f.chapter || f.name || f.title) + '</p>';
       });
     }
     els['result-feynman'].innerHTML = fh;
   }
   els['btn-back-home'].onclick = function () { quiz = null; loadHome(); };
 
-  // ---------- 啟動 ----------
-  if (!cfg.apiUrl) openSetup(); else loadHome();
+  loadHome();
 })();
 </script>
 </body>
