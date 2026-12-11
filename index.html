@@ -19,8 +19,6 @@
   .card h2 { font-size: 17px; margin: 0 0 8px; }
   .card p { margin: 6px 0; line-height: 1.6; font-size: 15px; }
   .muted { color: #64748b; font-size: 13px; }
-  .goal-line { font-size: 15px; line-height: 1.7; }
-  .goal-line strong { color: var(--theme); }
   .countdown { font-size: 28px; font-weight: 800; line-height: 1.3; margin: 4px 0; color: #b42318; }
   .exam-dates { font-size: 16px; font-weight: 700; line-height: 1.7; }
   /* 闖關地圖 */
@@ -123,7 +121,6 @@
 <main>
   <div id="view-home">
     <div class="card">
-      <p class="goal-line" id="goal-line"></p>
       <div class="countdown" id="countdown"></div>
       <div class="exam-dates" id="exam-dates">第三次考試：2027-01-14、2027-01-15、2027-01-18</div>
     </div>
@@ -344,7 +341,7 @@
   saveConfig(cfg);
 
   var els = {};
-  ['view-home','view-quiz','view-result','error-box','goal-line','exam-dates','countdown',
+  ['view-home','view-quiz','view-result','error-box','exam-dates','countdown',
    'map-wrap','season-label','month-watermark','week','task-line','task-note','btn-start',
    'level-nodes','level-caption','quiz-body','feedback-box','btn-action',
    'result-score','result-meta','result-wrong','result-weakness','result-feynman','btn-back-home'
@@ -552,9 +549,6 @@
     lastHomeKey = key;
     var theme = applyTheme(state.subject, state.inSprint || state.taskType === 'sprint');
     var first = state.examDates[0] || KNOWN_EXAM_DATES[0];
-    var rest = state.examDates.slice(1);
-    els['goal-line'].innerHTML = '終極目標 <strong>國中會考</strong>；前方旗幟是第三次考試（' + esc(first) + '）' +
-      (rest.length ? '，另有 ' + esc(rest.join('、')) : '') + '。每天闖幾關，明天、後天換科目繼續。';
     var cd = state.countdownDays;
     els['countdown'].textContent = cd > 0 ? '距 ' + first.slice(5) + ' 還有 ' + cd + ' 天'
       : cd === 0 ? first.slice(5) + ' 就是今天' : '距 ' + first.slice(5) + ' 已過 ' + Math.abs(cd) + ' 天';
