@@ -21,6 +21,20 @@
   .muted { color: #64748b; font-size: 13px; }
   .countdown { font-size: 28px; font-weight: 800; line-height: 1.3; margin: 4px 0; color: #b42318; }
   .exam-dates { font-size: 16px; font-weight: 700; line-height: 1.7; }
+  /* 科學家人物卡（日式插畫風原創 SVG，每日輪替） */
+  .scientist-card { display: flex; align-items: center; gap: 14px; padding: 12px 16px; }
+  .scientist-avatar { flex: 0 0 auto; width: 84px; height: 84px; border-radius: 50%; overflow: hidden; }
+  .scientist-avatar svg { display: block; width: 100%; height: 100%; }
+  .scientist-info { min-width: 0; }
+  .scientist-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .scientist-name { font-size: 18px; font-weight: 800; }
+  .scientist-field { font-size: 12px; font-weight: 700; border-radius: 999px; padding: 2px 10px; color: #fff; }
+  .scientist-field.physics { background: #2563eb; }
+  .scientist-field.chemistry { background: #7c3aed; }
+  .scientist-field.nature { background: #16a34a; }
+  .scientist-desc { margin: 4px 0 0; font-size: 15px; line-height: 1.6; color: #334155; }
+  .scientist-tag { font-size: 12px; color: #94a3b8; margin-top: 2px; }
+  .scientist-bob { animation: hero-bob 2.4s ease-in-out infinite; }
   /* 闖關地圖 */
   .map-wrap { background: linear-gradient(180deg, var(--season-map-top), var(--season-map-bottom)); border-radius: 14px; padding: 6px 2px; contain: layout paint; }
   .season-label { margin-left: auto; font-weight: 700; color: #475569; }
@@ -112,9 +126,9 @@
   .transcript { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 12px; font-size: 15px; line-height: 1.7; white-space: pre-wrap; }
   .transcript-box { margin: 8px 0; }
   .transcript-box summary { cursor: pointer; font-weight: 700; padding: 8px 2px; }
-  body.anim-paused .map-current-ring, body.anim-paused .level-node.current, body.anim-paused .season-drift, body.anim-paused .hero-bob, body.anim-paused .cloud-drift { animation-play-state: paused; }
+  body.anim-paused .map-current-ring, body.anim-paused .level-node.current, body.anim-paused .season-drift, body.anim-paused .hero-bob, body.anim-paused .cloud-drift, body.anim-paused .scientist-bob { animation-play-state: paused; }
   @media (prefers-reduced-motion: reduce) {
-    .map-current-ring, .level-node.current, .level-node.passed, .feedback.good, .season-drift, .hero-bob, .cloud-drift, .level-hero.hop svg { animation: none; }
+    .map-current-ring, .level-node.current, .level-node.passed, .feedback.good, .season-drift, .hero-bob, .cloud-drift, .scientist-bob, .level-hero.hop svg { animation: none; }
     .level-hero { transition: none; }
   }
   @media (max-width: 420px) {
@@ -122,6 +136,8 @@
     .day .dn { font-size: 17px; }
     .countdown { font-size: 24px; }
     .level-node { width: 38px; height: 38px; font-size: 14px; }
+    .scientist-avatar { width: 72px; height: 72px; }
+    .scientist-name { font-size: 16px; }
   }
 </style>
 </head>
@@ -136,6 +152,7 @@
       <div class="countdown" id="countdown"></div>
       <div class="exam-dates" id="exam-dates">第三次考試：2027-01-14、2027-01-15、2027-01-18</div>
     </div>
+    <div class="card scientist-card" id="scientist-card" aria-label="今日科學家人物卡"></div>
     <div class="card">
       <h2>今日地圖</h2>
       <div class="map-wrap" id="map-wrap" role="img" aria-label="闖關地圖：今日關卡往前通往第三次考試旗幟"></div>
@@ -584,6 +601,71 @@
       '<path d="M-7 0 v-11 a7 7 0 0 1 14 0 v11 z" fill="#475569"/>' +
       '<line x1="0" y1="-26" x2="0" y2="-52" stroke="#475569" stroke-width="3" stroke-linecap="round"/>' +
       '<polygon points="0,-52 20,-46 0,-40" fill="#dc2626"/>';
+  }
+
+
+  // ---------- 科學家人物卡（日式插畫風原創 Q 版 SVG，每日輪替一位） ----------
+  // 人物特徵與道具皆為本頁原創繪製，不複製既有插畫；簡介不超過 30 字。
+  var SCIENTISTS = [
+    { name: '牛頓', field: '物理', cls: 'physics', desc: '提出萬有引力與三大運動定律', hair: 'wig', hairColor: '#a8a29e', outfit: '#7c5c3e', bg: '#fef3c7', prop: 'apple' },
+    { name: '愛因斯坦', field: '物理', cls: 'physics', desc: '提出相對論，改寫時空與能量觀念', hair: 'wild', hairColor: '#f8fafc', outfit: '#475569', bg: '#dbeafe', prop: 'atom' },
+    { name: '伽利略', field: '物理', cls: 'physics', desc: '以望遠鏡觀測天體，支持日心說', hair: 'beard', hairColor: '#78716c', outfit: '#5b4a68', bg: '#e0e7ff', prop: 'telescope' },
+    { name: '法拉第', field: '物理', cls: 'physics', desc: '發現電磁感應，奠定發電機原理', hair: 'side', hairColor: '#57534e', outfit: '#334155', bg: '#cffafe', prop: 'magnet' },
+    { name: '居禮夫人', field: '化學', cls: 'chemistry', desc: '發現釙與鐳，開創放射性研究', hair: 'bun', hairColor: '#44403c', outfit: '#3f3f46', bg: '#ede9fe', prop: 'flask' },
+    { name: '門得列夫', field: '化學', cls: 'chemistry', desc: '排出元素週期表，預測未知元素', hair: 'beard', hairColor: '#e7e5e4', outfit: '#4a3b31', bg: '#fae8ff', prop: 'grid' },
+    { name: '巴斯德', field: '自然', cls: 'nature', desc: '證明細菌致病，發明疫苗與殺菌法', hair: 'beard', hairColor: '#d6d3d1', outfit: '#365314', bg: '#dcfce7', prop: 'flask' },
+    { name: '達爾文', field: '自然', cls: 'nature', desc: '提出天擇演化論，解釋物種起源', hair: 'baldbeard', hairColor: '#f5f5f4', outfit: '#6b4f35', bg: '#fef9c3', prop: 'finch' },
+    { name: '孟德爾', field: '自然', cls: 'nature', desc: '以豌豆實驗發現遺傳定律', hair: 'side', hairColor: '#292524', outfit: '#3b2f2f', bg: '#d1fae5', prop: 'pea' }
+  ];
+  function scientistProp(prop) {
+    if (prop === 'apple') return '<circle cx="76" cy="74" r="8" fill="#ef4444"/><path d="M76 66 q1-5 5-6" stroke="#65a30d" stroke-width="2.5" fill="none" stroke-linecap="round"/><ellipse cx="81" cy="63" rx="4" ry="2.2" fill="#84cc16" transform="rotate(-25 81 63)"/><ellipse cx="73" cy="71" rx="2.4" ry="3.4" fill="#fca5a5"/>';
+    if (prop === 'atom') return '<g stroke="#2563eb" stroke-width="2" fill="none"><ellipse cx="76" cy="74" rx="11" ry="4.5"/><ellipse cx="76" cy="74" rx="11" ry="4.5" transform="rotate(60 76 74)"/><ellipse cx="76" cy="74" rx="11" ry="4.5" transform="rotate(120 76 74)"/></g><circle cx="76" cy="74" r="3" fill="#f59e0b"/>';
+    if (prop === 'telescope') return '<g transform="rotate(-28 76 74)"><rect x="64" y="70" width="22" height="7" rx="3" fill="#b45309"/><rect x="82" y="69" width="6" height="9" rx="2" fill="#92400e"/><rect x="61" y="71.5" width="5" height="4" rx="1.5" fill="#78350f"/></g><path d="M72 80 l-3 8 M80 80 l3 8" stroke="#57534e" stroke-width="2.5" stroke-linecap="round"/>';
+    if (prop === 'magnet') return '<path d="M68 64 v10 a8 8 0 0 0 16 0 V64" fill="none" stroke="#dc2626" stroke-width="7"/><rect x="64.5" y="61" width="7" height="7" fill="#e2e8f0"/><rect x="80.5" y="61" width="7" height="7" fill="#e2e8f0"/><path d="M62 86 q3-3 6 0 M74 88 q3-3 6 0" stroke="#f59e0b" stroke-width="2" fill="none" stroke-linecap="round"/>';
+    if (prop === 'flask') return '<path d="M73 62 h6 M74.5 62 v6 l-6 12 a3 3 0 0 0 2.7 4.5 h9.6 a3 3 0 0 0 2.7-4.5 l-6-12 v-6" fill="#e0f2fe" stroke="#7c3aed" stroke-width="2"/><path d="M70.5 78 h11 l2 4 a3 3 0 0 1-2.7 4.5 h-9.6 a3 3 0 0 1-2.7-4.5 z" fill="#a78bfa"/><circle cx="74" cy="81" r="1.6" fill="#ede9fe"/><circle cx="78.5" cy="79" r="1.2" fill="#ede9fe"/>';
+    if (prop === 'grid') return '<g><rect x="64" y="62" width="24" height="24" rx="3" fill="#ffffff" stroke="#7c3aed" stroke-width="2"/>' +
+      [0,1,2].map(function(r){ return [0,1,2].map(function(c){ var cols=['#fca5a5','#fcd34d','#86efac','#93c5fd','#c4b5fd','#f9a8d4','#67e8f9','#fda4af','#bef264']; return '<rect x="'+(66.5+c*7)+'" y="'+(64.5+r*7)+'" width="5.5" height="5.5" rx="1" fill="'+cols[r*3+c]+'"/>'; }).join(''); }).join('') + '</g>';
+    if (prop === 'finch') return '<ellipse cx="75" cy="76" rx="9" ry="7" fill="#f59e0b"/><circle cx="82" cy="69" r="5.5" fill="#fbbf24"/><polygon points="87,68 93,70 87,72" fill="#92400e"/><circle cx="83" cy="68" r="1.4" fill="#1c1917"/><path d="M68 74 q-6-4-9-1 q4 4 9 4" fill="#d97706"/><path d="M73 83 v4 M78 83 v4" stroke="#92400e" stroke-width="2" stroke-linecap="round"/>';
+    if (prop === 'pea') return '<path d="M76 88 v-16" stroke="#16a34a" stroke-width="3" stroke-linecap="round"/><path d="M76 76 q-9-1-11-9 q9 0 11 9 M76 72 q9-1 11-9 q-9 0-11 9" fill="#4ade80"/><circle cx="70" cy="84" r="4" fill="#86efac"/><circle cx="78" cy="86" r="4" fill="#4ade80"/><circle cx="84" cy="82" r="3.4" fill="#bbf7d0"/>';
+    return '';
+  }
+  function scientistSvg(p) {
+    var hair = '';
+    if (p.hair === 'wig') hair = '<path d="M22 44 q-3-26 26-26 q29 0 26 26 l3 26 q-8 4-11-2 l-2-24 q-16-10-32 0 l-2 24 q-3 6-11 2 z" fill="' + p.hairColor + '"/>';
+    else if (p.hair === 'wild') hair = '<path d="M24 36 l-7-9 10 2 -4-11 11 6 1-12 9 9 7-10 4 11 11-6 -3 11 10-1 -8 9 q-20-12-41 1 z" fill="' + p.hairColor + '" stroke="#cbd5e1" stroke-width="1.5"/>';
+    else if (p.hair === 'bun') hair = '<circle cx="48" cy="14" r="8" fill="' + p.hairColor + '"/><path d="M23 40 q0-24 25-24 q25 0 25 24 q-6-14-25-14 q-19 0-25 14 z" fill="' + p.hairColor + '"/>';
+    else if (p.hair === 'baldbeard') hair = '<path d="M23 38 q-2 14 4 20 l-3-20 z M73 38 q2 14-4 20 l3-20 z" fill="' + p.hairColor + '"/>';
+    else if (p.hair === 'beard') hair = '<path d="M23 38 q1-22 25-22 q24 0 25 22 q-7-13-25-13 q-18 0-25 13 z" fill="' + p.hairColor + '"/>';
+    else hair = '<path d="M23 40 q-1-24 25-24 q26 0 25 24 q-4-16-25-16 q-21 0-25 16 z" fill="' + p.hairColor + '"/>';
+    var beard = (p.hair === 'beard' || p.hair === 'baldbeard')
+      ? '<path d="M30 52 q18 26 36 0 q-2 20-18 22 q-16-2-18-22 z" fill="' + p.hairColor + '"/>' : '';
+    var mustache = p.hair === 'wild' ? '<path d="M38 56 q10 6 20 0 q-3 7-10 7 q-7 0-10-7 z" fill="#e2e8f0"/>' : '';
+    return '<svg viewBox="0 0 96 96" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="' + esc(p.name) + '人物插畫">' +
+      '<rect width="96" height="96" fill="' + p.bg + '"/>' +
+      '<circle cx="16" cy="18" r="3" fill="#ffffff" opacity=".7"/><circle cx="84" cy="14" r="2.4" fill="#ffffff" opacity=".7"/><circle cx="88" cy="34" r="1.8" fill="#ffffff" opacity=".6"/>' +
+      '<g class="scientist-bob">' +
+      '<path d="M26 96 q2-20 22-20 q20 0 22 20 z" fill="' + p.outfit + '"/>' +
+      '<path d="M42 78 h12 l-6 8 z" fill="#ffffff"/>' +
+      '<circle cx="48" cy="44" r="25" fill="#ffe3c2"/>' + hair + beard +
+      '<circle cx="39" cy="45" r="2.6" fill="#292524"/><circle cx="57" cy="45" r="2.6" fill="#292524"/>' +
+      '<circle cx="40" cy="44" r=".9" fill="#ffffff"/><circle cx="58" cy="44" r=".9" fill="#ffffff"/>' +
+      '<ellipse cx="33" cy="52" rx="4.5" ry="2.6" fill="#fda4af" opacity=".75"/><ellipse cx="63" cy="52" rx="4.5" ry="2.6" fill="#fda4af" opacity=".75"/>' +
+      (beard || mustache ? '' : '<path d="M43 54 q5 4 10 0" fill="none" stroke="#b45309" stroke-width="2.2" stroke-linecap="round"/>') +
+      mustache +
+      '</g>' + scientistProp(p.prop) + '</svg>';
+  }
+  function renderScientist() {
+    var el = document.getElementById('scientist-card');
+    if (!el) return;
+    var dayNum = Math.floor(todayLocal().getTime() / 86400000);
+    var p = SCIENTISTS[((dayNum % SCIENTISTS.length) + SCIENTISTS.length) % SCIENTISTS.length];
+    el.innerHTML = '<div class="scientist-avatar">' + scientistSvg(p) + '</div>' +
+      '<div class="scientist-info"><div class="scientist-head">' +
+      '<span class="scientist-name">' + esc(p.name) + '</span>' +
+      '<span class="scientist-field ' + p.cls + '">' + esc(p.field) + '</span></div>' +
+      '<p class="scientist-desc">' + esc(p.desc) + '</p>' +
+      '<div class="scientist-tag">今日科學家・每天認識一位</div></div>';
+    el.setAttribute('aria-label', '今日科學家：' + p.name + '，' + p.field + '領域，' + p.desc);
   }
 
   function renderMap(state, theme) {
@@ -1164,6 +1246,7 @@
   });
 
   applySeason();
+  renderScientist();
   loadHome();
 })();
 </script>
