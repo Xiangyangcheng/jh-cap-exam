@@ -35,6 +35,11 @@
   .scientist-desc { margin: 4px 0 0; font-size: 15px; line-height: 1.6; color: #334155; }
   .scientist-tag { font-size: 12px; color: #94a3b8; margin-top: 2px; }
   .scientist-bob { animation: hero-bob 2.4s ease-in-out infinite; }
+  /* 學習策略入口（懶載入圖表，不干擾每日 5 題） */
+  .strategy-grid { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+  .strategy-btn { border: 1.5px solid var(--theme); background: var(--theme-soft); color: #1c2733; border-radius: 999px; padding: 8px 14px; font-size: 15px; font-weight: 700; cursor: pointer; min-height: 44px; }
+  .strategy-btn.active { background: var(--theme); color: #fff; }
+  .strategy-frame { width: 100%; height: 70vh; border: 1px solid #dfe8df; border-radius: 12px; margin-top: 10px; background: #fbf7ee; }
   /* 闖關地圖 */
   .map-wrap { background: linear-gradient(180deg, var(--season-map-top), var(--season-map-bottom)); border-radius: 14px; padding: 6px 2px; contain: layout paint; }
   .season-label { margin-left: auto; font-weight: 700; color: #475569; }
@@ -169,6 +174,12 @@
         <div class="month-watermark" id="month-watermark" aria-hidden="true"></div>
         <div class="week" id="week"></div>
       </div>
+    </div>
+    <div class="card">
+      <h2>學習策略</h2>
+      <p class="muted">作答前後都可以看，點一個策略開啟圖表。</p>
+      <div class="strategy-grid" id="strategy-grid"></div>
+      <div id="strategy-box"></div>
     </div>
   </div>
 
@@ -1251,6 +1262,46 @@
     els['btn-start'].disabled = !!(homeState && homeState.questionCount === 0);
     els['btn-start'].textContent = els['btn-start'].disabled ? '今日複習' : '開始挑戰';
   };
+
+  // 學習策略入口：點按才懶載入圖表 iframe，載入失敗顯示文字提示，不影響作答流程。
+  var STRATEGIES = [
+    ['true', 'TRUE 錯題本'], ['relaxed', 'RELAXED 應試'], ['space', 'SPACE 間隔複習'],
+    ['place', 'PLACE 記憶宮殿'], ['fast', 'FAST 費曼'], ['maps', 'MAPS 心智圖'],
+    ['focus', 'FOCUS 番茄鐘'], ['smart', 'SMART 目標'], ['kwl', 'KWL 探究'],
+    ['cornell', '康乃爾筆記'], ['online-notes', '線上課筆記法'],
+    ['ai-selflearn', 'AI 自學 7 步驟']
+  ];
+  (function renderStrategies() {
+    var grid = document.getElementById('strategy-grid');
+    var box = document.getElementById('strategy-box');
+    if (!grid || !box) return;
+    STRATEGIES.forEach(function (s) {
+      var b = document.createElement('button');
+      b.type = 'button'; b.className = 'strategy-btn'; b.textContent = s[1];
+      b.onclick = function () {
+        var wasActive = b.classList.contains('active');
+        grid.querySelectorAll('.strategy-btn').forEach(function (x) { x.classList.remove('active'); });
+        box.innerHTML = '';
+        if (wasActive) return;
+        b.classList.add('active');
+        var frame = document.createElement('iframe');
+        frame.className = 'strategy-frame'; frame.title = s[1];
+        frame.setAttribute('loading', 'lazy');
+        var done = false;
+        var timer = setTimeout(function () {
+          if (!done) box.innerHTML = '<p class="muted">圖表載入較久，請檢查網路後再點一次。</p>';
+        }, 8000);
+        frame.onload = function () { done = true; clearTimeout(timer); };
+        frame.onerror = function () {
+          done = true; clearTimeout(timer);
+          box.innerHTML = '<p class="muted">圖表載入失敗，請稍後再試。</p>';
+        };
+        frame.src = 'charts/strategy-' + s[0] + '.html';
+        box.appendChild(frame);
+      };
+      grid.appendChild(b);
+    });
+  })();
 
   document.addEventListener('visibilitychange', function () {
     document.body.classList.toggle('anim-paused', document.hidden);
