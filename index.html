@@ -42,7 +42,7 @@
   .season-drift { transform-box: fill-box; animation: season-drift 5s ease-in-out infinite alternate; }
   @keyframes season-drift { from { transform: translateY(0); } to { transform: translateY(7px); } }
   .map-wrap svg { display: block; width: 100%; height: auto; }
-  /* 每日一句跑馬燈：地圖人物上方，不遮擋關卡、不增加按鍵 */
+  /* 今日科學家名言跑馬燈：地圖人物上方，不遮擋關卡、不增加按鍵 */
   .daily-quote { overflow: hidden; background: var(--theme-soft); border: 1px solid var(--theme); border-radius: 999px; margin: 0 0 8px; padding: 7px 0; }
   .quote-track { display: flex; width: max-content; max-width: none; animation: quote-marquee 20s linear infinite; will-change: transform; }
   .quote-track span { white-space: nowrap; padding-right: 56px; font-size: 15px; font-weight: 700; color: var(--theme); }
@@ -163,7 +163,7 @@
     <div class="card scientist-card" id="scientist-card" aria-label="今日科學家人物卡"></div>
     <div class="card">
       <h2>今日地圖</h2>
-      <div class="daily-quote" id="daily-quote" aria-label="每日一句"><div class="quote-track" id="quote-track"></div></div>
+      <div class="daily-quote" id="daily-quote" aria-label="今日科學家名言"><div class="quote-track" id="quote-track"></div></div>
       <div class="map-wrap" id="map-wrap" role="img" aria-label="闖關地圖：今日關卡往前通往第三次考試旗幟"></div>
       <div class="map-legend">
         <span>★ 已完成</span><span id="legend-hero">主角目前關卡</span><span>？ 待解鎖</span><span>⚑ 城堡・第三次考試</span><span class="season-label" id="season-label"></span>
@@ -611,49 +611,67 @@
     el.setAttribute('aria-label', '今日科學家：' + p.name + '，' + p.field + '領域，' + p.desc);
   }
 
-  // 每日一句：31 句依日期輪替（原創鼓勵詞句＋公有領域古籍名言標出處）。
-  var DAILY_QUOTES = [
-    '學而時習之，不亦說乎。——孔子《論語》',
-    '溫故而知新，可以為師矣。——孔子《論語》',
-    '學而不思則罔，思而不學則殆。——孔子《論語》',
-    '三人行，必有我師焉。——孔子《論語》',
-    '知之為知之，不知為不知，是知也。——孔子《論語》',
-    '千里之行，始於足下。——老子《道德經》',
-    '合抱之木，生於毫末。——老子《道德經》',
-    '九層之臺，起於累土。——老子《道德經》',
-    '不積跬步，無以至千里。——荀子《勸學》',
-    '鍥而不舍，金石可鏤。——荀子《勸學》',
-    '青，取之於藍，而青於藍。——荀子《勸學》',
-    '今天的五題，就是明天進步的五步。',
-    '錯題不是失敗，是地圖上標好的寶藏位置。',
-    '先求懂，再求快；懂了，自然就快。',
-    '每天前進一小步，考場就會少一分慌張。',
-    '看不懂的題目，先圈出關鍵字，答案常藏在裡面。',
-    '複習不是重讀，是把學過的再想起來一次。',
-    '卡住的時候先跳過，繞回來常常就通了。',
-    '把錯的原因寫下來，下次就不會再跌倒。',
-    '專心十分鐘，勝過分心一小時。',
-    '不懂就問，問了就懂一半。',
-    '昨天的錯題，是今天最值得複習的題目。',
-    '慢慢來比較快，穩穩寫完每一題。',
-    '每答對一題，就離目標近一步。',
-    '先畫圖、再列式，數學題會自己說話。',
-    '讀題慢一點，作答就會快一點。',
-    '今天的努力，會在考場上替你說話。',
-    '不怕題目難，只怕不動筆。',
-    '把大目標切成小關卡，一關一關過。',
-    '休息也是學習的一部分，睡飽再戰。',
-    '你已經走到這裡了，繼續往前走。'
-  ];
+  // 今日科學家名言：依當日主角顯示其名言（每位 3 句輪替，鼓勵激勵學生）。
+  // 名言可查證出處者直接標名；出處未完全查證者標「傳」，不捏造。繁體中文為原創翻譯。
+  var SCIENTIST_QUOTES = {
+    '牛頓': [
+      '如果我看得比別人遠，那是因為我站在巨人的肩膀上。',
+      '我只像在海邊玩耍的孩子，偶爾撿到一顆比較光滑的石子；真理的大海還在眼前，未被探索。',
+      '耐心思考，是我對大眾若有任何貢獻的原因。（傳）'
+    ],
+    '愛因斯坦': [
+      '重要的事，是不要停止提問；好奇心自有它存在的理由。',
+      '想像力比知識更重要，因為知識有限，而想像力擁抱整個世界。',
+      '我沒有特殊的天賦，我只是熱切地好奇。'
+    ],
+    '伽利略': [
+      '在科學問題上，一千個人的權威，也比不上一個人謙遜的推理。',
+      '宇宙這本大書，是用數學的語言寫成的。',
+      '可是，它還是在動啊。（傳）'
+    ],
+    '法拉第': [
+      '沒有什麼太奇妙的事，會奇妙到不可能是真的。',
+      '工作、完成、發表。（傳）',
+      '重要的事，是學會平靜地看待一切。（傳）'
+    ],
+    '居禮夫人': [
+      '我們要有毅力，更要有自信；相信自己有某種天賦，並努力去實現它。',
+      '我認為科學有著偉大的美。',
+      '生活中沒有什麼好害怕的，只有需要去理解的。（傳）'
+    ],
+    '門得列夫': [
+      '科學的種子，是為了人民的收穫而播下的。（傳）',
+      '我曾在夢中看見一張表，所有元素各就其位；醒來後，我立刻把它寫下來。（傳）',
+      '沒有什麼是我不敢說的。（傳）'
+    ],
+    '巴斯德': [
+      '在觀察的領域裡，機會只眷顧有準備的頭腦。',
+      '科學沒有國界，因為知識屬於全人類。',
+      '讓我告訴你我成功的祕訣：我的力量只在於我的堅持。（傳）'
+    ],
+    '達爾文': [
+      '從如此簡單的開始，無數最美麗、最奇妙的生命形式已經演化出來，而且仍在演化。',
+      '我一直努力讓頭腦保持自由；只要事實與我的想法相反，就放棄那個想法。',
+      '敢於浪費一小時的人，還不懂得生命的價值。（傳）'
+    ],
+    '孟德爾': [
+      '我的時代終將來臨。（傳）',
+      '實驗的價值，在於耐心地一代一代觀察下去。（傳）',
+      '不要害怕數不清的數字，規律就藏在其中。（傳）'
+    ]
+  };
   function renderDailyQuote() {
     var track = document.getElementById('quote-track');
     if (!track) return;
-    var now = new Date();
-    var dayNo = Math.floor(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()) / 86400000);
-    var q = DAILY_QUOTES[((dayNo % DAILY_QUOTES.length) + DAILY_QUOTES.length) % DAILY_QUOTES.length];
-    track.innerHTML = '<span>每日一句：' + esc(q) + '</span><span aria-hidden="true">每日一句：' + esc(q) + '</span>';
+    var p = todayScientist();
+    var quotes = SCIENTIST_QUOTES[p.name] || [];
+    var dayNum = Math.floor(todayLocal().getTime() / 86400000);
+    var cycle = Math.floor(dayNum / SCIENTISTS.length);
+    var q = quotes.length ? quotes[((cycle % quotes.length) + quotes.length) % quotes.length] : '';
+    var text = '今日主角' + p.name + '：' + q + '——' + p.name;
+    track.innerHTML = '<span>' + esc(text) + '</span><span aria-hidden="true">' + esc(text) + '</span>';
     var box = document.getElementById('daily-quote');
-    if (box) box.setAttribute('aria-label', '每日一句：' + q);
+    if (box) box.setAttribute('aria-label', '今日科學家名言：' + text);
   }
 
   function renderMap(state, theme) {
