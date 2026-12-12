@@ -42,6 +42,11 @@
   .season-drift { transform-box: fill-box; animation: season-drift 5s ease-in-out infinite alternate; }
   @keyframes season-drift { from { transform: translateY(0); } to { transform: translateY(7px); } }
   .map-wrap svg { display: block; width: 100%; height: auto; }
+  /* 每日一句跑馬燈：地圖人物上方，不遮擋關卡、不增加按鍵 */
+  .daily-quote { overflow: hidden; background: var(--theme-soft); border: 1px solid var(--theme); border-radius: 999px; margin: 0 0 8px; padding: 7px 0; }
+  .quote-track { display: flex; width: max-content; max-width: none; animation: quote-marquee 20s linear infinite; will-change: transform; }
+  .quote-track span { white-space: nowrap; padding-right: 56px; font-size: 15px; font-weight: 700; color: var(--theme); }
+  @keyframes quote-marquee { from { transform: translateX(0); } to { transform: translateX(-50%); } }
   .map-legend { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 13px; color: #475569; margin-top: 8px; }
   .map-current-ring { transform-origin: center; transform-box: fill-box; animation: map-pulse 1.6s ease-in-out infinite; }
   @keyframes map-pulse { 0%,100% { opacity: .35; transform: scale(1); } 50% { opacity: .9; transform: scale(1.16); } }
@@ -126,9 +131,12 @@
   .transcript { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 12px; font-size: 15px; line-height: 1.7; white-space: pre-wrap; }
   .transcript-box { margin: 8px 0; }
   .transcript-box summary { cursor: pointer; font-weight: 700; padding: 8px 2px; }
-  body.anim-paused .map-current-ring, body.anim-paused .level-node.current, body.anim-paused .season-drift, body.anim-paused .hero-bob, body.anim-paused .cloud-drift, body.anim-paused .scientist-bob { animation-play-state: paused; }
+  body.anim-paused .map-current-ring, body.anim-paused .level-node.current, body.anim-paused .season-drift, body.anim-paused .hero-bob, body.anim-paused .cloud-drift, body.anim-paused .scientist-bob, body.anim-paused .quote-track { animation-play-state: paused; }
   @media (prefers-reduced-motion: reduce) {
-    .map-current-ring, .level-node.current, .level-node.passed, .feedback.good, .season-drift, .hero-bob, .cloud-drift, .scientist-bob, .level-hero.hop svg { animation: none; }
+    .map-current-ring, .level-node.current, .level-node.passed, .feedback.good, .season-drift, .hero-bob, .cloud-drift, .scientist-bob, .level-hero.hop svg, .quote-track { animation: none; }
+    .quote-track { width: auto; justify-content: center; }
+    .quote-track span { white-space: normal; text-align: center; padding: 0 14px; }
+    .quote-track span[aria-hidden="true"] { display: none; }
     .level-hero { transition: none; }
   }
   @media (max-width: 420px) {
@@ -155,6 +163,7 @@
     <div class="card scientist-card" id="scientist-card" aria-label="今日科學家人物卡"></div>
     <div class="card">
       <h2>今日地圖</h2>
+      <div class="daily-quote" id="daily-quote" aria-label="每日一句"><div class="quote-track" id="quote-track"></div></div>
       <div class="map-wrap" id="map-wrap" role="img" aria-label="闖關地圖：今日關卡往前通往第三次考試旗幟"></div>
       <div class="map-legend">
         <span>★ 已完成</span><span id="legend-hero">主角目前關卡</span><span>？ 待解鎖</span><span>⚑ 城堡・第三次考試</span><span class="season-label" id="season-label"></span>
@@ -600,6 +609,51 @@
       '<p class="scientist-desc">' + esc(p.desc) + '</p>' +
       '<div class="scientist-tag">今日科學家・每天認識一位</div></div>';
     el.setAttribute('aria-label', '今日科學家：' + p.name + '，' + p.field + '領域，' + p.desc);
+  }
+
+  // 每日一句：31 句依日期輪替（原創鼓勵詞句＋公有領域古籍名言標出處）。
+  var DAILY_QUOTES = [
+    '學而時習之，不亦說乎。——孔子《論語》',
+    '溫故而知新，可以為師矣。——孔子《論語》',
+    '學而不思則罔，思而不學則殆。——孔子《論語》',
+    '三人行，必有我師焉。——孔子《論語》',
+    '知之為知之，不知為不知，是知也。——孔子《論語》',
+    '千里之行，始於足下。——老子《道德經》',
+    '合抱之木，生於毫末。——老子《道德經》',
+    '九層之臺，起於累土。——老子《道德經》',
+    '不積跬步，無以至千里。——荀子《勸學》',
+    '鍥而不舍，金石可鏤。——荀子《勸學》',
+    '青，取之於藍，而青於藍。——荀子《勸學》',
+    '今天的五題，就是明天進步的五步。',
+    '錯題不是失敗，是地圖上標好的寶藏位置。',
+    '先求懂，再求快；懂了，自然就快。',
+    '每天前進一小步，考場就會少一分慌張。',
+    '看不懂的題目，先圈出關鍵字，答案常藏在裡面。',
+    '複習不是重讀，是把學過的再想起來一次。',
+    '卡住的時候先跳過，繞回來常常就通了。',
+    '把錯的原因寫下來，下次就不會再跌倒。',
+    '專心十分鐘，勝過分心一小時。',
+    '不懂就問，問了就懂一半。',
+    '昨天的錯題，是今天最值得複習的題目。',
+    '慢慢來比較快，穩穩寫完每一題。',
+    '每答對一題，就離目標近一步。',
+    '先畫圖、再列式，數學題會自己說話。',
+    '讀題慢一點，作答就會快一點。',
+    '今天的努力，會在考場上替你說話。',
+    '不怕題目難，只怕不動筆。',
+    '把大目標切成小關卡，一關一關過。',
+    '休息也是學習的一部分，睡飽再戰。',
+    '你已經走到這裡了，繼續往前走。'
+  ];
+  function renderDailyQuote() {
+    var track = document.getElementById('quote-track');
+    if (!track) return;
+    var now = new Date();
+    var dayNo = Math.floor(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()) / 86400000);
+    var q = DAILY_QUOTES[((dayNo % DAILY_QUOTES.length) + DAILY_QUOTES.length) % DAILY_QUOTES.length];
+    track.innerHTML = '<span>每日一句：' + esc(q) + '</span><span aria-hidden="true">每日一句：' + esc(q) + '</span>';
+    var box = document.getElementById('daily-quote');
+    if (box) box.setAttribute('aria-label', '每日一句：' + q);
   }
 
   function renderMap(state, theme) {
@@ -1275,6 +1329,7 @@
 
   applySeason();
   renderScientist();
+  renderDailyQuote();
   loadHome();
 })();
 </script>
