@@ -1,5 +1,29 @@
 # jh-cap-exam 開發與維運進度 (PROGRESS.md)
 
+## 2026-12-16（第四輪）：國二學期段考動態推進 ＋ 情境化題庫與英文語音聽力 ＋ One-by-One 三層費曼解析 ＋ Q 版問問史迪奇
+- **已更新檔案**：`index.html`（零外部重型 CDN，維持手機 `100dvh` 單屏無滑動、平板橫式 45%/55% 雙欄 HUD、草稿暫存、交卷即時通知＋離線佇列與 21:00 監控）。
+- **四大核心升級落地**：
+  1. **國二學期段考動態推進引擎 (`getActiveExamMilestone`)**：移除寫死的會考目標，內建高雄市教育局暨瑞祥高中附設國中部 115 學年度 8 大段考節點（並支援跨年循環與午夜 00:00 自動推進）；點擊頂部倒數卡片可開啟「📅 國二學期段考進度表」彈窗並微調最近一次段考日期（`localStorage['jh_g8_exam_overrides_v1']`）；SVG S 型地圖城堡同步顯示當期段考目標。
+  2. **科學家右側「問問史迪奇」＋ 日式 Q 版互動動畫**：原「🤖 史迪奇陪讀」改為內嵌輕量日式 Q 版大眼史迪奇 SVG＋「問問史迪奇」防截斷膠囊鈕（`white-space: nowrap; flex-shrink: 0;`），具備耳朵微擺、輕快呼吸與點擊彈跳回饋（尊重 `prefers-reduced-motion`），360px 窄螢幕餘裕 50px 不裁切；並對齊跳轉 `../stitch-gemini-3d/` / `https://xiangyangcheng.github.io/stitch-gemini-3d/`。
+  3. **國二生活情境題庫（第 3～4 冊）＋ 英文語音朗讀優先 (`Listening-First`)**：內建 5 科 25 題台灣國中生生活情境題（含高誘答選項、`scenario`/`feynman`/`tip`/`mnemonic`），並透過 `enrichQuestionFeedback()` 向下相容舊雲端題庫絕不出現空白或 `undefined`；英文題預設隱藏文字改由 `window.speechSynthesis`（`en-US`、`0.95x`、附「🔊 重聽朗讀限 2 次」與「🐢 慢速 0.8x」）出題，切題與離頁自動 `speechSynthesis.cancel()` 釋放資源。
+  4. **One-by-One 三層費曼錯題逐題解析**：批改後以「第 N / 總錯題數 題」搭配進度指示燈與上一題／下一題大按鈕聚焦檢討，背面呈現「① 費曼白話講解（英文題含逐字稿＋重聽）＋ ② 考場秒殺技巧與押韻口訣 ＋ ③ 一鍵帶題問史迪奇與 Gemini」。
+- **待辦**：於外層 Termux 執行檢核與推送 `jh-cap-exam` 至 GitHub Pages。
+
+## 2026-12-16（第三輪）：作答草稿、精準批改、交卷即時通知與 21:00 未交卷前後台雙端監控實作
+- **已更新／新建檔案**：
+  - `index.html`：前台深層邏輯全面加固（完整保留手機 100dvh 零上下滑動、SVG S 型互動地圖與平板雙欄 HUD）。
+  - `backend/Code.gs`：Google Apps Script 後台接收與每日 21:00 排程監控腳本。
+  - `backend/README_GAS.md`：3 分鐘 GAS 貼上部署與觸發器安裝教學。
+- **前台加固清單**：
+  1. **即時草稿暫存 (`localStorage['jh_cap_draft_v1']`)**：含台北日期 `dateKey`，作答每步即時暫存、重新整理自動恢復作答、跨日自動清空舊草稿；並附「← 暫存回地圖」鈕。
+  2. **防連點與唯一編號**：導入 `isSubmitting` 鎖定與唯一 `submissionId`。
+  3. **精準批改引擎 `gradeQuiz()`**：透過 `normalizeAnswerKey()` 統一正規化 `trim().toUpperCase()`，支援 `A/B/C/D`、數字索引與選項文字對應，計算總分、答對率、各科／單元弱點統計，同步寫入 `localStorage['jh_cap_progress_v1']`（供史迪奇聊天室無縫接續）。
+  4. **錯題分析與 3D 翻轉費曼卡**：依科目／單元產出弱點標籤摘要＋自適應高度 3D 翻轉錯題卡與同視窗史迪奇特訓跳轉鈕。
+  5. **交卷立即通知 (`notifyBackend('EXAM_SUBMITTED', payload)`) 與離線補發佇列 (`localStorage['jh_cap_outbox_v1']`)**：10 秒逾時保護；成功寫入 `localStorage['jh_cap_submitted_' + todayStr]` 並顯示 `✅ 成績已即時通知後台`，失敗／離線自動入佇列並於載入與 `online` 事件自動補發（顯示 `⏳ 離線暫存，連網自動補發`；未設後台網址顯示 `💾 本機已存檔／待設定後台網址`）。
+  6. **前端 21:00 未交卷輔助偵測**：頁面載入與每分鐘檢查台灣時間（`Asia/Taipei`），滿 `21:00` 未交卷時顯示提醒 `⏰ 已超過 21:00，請盡快完成今日會考挑戰！` 並冪等發送 `OVERDUE_2100_ALERT`（記錄 `jh_cap_overdue_sent_YYYY-MM-DD`）。
+- **後台 GAS (`backend/Code.gs`)**：實作 `doGet`、`doPost`（處理 `EXAM_SUBMITTED` 依 `submissionId` 去重寫表＋立即 `MailApp.sendEmail` 通知管理者，與 `OVERDUE_2100_ALERT` 每日冪等防重寄）、`checkDailySubmissionAt2100()` 與 `setupDaily2100Trigger()`。
+- **待辦**：於外層 Termux 執行靜態驗證並推送 `jh-cap-exam` 至 GitHub Pages；依 `backend/README_GAS.md` 貼上 `Code.gs` 至 GAS 並執行一次 `setupDaily2100Trigger()`。
+
 ## 2026-12-16（第二輪）：手機版（< 768px）單屏零上下滑動 ＋ SVG S 型互動闖關地圖精準改版
 - **已更新檔案**：`index.html`（無破壞性保留所有題庫邏輯、2027-01-14 倒數、9 位科學家 SVG、四季主題、75+ 錯題圖表、自適應 3D 翻轉卡、平板橫式雙欄 HUD 與後台逾時／離線快取防呆）。
 - **6 項手機改版實作完成**：

@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<title>闖關挑戰・國中會考</title>
+<title>國二段考闖關・互動學習系統</title>
 <link rel="preconnect" href="https://script.google.com" crossorigin>
 <link rel="preconnect" href="https://script.googleusercontent.com" crossorigin>
 <style>
@@ -76,6 +76,25 @@
   .countdown-card {
     padding: 10px 13px;
     border-top: 3px solid var(--theme);
+    cursor: pointer;
+    transition: transform .15s ease, box-shadow .15s ease;
+  }
+  .countdown-card:active { transform: scale(.99); }
+  .countdown-toprow {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+  }
+  .countdown-hint {
+    flex: 0 0 auto;
+    font-size: 10.5px;
+    font-weight: 700;
+    color: var(--theme);
+    background: var(--theme-soft);
+    padding: 2px 7px;
+    border-radius: 999px;
+    white-space: nowrap;
   }
   .countdown {
     font-size: 22px;
@@ -122,6 +141,79 @@
     background: #fffbeb;
     color: #92400e;
     border-color: #fde68a;
+  }
+  .sync-pill.sent {
+    background: #dcfce7;
+    color: #166534;
+    border-color: #86efac;
+  }
+  .overdue-banner {
+    margin-top: 4px;
+    padding: 3px 8px;
+    border-radius: 8px;
+    background: #fef2f2;
+    border: 1px solid #fecaca;
+    color: #b91c1c;
+    font-size: 11px;
+    font-weight: 700;
+    line-height: 1.3;
+    text-align: center;
+  }
+  .notify-status-bar {
+    padding: 7px 11px;
+    border-radius: 10px;
+    font-size: 12.5px;
+    font-weight: 700;
+    line-height: 1.35;
+    background: #ecfdf5;
+    color: #065f46;
+    border: 1px solid #a7f3d0;
+  }
+  .notify-status-bar.pending {
+    background: #fffbeb;
+    color: #92400e;
+    border-color: #fde68a;
+  }
+  .notify-status-bar.warn {
+    background: #fef2f2;
+    color: #991b1b;
+    border-color: #fecaca;
+  }
+  .quiz-topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 6px;
+  }
+  .quiz-mini-btn {
+    border: 1px solid #cbd5e1;
+    background: #f8fafc;
+    color: #334155;
+    border-radius: 999px;
+    padding: 4px 10px;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    min-height: 32px;
+  }
+  .wrong-summary-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-bottom: 10px;
+  }
+  .wrong-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 3px 9px;
+    border-radius: 999px;
+    background: #fef2f2;
+    border: 1px solid #fecaca;
+    color: #b91c1c;
+    font-size: 12px;
+    font-weight: 700;
   }
 
   /* 2. 科學家人物卡：「史迪奇陪讀」位於「居禮夫人 化學」右側同列，字體與膠囊高度完全一致 */
@@ -175,13 +267,218 @@
   .stitch-inline-btn {
     margin-left: auto;
     border: none;
-    background: linear-gradient(135deg, #2563eb 0%, #7c3aed 100%);
+    background: linear-gradient(135deg, #0ea5e9 0%, #2563eb 55%, #7c3aed 100%);
     color: #fff;
+    padding: 4px 10px;
+    white-space: nowrap;
+    flex-shrink: 0;
     cursor: pointer;
-    box-shadow: 0 2px 5px rgba(76, 29, 149, .24);
+    box-shadow: 0 2px 6px rgba(37, 99, 235, .28);
     transition: transform .15s ease;
   }
-  .stitch-inline-btn:active { transform: scale(.96); }
+  .stitch-inline-btn:active { transform: scale(.95); }
+  .stitch-inline-btn.stitch-clicked { animation: stitch-pop .42s cubic-bezier(.22, 1.4, .36, 1); }
+  .stitch-chibi-svg {
+    display: inline-block;
+    width: 21px;
+    height: 18px;
+    flex-shrink: 0;
+    overflow: visible;
+    animation: stitch-breathe 2.2s ease-in-out infinite;
+  }
+  .stitch-ear-l { transform-box: fill-box; transform-origin: right center; animation: stitch-ear-left 2.6s ease-in-out infinite; }
+  .stitch-ear-r { transform-box: fill-box; transform-origin: left center; animation: stitch-ear-right 2.6s ease-in-out infinite; }
+  @keyframes stitch-breathe {
+    0%, 100% { transform: translateY(0) scale(1); }
+    50% { transform: translateY(-1.8px) scale(1.04); }
+  }
+  @keyframes stitch-ear-left {
+    0%, 100% { transform: rotate(0deg); }
+    35% { transform: rotate(-10deg); }
+    70% { transform: rotate(4deg); }
+  }
+  @keyframes stitch-ear-right {
+    0%, 100% { transform: rotate(0deg); }
+    35% { transform: rotate(10deg); }
+    70% { transform: rotate(-4deg); }
+  }
+  @keyframes stitch-pop {
+    0% { transform: scale(1); }
+    40% { transform: scale(1.1) translateY(-2px); }
+    100% { transform: scale(1); }
+  }
+
+  /* 國二學期段考進度表彈窗 */
+  .exam-modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(15, 23, 42, .52);
+    z-index: 120;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 14px;
+  }
+  .exam-modal {
+    width: 100%;
+    max-width: 480px;
+    max-height: 86dvh;
+    overflow-y: auto;
+    background: #fff;
+    border-radius: 16px;
+    padding: 14px 16px;
+    box-shadow: 0 18px 40px rgba(15, 23, 42, .28);
+  }
+  .exam-modal-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+  .exam-modal-head h2 { margin: 0; font-size: 16px; }
+  .modal-close-btn {
+    min-width: 36px;
+    min-height: 36px;
+    border: 1px solid #cbd5e1;
+    background: #f8fafc;
+    border-radius: 999px;
+    font-size: 16px;
+    font-weight: 800;
+    cursor: pointer;
+  }
+  .milestone-editor {
+    background: #f8fafc;
+    border: 1px solid #cbd5e1;
+    border-radius: 12px;
+    padding: 10px 12px;
+    margin-bottom: 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .milestone-editor-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+  }
+  .milestone-editor input[type="date"] {
+    flex: 1 1 140px;
+    min-height: 40px;
+    padding: 6px 10px;
+    border: 1.5px solid #94a3b8;
+    border-radius: 8px;
+    font-size: 14px;
+    font-weight: 700;
+  }
+  .milestone-list {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .milestone-item {
+    border: 1.5px solid #e2e8f0;
+    border-radius: 10px;
+    padding: 8px 10px;
+    background: #fff;
+    font-size: 12.5px;
+  }
+  .milestone-item.past { opacity: .62; background: #f8fafc; }
+  .milestone-item.active {
+    border-color: var(--theme);
+    background: var(--theme-soft);
+    box-shadow: 0 2px 8px rgba(23, 92, 211, .12);
+  }
+  .milestone-top { display: flex; justify-content: space-between; gap: 6px; font-weight: 800; }
+  .milestone-scope { margin-top: 2px; color: #475569; font-size: 11.8px; }
+
+  /* 生活情境題幹、英文聽力優先出題與 One-by-One 三層費曼卡 */
+  .scenario-box {
+    background: #f8fafc;
+    border-left: 3.5px solid var(--theme);
+    border-radius: 8px;
+    padding: 7px 10px;
+    margin: 6px 0 8px;
+    font-size: 13px;
+    line-height: 1.5;
+    color: #334155;
+  }
+  .listening-panel {
+    background: #eff6ff;
+    border: 1.5px solid #93c5fd;
+    border-radius: 12px;
+    padding: 10px 12px;
+    margin: 6px 0 10px;
+  }
+  .listening-title { font-size: 13.5px; font-weight: 800; color: #1d4ed8; margin: 0 0 6px; }
+  .listen-btn-row { display: flex; flex-wrap: wrap; gap: 8px; }
+  .listen-btn {
+    flex: 1 1 130px;
+    min-height: 44px;
+    border: none;
+    border-radius: 10px;
+    background: #2563eb;
+    color: #fff;
+    font-size: 13.5px;
+    font-weight: 800;
+    padding: 8px 10px;
+    cursor: pointer;
+  }
+  .listen-btn.slow { background: #0f766e; }
+  .listen-btn:disabled { background: #cbd5e1; color: #64748b; cursor: default; }
+  .listen-hidden-note { margin: 6px 0 0; font-size: 12px; color: #475569; }
+  .obo-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 8px;
+    padding: 6px 10px;
+    border-radius: 10px;
+    background: #f1f5f9;
+  }
+  .obo-counter { font-size: 13.5px; font-weight: 800; color: #0f172a; }
+  .obo-dots { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; }
+  .obo-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    border: none;
+    padding: 0;
+    background: #cbd5e1;
+    cursor: pointer;
+  }
+  .obo-dot.active { background: var(--theme); transform: scale(1.25); }
+  .obo-nav {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-top: 10px;
+  }
+  .obo-nav-btn {
+    min-height: 46px;
+    border: 2px solid var(--theme);
+    border-radius: 11px;
+    background: #fff;
+    color: var(--theme);
+    font-size: 14px;
+    font-weight: 800;
+    cursor: pointer;
+  }
+  .obo-nav-btn.primary { background: var(--theme); color: #fff; }
+  .obo-nav-btn:disabled { opacity: .45; cursor: default; }
+  .feynman-layer {
+    border-radius: 10px;
+    padding: 8px 10px;
+    margin-top: 7px;
+    font-size: 13px;
+    line-height: 1.55;
+  }
+  .feynman-layer.plain { background: #eff6ff; border: 1px solid #bfdbfe; color: #1e3a8a; }
+  .feynman-layer.tip { background: #fefce8; border: 1px solid #fde047; color: #713f12; }
+  .feynman-layer.mnemonic { background: #f5f3ff; border: 1px solid #ddd6fe; color: #4c1d95; font-weight: 700; }
+  .layer-label { display: block; font-size: 12px; font-weight: 800; margin-bottom: 3px; }
   .scientist-desc {
     margin: 3px 0 0;
     font-size: 12.5px;
@@ -573,6 +870,9 @@
     body.mode-home #view-home {
       gap: 7px;
     }
+    body.mode-home #notify-status-bar {
+      display: none;
+    }
     body.mode-home .map-card {
       flex: 1 1 auto;
       min-height: 0;
@@ -607,7 +907,9 @@
     .scientist-card { padding: 7px 10px; gap: 9px; }
     .scientist-avatar { width: 52px; height: 52px; }
     .scientist-name { font-size: 14.5px; }
-    .scientist-field, .stitch-inline-btn { font-size: 11.5px; padding: 2.5px 8px; }
+    .scientist-field { font-size: 11.5px; padding: 2.5px 8px; }
+    .stitch-inline-btn { font-size: 11.5px; padding: 3.5px 9px; white-space: nowrap; flex-shrink: 0; }
+    .stitch-chibi-svg { width: 19px; height: 16px; }
     .scientist-desc { font-size: 11.8px; margin-top: 2px; }
     .daily-quote { padding: 3px 8px; }
     .quote-track span { font-size: 11.5px; }
@@ -686,6 +988,10 @@
     .hero-idle-pose,
     .hero-wave-hop,
     .smap-node.node-bounce,
+    .stitch-chibi-svg,
+    .stitch-ear-l,
+    .stitch-ear-r,
+    .stitch-inline-btn.stitch-clicked,
     .level-node.current,
     .level-node.passed,
     .feedback.good,
@@ -713,16 +1019,20 @@
 <body class="mode-home">
 <main class="app-shell">
   <!-- 左側 HUD（手機首頁置頂單屏區域：倒數卡 → 科學家＋史迪奇陪讀 → S 型立體地圖） -->
-  <aside class="hud-left" aria-label="闖關地圖與倒數儀表板">
-    <div class="card countdown-card">
-      <div class="countdown" id="countdown"></div>
+  <aside class="hud-left" aria-label="國二段考闖關地圖與倒數儀表板">
+    <div class="card countdown-card" id="countdown-card" role="button" tabindex="0" aria-label="點擊開啟國二學期段考進度表與微調日期">
+      <div class="countdown-toprow">
+        <div class="countdown" id="countdown"></div>
+        <span class="countdown-hint">📅 進度表</span>
+      </div>
       <div class="countdown-subrow">
-        <div class="exam-dates" id="exam-dates">第三次考試：2027-01-14、01-15、01-18</div>
+        <div class="exam-dates" id="exam-dates">國二學期段考載入中…</div>
         <div class="sync-pill" id="sync-pill" role="status">☁️ 同步中…</div>
       </div>
+      <div class="overdue-banner hidden" id="overdue-banner" role="alert">⏰ 已超過 21:00，請盡快完成今日國二段考挑戰！</div>
     </div>
 
-    <div class="card scientist-card" id="scientist-card" aria-label="今日科學家人物卡與史迪奇陪讀"></div>
+    <div class="card scientist-card" id="scientist-card" aria-label="今日科學家人物卡與問問史迪奇"></div>
 
     <div class="card map-card" id="map-card">
       <div class="map-head-row">
@@ -732,12 +1042,12 @@
       <div class="daily-quote" id="daily-quote" aria-label="今日科學家名言"><div class="quote-track" id="quote-track"></div></div>
       <div class="map-3d-viewport" id="map-3d-viewport">
         <div class="map-3d-scene" id="map-3d-scene">
-          <div id="map-wrap" role="img" aria-label="S 型立體闖關地圖：今日關卡沿蜿蜒路徑通往第三次考試城堡"></div>
+          <div id="map-wrap" role="img" aria-label="S 型立體闖關地圖：今日關卡沿蜿蜒路徑通往國二段考城堡"></div>
         </div>
         <div class="map-toast hidden" id="map-toast" role="status"></div>
       </div>
       <div class="map-legend">
-        <span>★ 已完成</span><span id="legend-hero">主角目前關卡</span><span>？ 待解鎖</span><span>⚑ 城堡・考試</span>
+        <span>★ 已完成</span><span id="legend-hero">主角目前關卡</span><span>？ 待解鎖</span><span id="legend-castle">⚑ 段考城堡</span>
       </div>
     </div>
   </aside>
@@ -762,8 +1072,14 @@
       </div>
     </div>
 
+    <div id="notify-status-bar" class="notify-status-bar hidden" role="status"></div>
+
     <div id="view-quiz" class="hidden">
       <div class="card">
+        <div class="quiz-topbar">
+          <span class="muted" id="draft-status">💾 作答即時自動暫存</span>
+          <button type="button" class="quiz-mini-btn" id="btn-pause-home">← 暫存回地圖</button>
+        </div>
         <div class="level-nodes" id="level-nodes" aria-label="關卡進度"></div>
         <p class="level-caption" id="level-caption"></p>
         <div id="quiz-body"></div>
@@ -779,8 +1095,8 @@
         <div id="result-meta" class="muted"></div>
       </div>
       <div class="card">
-        <h2>錯題解析・3D 費曼翻轉卡</h2>
-        <p class="muted" style="margin-bottom:8px">點擊翻面看白話費曼講解，並可直接帶這題找史迪奇與 Gemini 陪讀特訓。</p>
+        <h2>錯題解析・One-by-One 費曼口訣卡</h2>
+        <p class="muted" style="margin-bottom:8px">一次專注攻克 1 題：翻面看【費曼白話】＋【秒殺技巧與押韻口訣】，還卡住可一鍵問史迪奇。</p>
         <div id="result-wrong"></div>
       </div>
       <div class="card">
@@ -798,6 +1114,25 @@
   </section>
 </main>
 
+<div id="exam-modal-backdrop" class="exam-modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="exam-modal-title">
+  <div class="exam-modal">
+    <div class="exam-modal-head">
+      <h2 id="exam-modal-title">📅 國二學期段考進度表（115 學年度）</h2>
+      <button type="button" class="modal-close-btn" id="btn-close-exam-modal" aria-label="關閉進度表">✕</button>
+    </div>
+    <div class="milestone-editor">
+      <div style="font-size:12.5px;font-weight:800;color:#0f172a" id="modal-active-label">目前鎖定階段</div>
+      <div class="milestone-editor-row">
+        <input type="date" id="modal-override-date" aria-label="微調最近一次段考日期">
+        <button type="button" class="quiz-mini-btn" id="btn-save-override">💾 儲存微調</button>
+        <button type="button" class="quiz-mini-btn" id="btn-reset-override">↺ 恢復預設</button>
+      </div>
+      <div class="muted">依系統當下時間自動推進；可微調學校最新考程日期（僅存於本機）。</div>
+    </div>
+    <div class="milestone-list" id="milestone-list"></div>
+  </div>
+</div>
+
 <script>
 (function () {
   'use strict';
@@ -805,14 +1140,29 @@
   var COMPLETIONS_KEY = 'jh-cap-completions-v1';
   var DAILY_STORAGE_KEY = 'jh-cap-daily-cache-v1';
   var SHARED_PROGRESS_KEY = 'jh_cap_progress_v1';
+  var DRAFT_KEY = 'jh_cap_draft_v1';
+  var OUTBOX_KEY = 'jh_cap_outbox_v1';
+  var SUBMITTED_PREFIX = 'jh_cap_submitted_';
+  var OVERDUE_SENT_PREFIX = 'jh_cap_overdue_sent_';
+  var EXAM_OVERRIDES_KEY = 'jh_g8_exam_overrides_v1';
   var STITCH_FALLBACK_URL = 'https://xiangyangcheng.github.io/stitch-gemini-3d/';
-  var KNOWN_EXAM_DATES = ['2027-01-14', '2027-01-15', '2027-01-18'];
-  var SPRINT_START = '2027-01-09';
-  var SPRINT_END = '2027-01-13';
   var API_TIMEOUT_MS = 10000;
+
+  // 高雄市教育局暨瑞祥高中附設國中部 115 學年度國二段考基準行事曆（跨年自動循環推算）
+  var G8_BASE_MILESTONES = [
+    { id: '115-1-open', term: '115-1', name: '115-1 期初開學檢核', shortName: '期初檢核', date: '2026-08-31', scope: '第 2 冊回顧' },
+    { id: '115-1-mid1', term: '115-1', name: '115-1 第一次段考（期中一）', shortName: '一段城堡', date: '2026-10-13', scope: '國二上 第 3 冊 L1~L3' },
+    { id: '115-1-mid2', term: '115-1', name: '115-1 第二次段考（期中二）', shortName: '二段城堡', date: '2026-11-24', scope: '國二上 第 3 冊 L4~L6' },
+    { id: '115-1-final', term: '115-1', name: '115-1 第三次段考（期末考）', shortName: '期末考城堡', date: '2027-01-18', scope: '國二上 第 3 冊全冊（2027-01-20 休業式）' },
+    { id: '115-2-open', term: '115-2', name: '115-2 期初開學檢核', shortName: '下學期期初', date: '2027-02-11', scope: '寒假複習與第 4 冊暖身' },
+    { id: '115-2-mid1', term: '115-2', name: '115-2 第一次段考（期中一）', shortName: '一段城堡', date: '2027-03-23', scope: '國二下 第 4 冊 L1~L3' },
+    { id: '115-2-mid2', term: '115-2', name: '115-2 第二次段考（期中二）', shortName: '二段城堡', date: '2027-05-04', scope: '國二下 第 4 冊 L4~L6' },
+    { id: '115-2-final', term: '115-2', name: '115-2 第三次段考（期末考）', shortName: '期末考城堡', date: '2027-06-22', scope: '國二下 第 4 冊全冊（2027-06-30 休業式）' }
+  ];
 
   var DEFAULT_CONFIG = {
     apiUrl: 'https://script.google.com/macros/s/AKfycbzDrotwhJLhs7uo0TDzkMX-HPL-Wiu1sFbd98eVsvlmHw1mjIJvj2M2whtFXin2j7hP/exec',
+    webhookUrl: '',
     token: 'a21cc383573293c7810dc547',
     studentName: '考生',
     grade: '八'
@@ -878,10 +1228,14 @@
   var SEASON = resolveSeasonTheme(window.location.search, new Date().getMonth() + 1);
 
   var stored = loadConfig();
+  var qsParams = (typeof URLSearchParams !== 'undefined') ? new URLSearchParams(window.location.search || '') : null;
+  var qsWebhook = qsParams ? String(qsParams.get('webhook') || '').trim() : '';
+  var qsStudent = qsParams ? String(qsParams.get('student') || '').trim() : '';
   var cfg = {
     apiUrl: DEFAULT_CONFIG.apiUrl,
+    webhookUrl: /^https?:\/\//i.test(qsWebhook) ? qsWebhook : (stored.webhookUrl || DEFAULT_CONFIG.webhookUrl || ''),
     token: DEFAULT_CONFIG.token,
-    studentName: DEFAULT_CONFIG.studentName,
+    studentName: qsStudent || stored.studentName || DEFAULT_CONFIG.studentName,
     grade: DEFAULT_CONFIG.grade,
     studentId: stored.studentId || ('stu-' + Math.random().toString(36).slice(2, 10)),
     testMode: /[?&]test=1(?:&|$)/.test(window.location.search)
@@ -889,7 +1243,10 @@
   saveConfig(cfg);
 
   var els = {};
-  ['view-home','view-quiz','view-result','error-box','exam-dates','countdown','sync-pill',
+  ['view-home','view-quiz','view-result','error-box','countdown-card','exam-dates','countdown','sync-pill',
+   'overdue-banner','notify-status-bar','draft-status','btn-pause-home',
+   'exam-modal-backdrop','btn-close-exam-modal','modal-active-label','modal-override-date',
+   'btn-save-override','btn-reset-override','milestone-list','legend-castle',
    'map-wrap','map-3d-viewport','map-3d-scene','map-toast','season-label',
    'month-watermark','week-month-pill','week','task-line','task-note','btn-start',
    'level-nodes','level-caption','quiz-body','feedback-box','btn-action',
@@ -897,6 +1254,11 @@
   ].forEach(function (id) { els[id] = document.getElementById(id); });
 
   var quiz = null;
+  var isSubmitting = false;
+  var outboxFlushing = false;
+  var overdueSending = false;
+  var lastObservedDateStr = '';
+  var currentWrongIdx = 0;
   var homeState = null;
   var lastHomeKey = '';
   var dailyCache = null;
@@ -906,6 +1268,346 @@
   var DESKTOP_FINE_POINTER = !!(window.matchMedia && window.matchMedia('(hover: hover) and (pointer: fine)').matches);
   var lastResultWrongList = [];
   var mapToastTimer = null;
+
+  // ---------- 國二學期段考動態時間軸引擎（依系統時間自動推進＋微調） ----------
+  function loadExamOverrides() {
+    try {
+      var raw = JSON.parse(localStorage.getItem(EXAM_OVERRIDES_KEY));
+      return (raw && typeof raw === 'object') ? raw : {};
+    } catch (e) { return {}; }
+  }
+  function saveExamOverrides(map) {
+    try { localStorage.setItem(EXAM_OVERRIDES_KEY, JSON.stringify(map || {})); } catch (e) {}
+  }
+  function shiftIsoYear(isoDate, deltaYears) {
+    var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(isoDate || ''));
+    if (!m) return isoDate;
+    return String(Number(m[1]) + deltaYears) + '-' + m[2] + '-' + m[3];
+  }
+  function getExamTimeline(nowDate) {
+    var overrides = loadExamOverrides();
+    var refDate = nowDate instanceof Date ? nowDate : new Date();
+    var todayStr = dateKey(new Date(refDate.getFullYear(), refDate.getMonth(), refDate.getDate()));
+    var yearShift = 0;
+    while (todayStr > shiftIsoYear(G8_BASE_MILESTONES[G8_BASE_MILESTONES.length - 1].date, yearShift)) {
+      yearShift += 1;
+      if (yearShift > 10) break;
+    }
+    var rocYear = 115 + yearShift;
+    return G8_BASE_MILESTONES.map(function (item) {
+      var id = yearShift === 0 ? item.id : item.id.replace(/^115/, String(rocYear));
+      var name = yearShift === 0 ? item.name : item.name.replace(/^115/, String(rocYear));
+      var baseDate = shiftIsoYear(item.date, yearShift);
+      var finalDate = (overrides[id] && /^\d{4}-\d{2}-\d{2}$/.test(overrides[id])) ? overrides[id] : baseDate;
+      return {
+        id: id,
+        term: item.term.replace(/^115/, String(rocYear)),
+        name: name,
+        shortName: item.shortName,
+        date: finalDate,
+        defaultDate: baseDate,
+        scope: item.scope,
+        overridden: finalDate !== baseDate
+      };
+    });
+  }
+  function getActiveExamMilestone(nowDate) {
+    var refDate = nowDate instanceof Date ? nowDate : new Date();
+    var todayMidnight = new Date(refDate.getFullYear(), refDate.getMonth(), refDate.getDate());
+    var todayStr = dateKey(todayMidnight);
+    var timeline = getExamTimeline(refDate);
+    var active = timeline[timeline.length - 1];
+    for (var i = 0; i < timeline.length; i++) {
+      if (timeline[i].date >= todayStr) {
+        active = timeline[i];
+        break;
+      }
+    }
+    var targetDate = parseDate(active.date) || todayMidnight;
+    var countdownDays = diffDays(todayMidnight, targetDate);
+    return {
+      active: active,
+      timeline: timeline,
+      todayStr: todayStr,
+      countdownDays: countdownDays,
+      inSprint: countdownDays >= 1 && countdownDays <= 5
+    };
+  }
+  function renderExamModal() {
+    var info = getActiveExamMilestone(new Date());
+    if (els['modal-active-label']) {
+      els['modal-active-label'].textContent = '目前鎖定：' + info.active.name + '（倒數 ' + Math.max(0, info.countdownDays) + ' 天）';
+    }
+    if (els['modal-override-date']) {
+      els['modal-override-date'].value = info.active.date;
+      els['modal-override-date'].dataset.milestoneId = info.active.id;
+    }
+    if (els['milestone-list']) {
+      els['milestone-list'].innerHTML = info.timeline.map(function (m) {
+        var cls = 'milestone-item';
+        var tag = '';
+        if (m.id === info.active.id) { cls += ' active'; tag = '🎯 進行中'; }
+        else if (m.date < info.todayStr) { cls += ' past'; tag = '✅ 已完成'; }
+        else { tag = '⏳ 即將到來'; }
+        return '<div class="' + cls + '">' +
+          '<div class="milestone-top"><span>' + esc(m.name) + '</span><span>' + esc(m.date) + (m.overridden ? '（自訂）' : '') + ' ' + tag + '</span></div>' +
+          '<div class="milestone-scope">範圍：' + esc(m.scope) + '</div>' +
+        '</div>';
+      }).join('');
+    }
+  }
+  function openExamModal() {
+    renderExamModal();
+    if (els['exam-modal-backdrop']) els['exam-modal-backdrop'].classList.remove('hidden');
+  }
+  function closeExamModal() {
+    if (els['exam-modal-backdrop']) els['exam-modal-backdrop'].classList.add('hidden');
+  }
+  function stopSpeech() {
+    try {
+      if (typeof window !== 'undefined' && window.speechSynthesis) {
+        window.speechSynthesis.cancel();
+      }
+    } catch (e) {}
+  }
+
+  // ---------- 台灣時間（Asia/Taipei）工具、草稿暫存與離線補發佇列 ----------
+  function getTaipeiNow() {
+    var d = new Date();
+    try {
+      var parts = new Intl.DateTimeFormat('en-CA', {
+        timeZone: 'Asia/Taipei',
+        year: 'numeric', month: '2-digit', day: '2-digit',
+        hour: '2-digit', minute: '2-digit', second: '2-digit',
+        hour12: false
+      }).formatToParts(d);
+      var m = {};
+      parts.forEach(function (p) { if (p.type !== 'literal') m[p.type] = p.value; });
+      var hh = Number(m.hour);
+      if (hh === 24) hh = 0;
+      var hhStr = String(hh).padStart(2, '0');
+      var dateStr = m.year + '-' + m.month + '-' + m.day;
+      return {
+        dateStr: dateStr,
+        hour: hh,
+        minute: Number(m.minute),
+        iso: dateStr + 'T' + hhStr + ':' + m.minute + ':' + m.second + '+08:00'
+      };
+    } catch (e) {
+      var tw = new Date(d.getTime() + 8 * 3600000);
+      var y = tw.getUTCFullYear();
+      var mo = String(tw.getUTCMonth() + 1).padStart(2, '0');
+      var da = String(tw.getUTCDate()).padStart(2, '0');
+      var h = tw.getUTCHours();
+      var mi = String(tw.getUTCMinutes()).padStart(2, '0');
+      var se = String(tw.getUTCSeconds()).padStart(2, '0');
+      var ds = y + '-' + mo + '-' + da;
+      return { dateStr: ds, hour: h, minute: Number(mi), iso: ds + 'T' + String(h).padStart(2, '0') + ':' + mi + ':' + se + '+08:00' };
+    }
+  }
+  function createSubmissionId() {
+    var tp = getTaipeiNow();
+    return 'sub-' + tp.dateStr.replace(/-/g, '') + '-' + Date.now() + '-' + Math.random().toString(36).slice(2, 8);
+  }
+  function loadDraft() {
+    try {
+      var raw = JSON.parse(localStorage.getItem(DRAFT_KEY));
+      if (!raw || typeof raw !== 'object') return null;
+      var todayStr = getTaipeiNow().dateStr;
+      if (raw.dateKey !== todayStr) {
+        localStorage.removeItem(DRAFT_KEY);
+        return null;
+      }
+      if (!Array.isArray(raw.questions) || !raw.questions.length) return null;
+      return raw;
+    } catch (e) { return null; }
+  }
+  function saveDraft(inProgressFlag) {
+    if (!quiz || !Array.isArray(quiz.questions) || !quiz.questions.length) return;
+    try {
+      var tp = getTaipeiNow();
+      var draft = {
+        dateKey: tp.dateStr,
+        submissionId: quiz.submissionId,
+        mode: quiz.mode,
+        subject: quiz.subject || '',
+        index: quiz.index,
+        selected: quiz.selected || '',
+        results: quiz.results || {},
+        questions: quiz.questions,
+        inProgress: typeof inProgressFlag === 'boolean' ? inProgressFlag : true,
+        updatedAt: tp.iso
+      };
+      localStorage.setItem(DRAFT_KEY, JSON.stringify(draft));
+      if (els['draft-status']) {
+        els['draft-status'].textContent = '💾 已暫存（第 ' + (quiz.index + 1) + '/' + quiz.questions.length + ' 關）';
+      }
+    } catch (e) {}
+  }
+  function clearDraft() {
+    try { localStorage.removeItem(DRAFT_KEY); } catch (e) {}
+  }
+  function loadOutbox() {
+    try {
+      var arr = JSON.parse(localStorage.getItem(OUTBOX_KEY));
+      return Array.isArray(arr) ? arr : [];
+    } catch (e) { return []; }
+  }
+  function saveOutbox(arr) {
+    try {
+      localStorage.setItem(OUTBOX_KEY, JSON.stringify((arr || []).slice(-30)));
+    } catch (e) {}
+  }
+  function enqueueOutbox(eventType, payload) {
+    var list = loadOutbox();
+    var dedupKey = (payload && (payload.submissionId || payload.alertId)) || (eventType + '-' + Date.now());
+    var exists = list.some(function (it) { return it && it.dedupKey === dedupKey; });
+    if (!exists) {
+      list.push({ dedupKey: dedupKey, eventType: eventType, payload: payload, queuedAt: getTaipeiNow().iso, retries: 0 });
+      saveOutbox(list);
+    }
+  }
+  function hasTodaySubmissionRecord(dateStr) {
+    try {
+      if (localStorage.getItem(SUBMITTED_PREFIX + dateStr)) return true;
+    } catch (e) {}
+    return loadOutbox().some(function (it) {
+      return it && it.eventType === 'EXAM_SUBMITTED' && it.payload && it.payload.date === dateStr;
+    });
+  }
+  function setNotifyBanner(text, mode) {
+    if (els['notify-status-bar']) {
+      els['notify-status-bar'].textContent = text;
+      els['notify-status-bar'].className = 'notify-status-bar' + (mode ? (' ' + mode) : '');
+    }
+    if (els['sync-pill']) {
+      els['sync-pill'].textContent = text;
+      els['sync-pill'].classList.remove('offline', 'sent');
+      if (mode === 'pending' || mode === 'warn') els['sync-pill'].classList.add('offline');
+      else els['sync-pill'].classList.add('sent');
+    }
+  }
+  function resolveNotifyEndpoint() {
+    var url = trimStr(cfg.webhookUrl || cfg.apiUrl || '');
+    if (!/^https?:\/\//i.test(url) || url.indexOf('YOUR_SCRIPT_ID') >= 0 || url.indexOf('請填入') >= 0) {
+      return '';
+    }
+    return url;
+  }
+  function notifyBackend(eventType, payload, opts) {
+    var options = opts || {};
+    var endpoint = resolveNotifyEndpoint();
+    var todayStr = (payload && payload.date) || getTaipeiNow().dateStr;
+    if (!endpoint) {
+      if (!options.silent && eventType === 'EXAM_SUBMITTED') {
+        setNotifyBanner('💾 本機已存檔／待設定後台網址', 'pending');
+      }
+      return Promise.resolve({ ok: false, skipped: true, reason: 'NO_ENDPOINT' });
+    }
+    var envelope = Object.assign({}, payload || {}, {
+      eventType: eventType,
+      action: eventType === 'EXAM_SUBMITTED' ? 'notify_submit' : 'overdue_alert',
+      token: cfg.token
+    });
+    return fetchWithTimeout(endpoint, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify(envelope)
+    }, API_TIMEOUT_MS).then(function (r) {
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      return r.text().then(function (txt) {
+        try { return JSON.parse(txt); } catch (e) { return { ok: true, raw: txt }; }
+      });
+    }).then(function (res) {
+      if (res && res.ok === false) throw new Error(res.error || '後台通知回應失敗');
+      if (eventType === 'EXAM_SUBMITTED') {
+        try { localStorage.setItem(SUBMITTED_PREFIX + todayStr, (payload && payload.submittedAt) || getTaipeiNow().iso); } catch (e) {}
+        if (!options.silent) setNotifyBanner('✅ 成績已即時通知後台', '');
+        if (els['overdue-banner']) els['overdue-banner'].classList.add('hidden');
+      } else if (eventType === 'OVERDUE_2100_ALERT') {
+        try { localStorage.setItem(OVERDUE_SENT_PREFIX + todayStr, (payload && payload.detectedAt) || getTaipeiNow().iso); } catch (e) {}
+      }
+      return { ok: true, response: res };
+    }).catch(function (err) {
+      if (!options.fromOutbox) {
+        enqueueOutbox(eventType, payload);
+      }
+      if (!options.silent && eventType === 'EXAM_SUBMITTED') {
+        setNotifyBanner('⏳ 離線暫存，連網自動補發', 'pending');
+      }
+      return { ok: false, queued: true, error: err && err.message ? err.message : String(err) };
+    });
+  }
+  function flushOutbox() {
+    if (outboxFlushing) return Promise.resolve();
+    var list = loadOutbox();
+    if (!list.length) return Promise.resolve();
+    if (!resolveNotifyEndpoint()) return Promise.resolve();
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+      setNotifyBanner('⏳ 離線暫存，連網自動補發（待補 ' + list.length + ' 筆）', 'pending');
+      return Promise.resolve();
+    }
+    outboxFlushing = true;
+    var remaining = [];
+    var sentExamCount = 0;
+    var chain = Promise.resolve();
+    list.forEach(function (item) {
+      chain = chain.then(function () {
+        return notifyBackend(item.eventType, item.payload, { fromOutbox: true, silent: true }).then(function (res) {
+          if (res && res.ok) {
+            if (item.eventType === 'EXAM_SUBMITTED') sentExamCount += 1;
+          } else {
+            item.retries = (item.retries || 0) + 1;
+            remaining.push(item);
+          }
+        });
+      });
+    });
+    return chain.then(function () {
+      saveOutbox(remaining);
+      outboxFlushing = false;
+      if (remaining.length) {
+        setNotifyBanner('⏳ 離線暫存，連網自動補發（待補 ' + remaining.length + ' 筆）', 'pending');
+      } else if (sentExamCount > 0) {
+        setNotifyBanner('✅ 成績已即時通知後台（離線紀錄已補發）', '');
+      }
+    }).catch(function () {
+      outboxFlushing = false;
+    });
+  }
+  function checkOverdue2100() {
+    var tp = getTaipeiNow();
+    var submitted = hasTodaySubmissionRecord(tp.dateStr);
+    if (submitted) {
+      if (els['overdue-banner']) els['overdue-banner'].classList.add('hidden');
+      return;
+    }
+    if (tp.hour < 21) {
+      if (els['overdue-banner']) els['overdue-banner'].classList.add('hidden');
+      return;
+    }
+    if (els['overdue-banner']) els['overdue-banner'].classList.remove('hidden');
+    var alreadySent = '';
+    try { alreadySent = localStorage.getItem(OVERDUE_SENT_PREFIX + tp.dateStr) || ''; } catch (e) {}
+    if (alreadySent || overdueSending) return;
+    overdueSending = true;
+    var alertPayload = {
+      alertId: 'overdue-' + tp.dateStr + '-' + cfg.studentId,
+      date: tp.dateStr,
+      detectedAt: tp.iso,
+      studentName: cfg.studentName,
+      studentId: cfg.studentId,
+      grade: cfg.grade,
+      subject: (homeState && homeState.subject) || '',
+      message: '台灣時間已超過 21:00（' + tp.iso + '），考生尚未提交今日會考考卷'
+    };
+    notifyBackend('OVERDUE_2100_ALERT', alertPayload, { silent: true }).then(function () {
+      try { localStorage.setItem(OVERDUE_SENT_PREFIX + tp.dateStr, tp.iso); } catch (e) {}
+      overdueSending = false;
+    }).catch(function () {
+      overdueSending = false;
+    });
+  }
 
   function loadConfig() { try { return JSON.parse(localStorage.getItem(CONFIG_KEY)) || {}; } catch (e) { return {}; } }
   function saveConfig(c) { try { localStorage.setItem(CONFIG_KEY, JSON.stringify(c)); } catch (e) {} }
@@ -978,13 +1680,17 @@
       var completedStages = (extra && typeof extra.completedStages === 'number')
         ? extra.completedStages
         : (todayDone > 0 ? totalStages : (prev.completedStages || 0));
+      var tpNow = getTaipeiNow();
       var payload = {
-        updatedAt: new Date().toISOString(),
+        updatedAt: tpNow.iso,
         completedStages: completedStages,
         totalStages: totalStages,
         weakSubjects: (extra && Array.isArray(extra.weakSubjects)) ? extra.weakSubjects : (prev.weakSubjects || []),
         recentWrongCount: (extra && typeof extra.recentWrongCount === 'number') ? extra.recentWrongCount : (prev.recentWrongCount || 0),
         lastSubject: (extra && extra.lastSubject) || (homeState && homeState.subject) || prev.lastSubject || '',
+        lastScore: (extra && typeof extra.lastScore === 'number') ? extra.lastScore : (prev.lastScore != null ? prev.lastScore : null),
+        accuracyRate: (extra && typeof extra.accuracyRate === 'number') ? extra.accuracyRate : (prev.accuracyRate != null ? prev.accuracyRate : null),
+        submittedToday: hasTodaySubmissionRecord(tpNow.dateStr),
         countdownDays: homeState && typeof homeState.countdownDays === 'number' ? homeState.countdownDays : (prev.countdownDays || null)
       };
       localStorage.setItem(SHARED_PROGRESS_KEY, JSON.stringify(payload));
@@ -999,6 +1705,7 @@
   function trimStr(v) { return String(v == null ? '' : v).trim(); }
 
   function show(viewId) {
+    stopSpeech();
     ['view-home', 'view-quiz', 'view-result'].forEach(function (v) {
       document.getElementById(v).classList.toggle('hidden', v !== viewId);
     });
@@ -1051,17 +1758,466 @@
   function diffDays(from, to) { return Math.round((to.getTime() - from.getTime()) / 86400000); }
 
   function normalizeExamDates(raw) {
-    if (!Array.isArray(raw)) return KNOWN_EXAM_DATES.slice();
+    var ms = getActiveExamMilestone(new Date());
+    var fallbackDates = [ms.active.date];
+    if (!Array.isArray(raw)) return fallbackDates;
     var out = [];
     raw.forEach(function (item) {
       var s = typeof item === 'string' ? item : (item && (item.date || item.day));
       var d = parseDate(s);
       if (d) out.push(dateKey(d));
     });
-    return out.length ? out : KNOWN_EXAM_DATES.slice();
+    return out.length ? out : fallbackDates;
   }
 
-  // ---------- 前後台題庫欄位正規化與空白列防崩潰 ----------
+  // ---------- 國二生活情境題庫（第 3～4 冊，五科齊備，含英文聽力優先與三層費曼口訣） ----------
+  var BUILTIN_G8_BANK = [
+    // 數學（國二：乘法公式、畢氏定理、因式分解、一元二次方程式、折扣與等差）
+    {
+      id: 'G8-MATH-01', subject: '數學', topic: '乘法公式與多項式',
+      scenario: '超商推出「第二件 6 折」與滿額折價活動，小翔在結帳前想用心算快速算出 98 × 102 的金額。',
+      question: '利用國二所學的乘法公式計算 98 × 102，下列哪一種拆法與結果完全正確？',
+      options: {
+        A: '(100 - 2)(100 + 2) = 100² - 2² = 9996',
+        B: '(100 - 2)(100 + 2) = 100² + 2² = 10004',
+        C: '(100 - 2)(100 + 2) = 100² - 2 = 9998',
+        D: '(100 - 2)(100 + 2) = 100² - 400 + 4 = 9604'
+      },
+      answer: 'A',
+      feynman: '把 98 想成「100 少 2」，102 想成「100 多 2」，就像一正一負剛好對稱！平方差公式是「大的平方減小的平方」，所以是 10000 - 4 = 9996。選 B 是把減號看成加號；選 C 忘了把 2 也平方；選 D 是誤用了 (100-2)² 的完全平方公式。',
+      tip: '看到兩個數剛好在整百（或整十）兩側對稱，立刻寫成 (a+b)(a-b) = a² - b²，並檢查尾數 8×2=16（個位必為 6）。',
+      mnemonic: '一加一減平方差，頭平減尾莫加錯，個位驗算秒鎖定！'
+    },
+    {
+      id: 'G8-MATH-02', subject: '數學', topic: '平方根與畢氏定理',
+      scenario: '小安從高雄捷運巨蛋站出口出發，先向東走 600 公尺買飲料，再向北轉彎走 800 公尺抵達補習班。',
+      question: '若從捷運站出口沿直線飛到補習班，這兩點的直線距離是多少公尺？',
+      options: {
+        A: '700 公尺（兩段距離取平均）',
+        B: '1000 公尺（600² + 800² 開根號）',
+        C: '1400 公尺（兩段步行距離直接相加）',
+        D: '1200 公尺（800 加上 600 的一半）'
+      },
+      answer: 'B',
+      feynman: '向東再向北轉彎形成一個直角三角形！兩股分別是 600 和 800，比例剛好是超常見的 3：4：5（放大 200 倍），所以斜邊直線距離就是 5 × 200 = 1000 公尺。選 C 是把走路總長當成直線距離，掉進生活直覺陷阱！',
+      tip: '看到「向東又向北／牆壁與梯子」，先畫直角三角形，約分找出 3:4:5 或 5:12:13 畢氏數，免算大數字。',
+      mnemonic: '東轉北是直角腰，三四五倍直接套，斜邊一定最長條！'
+    },
+    {
+      id: 'G8-MATH-03', subject: '數學', topic: '一元二次方程式',
+      scenario: '班上園遊會想在長 12 公尺、寬 8 公尺的空地四周保留等寬走道 x 公尺，讓中間攤位區面積剛好是 60 平方公尺。',
+      question: '若依題意列式 (12 - 2x)(8 - 2x) = 60，求走道寬度 x 應為多少公尺？',
+      options: {
+        A: 'x = 1 公尺（另一解 x = 9 不合）',
+        B: 'x = 2 公尺（另一解 x = 8 不合）',
+        C: 'x = 1.5 公尺（兩邊各扣一次 x）',
+        D: 'x = 9 公尺（代入方程式也成立）'
+      },
+      answer: 'A',
+      feynman: '四周都有走道，所以長和寬「左右／上下各扣一次」，要扣 2x！把 x=1 代入：(12-2)(8-2) = 10×6 = 60，剛剛好！雖然數學解出 x=9 也滿足式子，但寬才 8 公尺怎麼可能扣 18 公尺走道？選 D 就是忘了檢查生活合理性！',
+      tip: '選擇題遇到應用題方程，把選項數字直接代回 (12-2x)(8-2x) 驗算最快，同時記得檢查邊長必須 > 0。',
+      mnemonic: '四周走道扣二x，雙解必驗合不合，代入選項三秒得！'
+    },
+    {
+      id: 'G8-MATH-04', subject: '數學', topic: '因式分解',
+      scenario: '社團要將一張面積為 (x² + 5x + 6) 平方公分的長方形海報，裁切成整數多項式邊長的展示框。',
+      question: '這張海報的長與寬最可能是下列哪一組多項式？',
+      options: {
+        A: '(x + 1) 與 (x + 6)',
+        B: '(x + 2) 與 (x + 3)',
+        C: '(x - 2) 與 (x - 3)',
+        D: '(x + 5) 與 (x + 1)'
+      },
+      answer: 'B',
+      feynman: '十字交乘法就像找「兩個數字相乘是 6、相加是 5」。2 × 3 = 6 且 2 + 3 = 5，完全命中！選 A 雖然乘起來是 6 但相加是 7；選 C 相加會變 -5，符號正負看反了。',
+      tip: '先看常數項的乘積（尾數相乘 = +6），再檢驗一次項係數（相加 = +5），符號同正才選兩個加號。',
+      mnemonic: '尾數相乘看常數，交叉相加對中項，正負符號莫看反！'
+    },
+    {
+      id: 'G8-MATH-05', subject: '數學', topic: '數列與級數',
+      scenario: '小芸為了國二期末考規劃背單字：第 1 天背 10 個，之後每天比前一天多背 3 個單字。',
+      question: '依照這個等差規律，第 10 天當天小芸要背幾個單字？',
+      options: {
+        A: '37 個（10 + 9 × 3）',
+        B: '40 個（10 + 10 × 3）',
+        C: '34 個（10 + 8 × 3）',
+        D: '30 個（10 × 3 直接相乘）'
+      },
+      answer: 'A',
+      feynman: '第 1 天已經是起點 10 個，從第 1 天走到第 10 天中間只跨了「9 個間隔」（不是 10 個！），每跨 1 天多 3 個，所以是 10 + 9×3 = 37 個。選 B 是最常見的「植樹問題多加一次公差」陷阱！',
+      tip: '等差第 n 項公式 aₙ = a₁ + (n - 1)d，永遠記得先「項數減 1」再乘公差 d。',
+      mnemonic: '首項加上減一差，第幾項就減一跳，切莫直接乘滿號！'
+    },
+    // 國文（國二：文言短篇、修辭、應用文、閱讀判讀）
+    {
+      id: 'G8-CHI-01', subject: '國文', topic: '文言文閱讀入門',
+      scenario: '小宇讀到古人勸學短文：「學如逆水行舟，不進則退；心似平原走馬，易放難收。」班導師把它貼在教室後方勉勵段考。',
+      question: '這段話主要提醒同學在準備段考時，應保持哪一種學習態度？',
+      options: {
+        A: '持續前進並約束專注力，避免鬆懈退步',
+        B: '考前熬夜強記所有內容，考完即可完全放鬆',
+        C: '挑選水流平緩的科目練習，避開困難單元',
+        D: '多到戶外騎馬划船運動，就能自然提升成績'
+      },
+      answer: 'A',
+      feynman: '想像你在逆流划船，只要手一停就會被水沖回去；心像在草原狂奔的馬，一分心滑手機就很難拉回來！所以重點是「每天持續往前＋管好自己的心」。選 D 是望文生義，把比喻當成真的去划船騎馬。',
+      tip: '看到「如、似」開頭的古文句子，先抓比喻背後的抽象道理（學＝前進、心＝收斂），刪掉只照字面解釋的選項。',
+      mnemonic: '古文見如先找喻，字面直譯多陷阱，緊扣學習與修心！'
+    },
+    {
+      id: 'G8-CHI-02', subject: '國文', topic: '修辭手法',
+      scenario: '社區群組分享一段高雄傍晚寫景貼文：「愛河的水面揉碎了夕陽的金粉，輕輕把晚風哄進夢鄉。」',
+      question: '這句描寫中「輕輕把晚風哄進夢鄉」最明顯運用了哪一種修辭技巧？',
+      options: {
+        A: '轉化（擬人），賦予河水哄睡晚風的人類動作',
+        B: '誇飾，將晚風的風速誇大成強烈颱風的威力',
+        C: '設問，透過反覆提問引導讀者思考夕陽去向',
+        D: '排比，連續使用三個結構相同的句子加強氣勢'
+      },
+      answer: 'A',
+      feynman: '「哄進夢鄉」是媽媽哄小寶寶睡覺的動作！作者把沒有生命的愛河寫得像溫柔的人一樣會哄晚風睡覺，這就是擬人（轉化）。句中沒有問號所以不是設問，也沒有三句排排站所以不是排比。',
+      tip: '判別修辭先找「動詞主詞」：非人類主詞配上人類專屬動作（哄、笑、招手）＝擬人轉化！',
+      mnemonic: '物作人動是擬人，問號設問三句排，動詞線索最明白！'
+    },
+    {
+      id: 'G8-CHI-03', subject: '國文', topic: '詞語運用',
+      scenario: '同學傳訊息說：「今天自然段考題目好難，我寫完後覺得『如釋重負』，但又怕粗心『功虧一簣』。」',
+      question: '關於訊息中兩個成語的用法判斷，下列何者正確？',
+      options: {
+        A: '兩者皆正確，分別表現卸下壓力與差一步失敗的擔憂',
+        B: '「如釋重負」誤用，此詞只能用來形容搬完重物',
+        C: '「功虧一簣」誤用，此詞是用來讚美別人功勞很大',
+        D: '兩者皆誤用，因為考試與挑土搬運完全沒有關係'
+      },
+      answer: 'A',
+      feynman: '「如釋重負」就像把超重的書包放下，形容考完試鬆一口氣；「功虧一簣」是堆土山只差最後一筐土就功敗垂成，形容本來會寫卻粗心錯在最後一步！兩個成語放在考場情境都超貼切。選 C 是把「虧（缺少）」誤當成「功勞」。',
+      tip: '遇到成語雙判題，先拆關鍵字：「釋＝放下、虧＝缺少」，確認語境褒貶與因果是否一致。',
+      mnemonic: '成語拆字辨褒貶，釋重卸壓虧差步，語境對齊不迷路！'
+    },
+    {
+      id: 'G8-CHI-04', subject: '國文', topic: '語文知識統整',
+      scenario: '班上準備寫一張感謝卡片送給即將退休的國文老師，小晴猶豫開頭稱謂與結尾敬詞該怎麼寫才不失禮。',
+      question: '寫給老師的書信或卡片，下列哪一組「提稱語／問候語」使用最得體？',
+      options: {
+        A: '函丈／敬請 教安',
+        B: '膝下／敬請 福安',
+        C: '大鑒／順頌 商祺',
+        D: '如晤／即問 近好'
+      },
+      answer: 'A',
+      feynman: '對師長要用「函丈、壇席」搭配「教安、道安」；「膝下」是寫給父母長輩的，「商祺」是給做生意的人，「如晤／近好」則是給平輩或晚輩的。記住「師長配教安」就不會送錯禮貌用語！',
+      tip: '書信應用文先鎖定「收信人身分」：師長→教安/函丈、父母→膝下/福安、平輩→大鑒/近好。',
+      mnemonic: '對師函丈祝教安，父母膝下平輩安，身分對位不失禮！'
+    },
+    {
+      id: 'G8-CHI-05', subject: '國文', topic: '白話文閱讀',
+      scenario: '社群媒體流傳一則短貼文：「某款能量飲喝一瓶能讓記憶力暴增三倍，網友實測隔天考滿分！」下方卻沒有任何研究出處或成分標示。',
+      question: '從媒體識讀與閱讀判讀的角度，面對這類訊息最合理的做法為何？',
+      options: {
+        A: '保持懷疑並查證科學出處與成分標示，不輕信誇大宣稱',
+        B: '立刻轉傳到班級群組，讓全班同學在段考前一起團購',
+        C: '因為有網友實測滿分的例子，即可認定內容百分之百真實',
+        D: '只要貼文按讚數超過一萬，就不需要再查證資料來源'
+      },
+      answer: 'A',
+      feynman: '單一網友說法跟按讚數都不能證明效果是真的！閱讀資訊就像當偵探：看到「暴增三倍、保證滿分」這種誇張字眼，又沒有實驗出處，一定要先查證再決定。選 C、D 是常見的「從眾與個案盲信」誤區。',
+      tip: '閱讀素養題看到「立刻、百分百、只要按讚就」等絕對字眼，通常是錯誤誘答，優先選「查證來源、客觀判斷」。',
+      mnemonic: '絕對字眼多陷阱，誇大無源先查證，客觀理性最穩當！'
+    },
+    // 英文（國二生活化英文 ＋ 語音朗讀優先 Listening-First）
+    {
+      id: 'G8-ENG-01', subject: '英文', topic: '簡短對話聽力', type1: '聽力題', listeningFirst: true,
+      scenario: '你在高雄捷運美麗島站轉車，聽到一段兩位同學討論搭紅線與橘線時間的對話。',
+      audioText: 'Boy: Hurry up! Our train to Central Park leaves at seven thirty. Girl: Relax, it is only seven fifteen now. We still have enough time to buy a bottle of water.',
+      transcript: 'Boy: Hurry up! Our train to Central Park leaves at seven thirty.\nGirl: Relax, it is only seven fifteen now. We still have enough time to buy a bottle of water.',
+      question: 'Listen carefully! How many minutes do they still have before the train leaves?',
+      options: {
+        A: '15 minutes',
+        B: '30 minutes',
+        C: '45 minutes',
+        D: '5 minutes'
+      },
+      answer: 'A',
+      feynman: '對話說火車 7:30（seven thirty）開，現在才 7:15（seven fifteen），相減剛好還有 15 分鐘可以買瓶水！選 B 是直接抓到聽見的數字 thirty（30）沒做減法，這正是聽力最愛考的時間差陷阱。',
+      tip: '英文聽力聽到兩個時間點，立刻在心裡記下數字相減（7:30 - 7:15 = 15），別被單一出現的數字騙走！',
+      mnemonic: '聽見時間別急選，前後相減算差值，關鍵名詞記心裡！'
+    },
+    {
+      id: 'G8-ENG-02', subject: '英文', topic: '基本句型與時態', type1: '聽力題', listeningFirst: true,
+      scenario: '放學後同學在便利商店結帳，店員詢問他是否需要塑膠袋與集點。',
+      audioText: 'Clerk: Would you like a bag for your lunch box? Student: No, thanks. I brought my own shopping bag today because I want to help the earth.',
+      transcript: 'Clerk: Would you like a bag for your lunch box?\nStudent: No, thanks. I brought my own shopping bag today because I want to help the earth.',
+      question: 'Listen carefully! Why did the student say "No, thanks" to the clerk?',
+      options: {
+        A: 'Because he brought his own shopping bag.',
+        B: 'Because he forgot to bring enough money.',
+        C: 'Because he did not buy a lunch box today.',
+        D: 'Because the store ran out of plastic bags.'
+      },
+      answer: 'A',
+      feynman: '店員問要不要袋子，學生回 No, thanks 並說「I brought my own shopping bag（我自己帶了購物袋）」。brought 是 bring 的過去式！選 B、D 都是沒聽懂 brought 亂猜的常見誘答。',
+      tip: '聽到 No, thanks 後面緊接的句子（尤其是 because / I brought...）幾乎就是答案核心原因！',
+      mnemonic: '拒絕之後聽理由，brought 帶來記過去，抓準主詞不混淆！'
+    },
+    {
+      id: 'G8-ENG-03', subject: '英文', topic: '進階文法', type1: '聽力題', listeningFirst: true,
+      scenario: '週末氣象預報提到明天下午可能會下大雨，兩人正在討論社團野餐要不要延期。',
+      audioText: 'Girl: What will we do if it rains tomorrow afternoon? Boy: If it rains, we will move our club picnic into the school gym instead of canceling it.',
+      transcript: 'Girl: What will we do if it rains tomorrow afternoon?\nBoy: If it rains, we will move our club picnic into the school gym instead of canceling it.',
+      question: 'Listen carefully! What will the club do if it rains tomorrow afternoon?',
+      options: {
+        A: 'They will have the picnic in the school gym.',
+        B: 'They will cancel the picnic and go home early.',
+        C: 'They will still eat outside in the heavy rain.',
+        D: 'They will change the picnic to next Sunday.'
+      },
+      answer: 'A',
+      feynman: '男生說「move our club picnic into the school gym instead of canceling it（把野餐移到學校體育館，而不是取消）」。注意 instead of 是「而不是」，選 B 就是聽到 cancel 沒聽懂前面的 instead of！',
+      tip: '聽力出現 instead of（而不是）或 but（但是），答案永遠在「正面要做的那件事」，不是被排除的那件！',
+      mnemonic: 'if 條件現代未，instead of 反轉鍵，聽懂取捨才拿分！'
+    },
+    {
+      id: 'G8-ENG-04', subject: '英文', topic: '簡短對話聽力', type1: '聽力題', listeningFirst: true,
+      scenario: '段考前一天，媽媽提醒妹妹不要滑手機太晚，要早點睡覺。',
+      audioText: 'Mom: You have been looking at your phone for two hours. Did you finish reviewing your science notes? Girl: Yes, Mom! I finished them before dinner, and I am going to bed in ten minutes.',
+      transcript: 'Mom: You have been looking at your phone for two hours. Did you finish reviewing your science notes?\nGirl: Yes, Mom! I finished them before dinner, and I am going to bed in ten minutes.',
+      question: 'Listen carefully! When did the girl finish reviewing her science notes?',
+      options: {
+        A: 'Before dinner',
+        B: 'In ten minutes',
+        C: 'Two hours ago at school',
+        D: 'After going to bed'
+      },
+      answer: 'A',
+      feynman: '題目問的是 When（什麼時候完成自然筆記），女生清楚回答「I finished them before dinner（晚餐前就複習完了）」。選 B 是把「十分鐘後要去睡覺」套錯事件，選 C 是把「滑手機兩小時」混在一起了！',
+      tip: '先看題目問哪件事（finish science notes），聽的時候只配對那個動詞後面的時間片語（before dinner）。',
+      mnemonic: '先看題幹鎖動詞，人時地物對號坐，別把兩事混一鍋！'
+    },
+    {
+      id: 'G8-ENG-05', subject: '英文', topic: '進階文法', type1: '聽力題', listeningFirst: true,
+      scenario: '兩位同學在比較搭輕軌與騎腳踏車去圖書館哪一種比較方便。',
+      audioText: 'Girl: Riding a bike to the library takes twenty minutes, but taking the light rail is faster and cooler on hot days. Boy: I agree! Let us take the light rail together.',
+      transcript: 'Girl: Riding a bike to the library takes twenty minutes, but taking the light rail is faster and cooler on hot days.\nBoy: I agree! Let us take the light rail together.',
+      question: 'Listen carefully! How are the two students going to the library?',
+      options: {
+        A: 'By taking the light rail',
+        B: 'By riding their bikes',
+        C: 'By walking for twenty minutes',
+        D: 'By asking their parents to drive'
+      },
+      answer: 'A',
+      feynman: '女生先提騎腳踏車要 20 分鐘，但用 but 轉折說搭輕軌（light rail）比較快又涼爽，男生說 I agree! Let us take the light rail（同意，一起搭輕軌）。記得英文對話裡「but 後面才是真正決定」！',
+      tip: '聽到比較級（faster / cooler）加上結尾的 Let us / I agree，立刻鎖定最後達成共識的交通工具。',
+      mnemonic: '對話見 but 看後半，agree 定案是真選，比較級裡藏線索！'
+    },
+    // 自然（國二理化：光與聲、熱、化學反應與酸鹼中和、電與磁）
+    {
+      id: 'G8-SCI-01', subject: '自然', topic: '熱',
+      scenario: '媽媽在廚房煮湯時，同時把一支不鏽鋼湯匙和一支木頭湯匙插在滾燙的湯鍋裡，過了 3 分鐘後去拿。',
+      question: '為什麼不鏽鋼湯匙的握柄會變得很燙，而木頭湯匙握柄卻幾乎不燙？',
+      options: {
+        A: '金屬的熱傳導能力遠比木頭好，熱量快速傳到握柄',
+        B: '不鏽鋼湯匙自己會產生化學反應放出大量熱能',
+        C: '熱湯的對流只會碰到金屬，完全不會接觸木頭',
+        D: '木頭的比熱比金屬小，所以木頭溫度不會上升'
+      },
+      answer: 'A',
+      feynman: '熱量就像接力賽跑：金屬裡的自由電子跑得飛快，一下就把鍋裡的熱「傳導」到手把；木頭是不良導體，熱量卡住傳不過去！選 D 把比熱講反了（比熱小反而容易升溫），選 B、C 則違背物理常識。',
+      tip: '看到「固體握柄變燙、保溫材質」，優先聯想熱傳播三方式中的「傳導」：金屬快、木頭塑膠慢。',
+      mnemonic: '固體傳熱靠傳導，金屬飛快木頭慢，比熱大小莫弄反！'
+    },
+    {
+      id: 'G8-SCI-02', subject: '自然', topic: '光與聲',
+      scenario: '夏天去游泳池玩時，小楷站在岸邊往下看，覺得池底看起來比實際深度還要淺，差點踩空。',
+      question: '造成「泳池看起來比實際淺」的主要光學原理是什麼？',
+      options: {
+        A: '光從水中斜射進空氣時發生折射，偏離法線進入眼睛',
+        B: '光在水面發生全反射，讓池底影像直接浮在水面上',
+        C: '光沿直線前進不會偏折，只是水面反光造成錯覺',
+        D: '光從水中進空氣時偏向法線，使池底看起來變高'
+      },
+      answer: 'A',
+      feynman: '想像一台小車從泥巴路（水，走得慢）斜開進柏油路（空氣，走得快），先踏上柏油路的那顆輪子加速，車身就「偏離法線」轉彎！眼睛以為光走直線往回延伸，就把池底看淺了。選 D 把偏向／偏離法線搞反囉！',
+      tip: '記住「水→空＝慢→快＝偏離法線」，從岸上看水中物體永遠變淺；從水裡看岸上物體則變高。',
+      mnemonic: '水進空氣變快跑，偏離法線池變淺，反著看就變高遠！'
+    },
+    {
+      id: 'G8-SCI-03', subject: '自然', topic: '化學反應與莫耳概念',
+      scenario: '廚房熱水瓶用久了底部積滿白色碳酸鈣水垢，爸爸倒入食醋（含醋酸）浸泡，立刻冒出許多小氣泡，水垢也慢慢溶解。',
+      question: '關於這個廚房除水垢過程的化學判斷，下列何者正確？',
+      options: {
+        A: '屬於化學變化，酸與碳酸鈣反應產生二氧化碳氣泡',
+        B: '屬於物理變化，只是水垢溶解在食醋裡沒有新物質',
+        C: '屬於酸鹼中和產生氧氣，能讓線香劇烈燃燒',
+        D: '反應後溶液溫度必定大幅下降並析出食鹽結晶'
+      },
+      answer: 'A',
+      feynman: '只要看到「產生新物質（二氧化碳氣泡）」就是貨真價實的化學變化！碳酸鈣（像貝殼、蛋殼、水垢）一遇到酸（醋酸、鹽酸）就會噗噗冒出二氧化碳（CO₂）。選 B 誤認只是溶解，選 C 把氣體記成氧氣了。',
+      tip: '看到「碳酸鈣／蛋殼／大理石／水垢＋酸」，直接反射產生「二氧化碳 CO₂」，而且必定是化學變化。',
+      mnemonic: '碳酸遇酸冒氣泡，新物生成化學變，氣體必是二氧化！'
+    },
+    {
+      id: 'G8-SCI-04', subject: '自然', topic: '化學反應與莫耳概念',
+      scenario: '小霖胃食道逆流不舒服，藥師給了含有碳酸氫鈉（弱鹼性）的胃藥，幫助減緩過多胃酸（鹽酸）造成的灼熱感。',
+      question: '胃藥緩解胃酸過多的原理與酸鹼值變化，下列敘述何者正確？',
+      options: {
+        A: '屬於酸鹼中和反應，使胃中過低的 pH 值略微上升',
+        B: '胃藥會讓胃液的 pH 值降到更接近 0，殺死多餘胃酸',
+        C: '強鹼氫氧化鈉中和效果更快，因此最適合直接當胃藥',
+        D: '酸鹼中和反應一定不會放出熱量，且只會產生水'
+      },
+      answer: 'A',
+      feynman: '胃酸太酸代表 pH 值太低（約 1~2），吃下溫和的弱鹼胃藥去中和一部分氫離子，就能讓 pH 值往 7 靠近（上升）！絕對不能吃強鹼氫氧化鈉（選 C），那會直接灼傷食道，而且酸鹼中和本身是放熱反應！',
+      tip: '記住 pH 數線：酸 < 7 < 鹼；「減弱酸性」＝ pH 往 7 方向「上升」，絕不是下降！',
+      mnemonic: '胃酸太低補弱鹼，中和放熱 pH 升，強鹼傷身萬莫吞！'
+    },
+    {
+      id: 'G8-SCI-05', subject: '自然', topic: '光與聲',
+      scenario: '颱風來臨前，小宇看到窗外閃電亮起後，心中默數了 3 秒鐘才聽到雷聲轟隆響起（假設當時聲速約為 340 公尺／秒）。',
+      question: '這道閃電發生的位置，距離小宇大約有多遠？',
+      options: {
+        A: '約 1020 公尺（340 × 3）',
+        B: '約 510 公尺（340 × 3 ÷ 2）',
+        C: '約 113 公尺（340 ÷ 3）',
+        D: '約 340 公尺（雷聲與閃電同時抵達）'
+      },
+      answer: 'A',
+      feynman: '光跑得超快幾乎 0 秒就到眼睛，聲音每秒跑 340 公尺，跑了 3 秒才到耳朵，所以距離 = 340 × 3 = 1020 公尺！注意這不是回聲（聲音沒有來回跑兩趟），選 B 是不小心當成回聲多除以 2 了！',
+      tip: '聲速題先辨別「單程（打雷／槍聲）」還是「來回（回聲／聲納）」：單程直接 v×t，來回才要除以 2！',
+      mnemonic: '先見閃電後聞雷，單程相乘莫除二，遇到回聲才折半！'
+    },
+    // 社會（國二：中國史、中國/東亞地理、公民法律與政治生活）
+    {
+      id: 'G8-SOC-01', subject: '社會', topic: '公民：法律',
+      scenario: '14 歲的國二生小傑在網路拍賣社團想買一支二手無線耳機，未經父母同意就私自下單匯款 3000 元，事後發現被賣家封鎖。',
+      question: '依我國民法規定，關於 14 歲小傑的購物契約效力與維權方式，下列何者正確？',
+      options: {
+        A: '屬限制行為能力人，非日常必需高額消費須經法定代理人承認才有效',
+        B: '已滿 14 歲即為完全行為能力人，父母不得介入取消交易',
+        C: '屬無行為能力人，連在超商買 20 元飲料都完全違法無效',
+        D: '網路購物不受民法與刑法規範，只能自認倒楣無法報警'
+      },
+      answer: 'A',
+      feynman: '我國民法已把成年降為 18 歲！7 歲以上未滿 18 歲的國中生是「限制行為能力人」：買文具飲料這種日常小額消費有效，但 3000 元高額網購沒經過爸媽同意，爸媽可以不承認！遇到詐騙更可以直接報警（165）！',
+      tip: '民法年齡三段記熟：未滿 7 歲無行為、7~17 歲限制行為、滿 18 歲完全行為（成年）。',
+      mnemonic: '七歲限制十八成，日常小額免簽名，高額交易問雙親！'
+    },
+    {
+      id: 'G8-SOC-02', subject: '社會', topic: '中國地理概覽',
+      scenario: '氣象主播指著東亞衛星雲圖說：「今年夏季東南季風特別強盛，為東亞與中國東部沿海帶來豐沛雨量，但西北內陸依然乾燥少雨。」',
+      question: '造成中國「東南多雨、西北乾燥」降水空間分布的最主要因素是下列哪兩項？',
+      options: {
+        A: '距海遠近與地形阻擋水氣進入內陸',
+        B: '緯度高低導致西北地區全年陽光不足',
+        C: '西北地區人口過多消耗掉所有雨水',
+        D: '洋流將太平洋海水直接灌入西北盆地'
+      },
+      answer: 'A',
+      feynman: '夏季吹進來的暖濕海風從東南太平洋出發，一路往西北走越走離海越遠，半路還被高山高原擋住水氣，所以東南濕潤、西北就變沙漠草原了！選 B 把影響溫度的「緯度」和影響雨量的「距海遠近」混在一起囉。',
+      tip: '地理因果記口訣：問「氣溫高低」先找緯度與高度；問「雨量多寡」先找距海遠近、季風與迎背風坡！',
+      mnemonic: '溫看緯高雨看海，東南季風山阻擋，內陸水少成荒漠！'
+    },
+    {
+      id: 'G8-SOC-03', subject: '社會', topic: '中國史',
+      scenario: '歷史課討論古代絲路與海上貿易時，老師展示一張「宋代交子紙幣」與「泉州商港指南針」的復刻圖片。',
+      question: '宋代之所以出現世界最早的紙幣「交子」，並帶動海外貿易繁榮，最主要反映出當時哪一項社會特色？',
+      options: {
+        A: '商業交易極度活絡，金屬貨幣攜帶不便而促成金融創新',
+        B: '政府禁止民間使用銅錢與絲綢，強制全民改用紙張交易',
+        C: '宋代已完全進入工業革命，工廠大量量產現代鈔票',
+        D: '海外貿易僅靠駱駝商隊進行，因此完全不需要羅盤指南針'
+      },
+      answer: 'A',
+      feynman: '想像當時四川商人做大生意，扛幾十公斤重鐵錢出門實在太累了！於是聰明的商人發明像支票一樣輕便的「交子」紙幣，加上指南針幫海船定位，讓宋代商業超興盛。選 C 把 18 世紀歐洲工業革命時空錯置到宋代了！',
+      tip: '歷史題抓住「因果與時代背景」：宋代關鍵字＝商業發達、交子紙幣、市舶司、指南針航海。',
+      mnemonic: '宋代商業超繁榮，鐵錢太重創交子，指南航海市舶興！'
+    },
+    {
+      id: 'G8-SOC-04', subject: '社會', topic: '公民：法律',
+      scenario: '同班同學因為吵架，氣急敗壞在 IG 限時動態公開貼出對方的本名、照片並用不雅字眼辱罵，吸引幾十人轉發。',
+      question: '在公開社群平台辱罵同學，最可能同時觸犯刑法與民法上的哪一項責任？',
+      options: {
+        A: '刑法公然侮辱罪，以及民法侵害名譽權的損害賠償責任',
+        B: '僅屬同學間開玩笑，只要 24 小時限動消失就完全免責',
+        C: '因為未滿 18 歲，完全不會留下任何少年事件處理紀錄',
+        D: '僅構成行政罰鍰，被害人不能請求民事精神賠償'
+      },
+      answer: 'A',
+      feynman: '網路限動雖然 24 小時會消失，但只要「讓不特定多數人看得到」又罵人，就會構成刑法公然侮辱罪，還要負擔民事賠償（爸媽可能要負連帶責任），滿 12 歲以上還會依少年事件處理法移送少年法院！千萬別以為網路匿名沒事。',
+      tip: '公民法律題分清「公然侮辱（罵髒話貶低人格）」vs「誹謗（捏造具體假事實）」，且網路公開貼文截圖就能當證據！',
+      mnemonic: '網路公然罵人罪，限動截圖照樣追，刑責民賠雙上身！'
+    },
+    {
+      id: 'G8-SOC-05', subject: '社會', topic: '台灣自然地理',
+      scenario: '颱風警報發布時，新聞提醒：「颱風中心正從花蓮登陸，東部與山區慎防豪大雨，西南部沿海需注意引進西南氣流。」',
+      question: '每逢颱風侵台，中央山脈常扮演關鍵角色，下列對台灣地形與颱風降雨的敘述何者正確？',
+      options: {
+        A: '高聳的中央山脈會破壞颱風結構，並使迎風坡產生顯著地形雨',
+        B: '中央山脈會讓全台灣各地同時變成無風無雨的乾燥沙漠',
+        C: '颱風登陸後因陸地摩擦增加，風速與強度必定持續增強',
+        D: '颱風只會帶來災害，對台灣水庫蓄水沒有任何幫助'
+      },
+      answer: 'A',
+      feynman: '中央山脈就像台灣的超強護國神山！颱風撞上高山會被削弱破壞，但水氣被迫沿山坡往上爬冷卻成雲，所以在迎風坡降下超大「地形雨」，同時也幫水庫補滿水！選 C 把登陸減弱講反成增強了。',
+      tip: '台灣氣候題抓住「中央山脈南北走向」：擋颱風→削弱結構、迎風坡→地形雨、背風坡→焚風／較少雨。',
+      mnemonic: '護國山脈擋颱風，迎風抬升地形雨，登陸摩擦勢必減！'
+    }
+  ];
+
+  // 向下相容舊題庫：若雲端題目缺少 feynman / tip / mnemonic，自動依科目動態生成，絕不出現 undefined
+  var SUBJECT_DEFAULT_GUIDE = {
+    '數學': {
+      tip: '先圈出題目中的已知數據與單位，畫出簡圖或列出方程式，最後把正解代回題幹驗算合理性。',
+      mnemonic: '圈數列式再畫圖，單位換算莫疏忽，答案代回穩拿分！'
+    },
+    '國文': {
+      tip: '先鎖定題幹問的是「主旨、修辭或文意推論」，回到原文找證據句，刪去過度推論與絕對字眼選項。',
+      mnemonic: '回文找證刪絕對，拆詞辨義抓主旨，語境對齊不踩雷！'
+    },
+    '英文': {
+      tip: '先看疑問詞（Who/When/Why/How），抓準對話中的轉折詞（but / instead of）與動詞時態線索。',
+      mnemonic: '先鎖疑問再聽鍵，轉折之後真答案，時態主詞要對齊！'
+    },
+    '自然': {
+      tip: '先區分是「物理變化還是化學變化、哪個變因改變」，用生活實驗畫面回推公式與因果關係。',
+      mnemonic: '先辨變因找因果，單位公式對號坐，生活畫面破迷思！'
+    },
+    '社會': {
+      tip: '先抓題幹的時間、地點或身分條件（如年齡、地形、朝代），再對應課本核心制度或地理因果。',
+      mnemonic: '人時地物先圈清，因果條件對課綱，張冠李戴全刪光！'
+    }
+  };
+
+  function enrichQuestionFeedback(q, studentAnswer) {
+    var subj = trimStr((q && q.subject) || (quiz && quiz.subject) || '國二綜合');
+    var topic = trimStr((q && (q.topic || q.chapter)) || '核心觀念');
+    var correctAns = trimStr((q && (q.correctAnswer || q.answer)) || '');
+    var wrongAns = trimStr(studentAnswer || (q && q.studentAnswer) || '未作答');
+    var guide = SUBJECT_DEFAULT_GUIDE[subj] || SUBJECT_DEFAULT_GUIDE['自然'];
+
+    var feynman = trimStr(q && q.feynman);
+    if (!feynman) {
+      var baseExp = trimStr(q && q.explanation);
+      feynman = baseExp
+        ? ('用白話來看這題【' + topic + '】：' + baseExp + (wrongAns && wrongAns !== '未作答' ? '（你選的 ' + wrongAns + ' 容易被題目表面敘述誤導，記得對照正解 ' + correctAns + ' 的關鍵條件！）' : ''))
+        : ('把這題【' + subj + '・' + topic + '】想像成生活中的小實驗：先抓住題目問的核心條件，就能看出為什麼 ' + (correctAns || '正解') + ' 才完全符合，而 ' + wrongAns + ' 漏掉了關鍵限制！');
+    }
+    var tip = trimStr(q && q.tip) || guide.tip;
+    var mnemonic = trimStr(q && q.mnemonic) || guide.mnemonic;
+    return { feynman: feynman, tip: tip, mnemonic: mnemonic };
+  }
+
+  function getBuiltinQuestionsForSubject(subject, count) {
+    var targetCount = count || 5;
+    var matched = BUILTIN_G8_BANK.filter(function (q) { return !subject || q.subject === subject; });
+    if (matched.length < targetCount) {
+      var others = BUILTIN_G8_BANK.filter(function (q) { return q.subject !== subject; });
+      matched = matched.concat(others);
+    }
+    return normalizeQuestionList(matched.slice(0, targetCount));
+  }
+
+  // ---------- 前後台題庫欄位正規化與空白列防崩潰（向下相容舊題庫） ----------
   function normalizeQuestion(raw, idx) {
     if (!raw || typeof raw !== 'object') return null;
     var qText = trimStr(raw.question || raw.stem || raw['題目']);
@@ -1077,20 +2233,28 @@
       opts.C = trimStr(raw.optionC || raw['選項C'] || raw['選項 C']);
       opts.D = trimStr(raw.optionD || raw['選項D'] || raw['選項 D']);
     }
+    var subj = trimStr(raw.subject || raw['科目']);
+    var isEng = subj === '英文';
+    var audioText = trimStr(raw.audioText || raw.transcript || (isEng ? qText : ''));
     return {
       id: trimStr(raw.id || raw.qid || raw['ID'] || ('Q-' + (idx + 1))),
-      subject: trimStr(raw.subject || raw['科目']),
+      subject: subj,
       topic: trimStr(raw.topic || raw.chapter || raw.node || raw['單元']),
+      scenario: trimStr(raw.scenario || raw['情境'] || ''),
       question: qText,
       options: opts,
       answer: trimStr(raw.answer || raw.correctAnswer || raw['正確答案']),
       explanation: trimStr(raw.explanation || raw['解析']),
-      feynman: trimStr(raw.feynman || raw.feynmanText || ''),
+      feynman: trimStr(raw.feynman || raw.feynmanText || raw['費曼講解'] || ''),
+      tip: trimStr(raw.tip || raw.examTip || raw['答題技巧'] || ''),
+      mnemonic: trimStr(raw.mnemonic || raw.chant || raw['記憶口訣'] || ''),
       feynmanUrl: trimStr(raw.feynmanUrl || ''),
       formula: trimStr(raw.formula || ''),
-      type1: trimStr(raw.type1 || raw['題型']),
+      type1: trimStr(raw.type1 || raw['題型'] || (isEng ? '聽力題' : '')),
+      listeningFirst: typeof raw.listeningFirst === 'boolean' ? raw.listeningFirst : isEng,
       audioUrl: trimStr(raw.audioUrl || ''),
-      transcript: trimStr(raw.transcript || '')
+      audioText: audioText,
+      transcript: trimStr(raw.transcript || audioText)
     };
   }
   function normalizeQuestionList(arr) {
@@ -1157,20 +2321,23 @@
   }
 
   function fallbackHome() {
-    var today = todayLocal();
-    var key = dateKey(today);
+    var now = new Date();
+    var msInfo = getActiveExamMilestone(now);
+    var today = parseDate(msInfo.todayStr) || todayLocal();
+    var key = msInfo.todayStr;
     var wd = today.getDay();
-    var inSprint = key >= SPRINT_START && key <= SPRINT_END;
+    var inSprint = msInfo.inSprint;
     var weekend = wd === 0 || wd === 6;
-    var task = { taskType: 'daily', subject: WEEKDAY_SUBJECT[wd] || '', questionCount: 5, totalScore: 100, passScore: 80, passCount: 4 };
+    var task = { taskType: 'daily', subject: WEEKDAY_SUBJECT[wd] || '自然', questionCount: 5, totalScore: 100, passScore: 80, passCount: 4 };
     if (inSprint) {
-      task = { taskType: 'sprint', subject: WEEKDAY_SUBJECT[wd] || '衝刺複習', questionCount: 10, totalScore: 10, passScore: 7, passCount: 7 };
+      task = { taskType: 'sprint', subject: WEEKDAY_SUBJECT[wd] || '衝刺複習', questionCount: 5, totalScore: 100, passScore: 80, passCount: 4 };
     } else if (weekend) {
-      task = { taskType: 'retest', subject: '錯題重測／複習', questionCount: null, totalScore: null, passScore: null, passCount: null };
+      task = { taskType: 'retest', subject: '錯題重測／複習', questionCount: 5, totalScore: 100, passScore: 80, passCount: 4 };
     }
     return {
-      examDates: KNOWN_EXAM_DATES.slice(),
-      countdownDays: diffDays(today, parseDate(KNOWN_EXAM_DATES[0])),
+      milestone: msInfo.active,
+      examDates: [msInfo.active.date],
+      countdownDays: msInfo.countdownDays,
       today: key,
       taskType: task.taskType,
       subject: task.subject,
@@ -1185,22 +2352,20 @@
   function mergeHome(d) {
     var fb = fallbackHome();
     if (!d || typeof d !== 'object') return fb;
-    var today = parseDate(d.today) || parseDate(fb.today);
-    var examDates = normalizeExamDates(d.examDates);
-    var countdown = (typeof d.countdownDays === 'number' && isFinite(d.countdownDays))
-      ? d.countdownDays : diffDays(today, parseDate(examDates[0]));
     function num(v, fallback) { return (typeof v === 'number' && isFinite(v)) ? v : fallback; }
+    // 國二學期段考里程碑與倒數一律以系統當下時間（getActiveExamMilestone）為唯一真相來源
     return {
-      examDates: examDates,
-      countdownDays: countdown,
-      today: dateKey(today),
+      milestone: fb.milestone,
+      examDates: fb.examDates,
+      countdownDays: fb.countdownDays,
+      today: fb.today,
       taskType: d.taskType || d.mode || fb.taskType,
       subject: d.subject || fb.subject,
       questionCount: num(d.questionCount, fb.questionCount),
       totalScore: num(d.totalScore, fb.totalScore),
       passScore: num(d.passScore, fb.passScore),
       passCount: num(d.passCount, fb.passCount),
-      inSprint: typeof d.inSprint === 'boolean' ? d.inSprint : fb.inSprint,
+      inSprint: fb.inSprint,
       message: d.message || ''
     };
   }
@@ -1334,6 +2499,30 @@
       '<line x1="0" y1="-22" x2="0" y2="-45" stroke="#334155" stroke-width="2.6" stroke-linecap="round"/>' +
       '<polygon points="0,-45 19,-40 0,-35" fill="#dc2626"/>';
   }
+  function stitchChibiSvg() {
+    return '<svg class="stitch-chibi-svg" viewBox="0 0 36 30" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">' +
+      '<g class="stitch-ear-l">' +
+        '<path d="M10 13 C3 8, 1 13, 3 19 C5 22, 9 20, 11 17 Z" fill="#0284c7" stroke="#e0f2fe" stroke-width="0.9"/>' +
+        '<path d="M9 14 C4.8 11, 3.6 14, 5 17.5 C6.2 19, 8.5 18, 10 16 Z" fill="#f472b6"/>' +
+      '</g>' +
+      '<g class="stitch-ear-r">' +
+        '<path d="M26 13 C33 8, 35 13, 33 19 C31 22, 27 20, 25 17 Z" fill="#0284c7" stroke="#e0f2fe" stroke-width="0.9"/>' +
+        '<path d="M27 14 C31.2 11, 32.4 14, 31 17.5 C29.8 19, 27.5 18, 26 16 Z" fill="#f472b6"/>' +
+      '</g>' +
+      '<ellipse cx="18" cy="17" rx="10.5" ry="9.5" fill="#38bdf8" stroke="#e0f2fe" stroke-width="1"/>' +
+      '<path d="M15 8 Q18 4.5 21 8" fill="none" stroke="#bae6fd" stroke-width="1.4" stroke-linecap="round"/>' +
+      '<ellipse cx="13.5" cy="16.5" rx="3.4" ry="4" fill="#bae6fd"/>' +
+      '<ellipse cx="22.5" cy="16.5" rx="3.4" ry="4" fill="#bae6fd"/>' +
+      '<ellipse cx="13.8" cy="16.8" rx="2.5" ry="3.1" fill="#0f172a"/>' +
+      '<ellipse cx="22.2" cy="16.8" rx="2.5" ry="3.1" fill="#0f172a"/>' +
+      '<circle cx="14.7" cy="15.4" r="1.1" fill="#ffffff"/>' +
+      '<circle cx="23.1" cy="15.4" r="1.1" fill="#ffffff"/>' +
+      '<circle cx="13.1" cy="18.1" r="0.55" fill="#ffffff"/>' +
+      '<circle cx="21.5" cy="18.1" r="0.55" fill="#ffffff"/>' +
+      '<ellipse cx="18" cy="19.6" rx="2.5" ry="1.8" fill="#1e3a8a"/>' +
+      '<path d="M15.2 22.3 Q18 24.4 20.8 22.3" fill="none" stroke="#0c4a6e" stroke-width="1.3" stroke-linecap="round"/>' +
+    '</svg>';
+  }
   function renderScientist() {
     var el = document.getElementById('scientist-card');
     if (!el) return;
@@ -1342,18 +2531,26 @@
       '<div class="scientist-info"><div class="scientist-head">' +
       '<span class="scientist-name">' + esc(p.name) + '</span>' +
       '<span class="scientist-field ' + p.cls + '">' + esc(p.field) + '</span>' +
-      '<button type="button" class="stitch-inline-btn" id="btn-stitch-inline" aria-label="前往史迪奇陪讀室">🤖 史迪奇陪讀</button>' +
+      '<button type="button" class="stitch-inline-btn" id="btn-stitch-inline" aria-label="前往問問史迪奇陪讀室">' +
+      stitchChibiSvg() + '<span>問問史迪奇</span></button>' +
       '</div>' +
       '<p class="scientist-desc">' + esc(p.desc) + '</p></div>';
     el.setAttribute('aria-label', '今日科學家：' + p.name + '，' + p.field + '領域，' + p.desc);
     var stitchBtn = document.getElementById('btn-stitch-inline');
     if (stitchBtn) {
       stitchBtn.onclick = function () {
+        if (!REDUCED_MOTION) {
+          stitchBtn.classList.remove('stitch-clicked');
+          void stitchBtn.offsetWidth;
+          stitchBtn.classList.add('stitch-clicked');
+        }
+        stopSpeech();
         syncSharedProgress();
-        window.location.href = buildStitchUrl({
+        var url = buildStitchUrl({
           mode: 'companion',
           subject: (homeState && homeState.subject) || ''
         });
+        setTimeout(function () { window.location.href = url; }, REDUCED_MOTION ? 0 : 180);
       };
     }
   }
@@ -1389,6 +2586,10 @@
     var legendHero = document.getElementById('legend-hero');
     if (legendHero) legendHero.textContent = '主角：' + hero.name;
 
+    var activeMs = (state && state.milestone) || getActiveExamMilestone(new Date()).active;
+    var legendCastle = els['legend-castle'] || document.getElementById('legend-castle');
+    if (legendCastle) legendCastle.textContent = '⚑ ' + activeMs.shortName + '・' + activeMs.date.slice(5);
+
     var nodes = [];
     var done = loadCompletions().slice(-1);
     if (done.length) {
@@ -1396,7 +2597,7 @@
       var scoreText = (r.score != null && r.total != null) ? r.score + '/' + r.total + '分' : '已完成';
       nodes.push({ kind: 'done', label: r.date.slice(5), sub: scoreText, tip: '最近完成：' + r.date + ' ' + scoreText });
     } else {
-      nodes.push({ kind: 'done', label: '起點', sub: '出發', tip: '從起點沿 S 型路線收集星星，邁向第三次模擬考！' });
+      nodes.push({ kind: 'done', label: '起點', sub: '出發', tip: '從起點沿 S 型路線收集星星，邁向' + activeMs.name + '！' });
     }
 
     var currentStageNum = typeof activeQuizIdx === 'number' ? (activeQuizIdx + 1) : 1;
@@ -1413,9 +2614,9 @@
     }
     nodes.push({
       kind: 'flag',
-      label: '第三次考試',
-      sub: (state.examDates[0] || '2027-01-14').slice(5),
-      tip: '終極城堡：第三次模擬考 ' + state.examDates.join('、')
+      label: activeMs.shortName,
+      sub: activeMs.date.slice(5),
+      tip: '⚑ ' + activeMs.name + '（' + activeMs.date + '）・範圍：' + activeMs.scope
     });
 
     // 緊湊 S 型蛇行排版：每列 4 站（5 關＋起點＋城堡 = 7 站 → 完美 2 列 S 型；衝刺 10 關 → 3 列 S 型）
@@ -1497,7 +2698,7 @@
     svg += '</svg>';
 
     els['map-wrap'].innerHTML = svg;
-    els['map-wrap'].setAttribute('aria-label', 'S 型闖關地圖：' + hero.name + '站在第 ' + currentStageNum + ' 關，沿蜿蜒路徑往第三次考試城堡前進');
+    els['map-wrap'].setAttribute('aria-label', 'S 型闖關地圖：' + hero.name + '站在第 ' + currentStageNum + ' 關，沿蜿蜒路徑往' + activeMs.name + '城堡前進');
   }
 
   // 點擊關卡節點：節點彈跳 ＋ 主角揮手跳躍互動（結束後自動恢復呼吸微擺）＋ 顯示浮動關卡提示
@@ -1557,12 +2758,11 @@
     if (key === lastHomeKey) return;
     lastHomeKey = key;
     applyTheme(state.subject, state.inSprint || state.taskType === 'sprint');
-    var first = state.examDates[0] || KNOWN_EXAM_DATES[0];
+    var activeMs = state.milestone || getActiveExamMilestone(new Date()).active;
     var cd = state.countdownDays;
-    els['countdown'].textContent = cd > 0 ? '距 ' + first.slice(5) + ' 還有 ' + cd + ' 天'
-      : cd === 0 ? first.slice(5) + ' 就是今天' : '距 ' + first.slice(5) + ' 已過 ' + Math.abs(cd) + ' 天';
-    var compactDates = state.examDates.map(function (d, idx) { return idx === 0 ? d : d.slice(5); }).join('、');
-    els['exam-dates'].textContent = '第三次考試：' + compactDates;
+    els['countdown'].textContent = cd > 0 ? '距 ' + activeMs.shortName.replace('城堡', '') + '（' + activeMs.date.slice(5) + '）還有 ' + cd + ' 天'
+      : cd === 0 ? activeMs.name + ' 就是今天！' : activeMs.name + '（' + activeMs.date + '）';
+    els['exam-dates'].textContent = '國二段考闖關：' + activeMs.name + '・' + activeMs.date;
 
     renderMap(state, null);
 
@@ -1654,6 +2854,10 @@
     dailyPromise = apiGet('questions', { mode: 'daily', grade: cfg.grade, student: cfg.studentId })
       .then(function (d) {
         d.questions = normalizeQuestionList(d.questions);
+        if (!d.questions.length) {
+          var fbSubj = d.subject || (homeState && homeState.subject) || '';
+          d.questions = getBuiltinQuestionsForSubject(fbSubj, 5);
+        }
         dailyCache = { data: d, at: Date.now(), dateKey: dateKey(todayLocal()) };
         saveDailyStorage(d);
         setSyncPill('☁️ 雲端已同步（' + d.questions.length + '題）', false);
@@ -1667,8 +2871,13 @@
                 setSyncPill('⚡ 離線快取（' + storedDaily.data.questions.length + '題）', true);
                 return storedDaily.data;
               }
-              setSyncPill('⚠️ 本地模式', true);
-              throw err;
+              var fbHome = fallbackHome();
+              var subj = fbHome.subject === '錯題重測／複習' || fbHome.subject === '衝刺複習' ? '' : fbHome.subject;
+              var builtinQs = getBuiltinQuestionsForSubject(subj, 5);
+              var localPack = { ok: true, mode: fbHome.taskType, subject: fbHome.subject, questions: builtinQs, localBuiltin: true };
+              dailyCache = { data: localPack, at: Date.now(), dateKey: dateKey(todayLocal()) };
+              setSyncPill('📚 國二內建題庫（' + builtinQs.length + '題）', true);
+              return localPack;
             });
     return dailyPromise;
   }
@@ -1679,20 +2888,63 @@
     return null;
   }
 
+  function restoreQuizFromDraft(draft) {
+    if (!draft || !Array.isArray(draft.questions) || !draft.questions.length) return false;
+    var safeIndex = Math.max(0, Math.min(Number(draft.index) || 0, draft.questions.length - 1));
+    applyTheme(draft.subject || (homeState && homeState.subject), draft.mode === 'sprint' || !!(homeState && homeState.inSprint));
+    quiz = {
+      requestId: draft.submissionId || createSubmissionId(),
+      submissionId: draft.submissionId || createSubmissionId(),
+      mode: draft.mode || 'daily',
+      subject: draft.subject || '',
+      questions: draft.questions,
+      index: safeIndex,
+      selected: draft.selected || '',
+      phase: 'answer',
+      results: (draft.results && typeof draft.results === 'object') ? draft.results : {},
+      levelShownAt: Date.now(),
+      submitting: false,
+      saved: false
+    };
+    show('view-quiz');
+    renderLevel();
+    saveDraft(true);
+    return true;
+  }
+
+  function updateStartBtnForDraft() {
+    var draft = loadDraft();
+    if (draft && els['btn-start'] && !els['btn-start'].disabled) {
+      els['btn-start'].textContent = '▶ 繼續挑戰（第 ' + (Math.min(draft.index + 1, draft.questions.length)) + '/' + draft.questions.length + ' 關）';
+    }
+  }
+
   function loadHome() {
     show('view-home');
     renderHome(fallbackHome());
+    var pendingDraft = loadDraft();
+    updateStartBtnForDraft();
+    if (pendingDraft && pendingDraft.inProgress) {
+      restoreQuizFromDraft(pendingDraft);
+    }
     fetchDaily().then(function (d) {
       renderHome(mergeHome(d));
+      updateStartBtnForDraft();
     }).catch(function () {
       apiGet('home', { grade: cfg.grade, student: cfg.studentId }).then(function (d) {
         setSyncPill('☁️ 雲端已同步', false);
         renderHome(mergeHome(d));
+        updateStartBtnForDraft();
       }).catch(function () {});
     });
   }
 
   els['btn-start'].onclick = function () {
+    var existingDraft = loadDraft();
+    if (existingDraft && existingDraft.questions && existingDraft.questions.length) {
+      restoreQuizFromDraft(existingDraft);
+      return;
+    }
     els['btn-start'].disabled = true;
     els['btn-start'].textContent = '準備關卡中…';
     hideError();
@@ -1713,11 +2965,13 @@
     });
   };
 
-  // ---------- 考試：一關一題 ----------
+  // ---------- 考試：一關一題（含即時草稿暫存） ----------
   function startQuiz(mode, questions, subject) {
     applyTheme(subject || (homeState && homeState.subject), mode === 'sprint' || !!(homeState && homeState.inSprint));
+    var sid = createSubmissionId();
     quiz = {
-      requestId: 'req-' + Date.now() + '-' + Math.random().toString(36).slice(2, 8),
+      requestId: sid,
+      submissionId: sid,
       mode: mode,
       subject: subject,
       questions: questions,
@@ -1731,6 +2985,7 @@
     };
     show('view-quiz');
     renderLevel();
+    saveDraft(true);
   }
 
   function renderLevelNodes() {
@@ -1761,29 +3016,70 @@
     if (homeState) renderMap(homeState, quiz.index);
   }
 
+  function speakText(text, lang, rate) {
+    stopSpeech();
+    if (!text) return false;
+    try {
+      if (typeof window === 'undefined' || !window.speechSynthesis || typeof SpeechSynthesisUtterance === 'undefined') {
+        return false;
+      }
+      var u = new SpeechSynthesisUtterance(text);
+      u.lang = lang || 'en-US';
+      u.rate = rate || 0.95;
+      window.speechSynthesis.speak(u);
+      return true;
+    } catch (e) {
+      return false;
+    }
+  }
+
   function renderLevel() {
+    stopSpeech();
     var q = quiz.questions[quiz.index];
-    quiz.selected = '';
+    var prevRes = quiz.results && quiz.results[q.id];
+    quiz.selected = (prevRes && prevRes.answer) ? normalizeAnswerKey(prevRes.answer, q.options) : normalizeAnswerKey(quiz.selected, q.options);
     quiz.phase = 'answer';
     quiz.levelShownAt = Date.now();
+    quiz.replaysLeft = 2;
     renderLevelNodes();
     els['feedback-box'].className = 'hidden';
     els['feedback-box'].innerHTML = '';
 
+    var isEngListening = !!(q.listeningFirst || q.subject === '英文' || q.type1 === '聽力題' || q.audioUrl || q.transcript);
+    var speechSupported = typeof window !== 'undefined' && !!window.speechSynthesis && typeof SpeechSynthesisUtterance !== 'undefined';
+    var speakSource = q.audioText || q.transcript || q.question;
+
     var html = '<section class="question"><div class="qno">第 ' + (quiz.index + 1) + ' 關' +
       (q.subject ? '・' + esc(q.subject) : '') + (q.topic ? '（' + esc(q.topic) + '）' : '') + '</div>';
-    if (q.type1 === '聽力題' || q.audioUrl || q.transcript) {
-      html += '<p><strong>聽力題：請先聽一段，再作答</strong></p>';
-      if (q.audioUrl) html += '<audio controls src="' + esc(q.audioUrl) + '"></audio>';
-      if (q.transcript) {
-        html += '<details class="transcript-box hidden" id="transcript-box"><summary>逐字稿（作答後展開）</summary>' +
-          '<div class="transcript">' + esc(q.transcript) + '</div></details>';
-        html += '<button class="big-btn secondary" type="button" id="btn-read">朗讀聽力內容</button>';
-      }
+    if (q.scenario) {
+      html += '<div class="scenario-box"><strong>🌏 生活情境：</strong>' + esc(q.scenario) + '</div>';
     }
-    html += '<h2>' + esc(q.question) + '</h2>';
+    if (isEngListening) {
+      html += '<div class="listening-panel">' +
+        '<p class="listening-title">🎧 英文聽力優先出題（先聽生活對話，再選出正確答案）</p>';
+      if (q.audioUrl) html += '<audio controls src="' + esc(q.audioUrl) + '"></audio>';
+      html += '<div class="listen-btn-row">' +
+        '<button class="listen-btn" type="button" id="btn-read">🔊 重聽朗讀（剩餘 2 次）</button>' +
+        '<button class="listen-btn slow" type="button" id="btn-read-slow">🐢 慢速 0.8x</button>' +
+      '</div>';
+      html += '<p class="listen-hidden-note" id="listen-hidden-note">' +
+        (speechSupported ? '🔒 為訓練真實聽力，英文對話逐字稿將於作答後解鎖顯示。' : '⚠️ 此瀏覽器不支援語音朗讀，已直接顯示英文題幹供閱讀。') +
+        '</p>';
+      html += '<details class="transcript-box ' + (speechSupported ? 'hidden' : '') + '" id="transcript-box"><summary>📜 英文對話逐字稿（作答後展開）</summary>' +
+        '<div class="transcript">' + esc(speakSource) + '</div></details>';
+      html += '</div>';
+      if (q.subject === '英文' && speechSupported) {
+        html += '<h2 id="eng-question-heading" class="muted" style="font-size:14.5px;color:#0f172a">🎧 請依語音內容作答（點擊上方按鈕可重聽）</h2>';
+        html += '<div id="eng-question-reveal" class="hidden" style="margin:6px 0;font-weight:800;font-size:15px">' + esc(q.question) + '</div>';
+      } else {
+        html += '<h2>' + esc(q.question) + '</h2>';
+      }
+    } else {
+      html += '<h2>' + esc(q.question) + '</h2>';
+    }
     ['A', 'B', 'C', 'D'].forEach(function (key) {
-      html += '<button class="opt" type="button" data-opt="' + key + '" aria-pressed="false">' +
+      var pressed = quiz.selected === key ? 'true' : 'false';
+      html += '<button class="opt" type="button" data-opt="' + key + '" aria-pressed="' + pressed + '">' +
         '<span class="key">' + key + '</span><span>' + esc((q.options && q.options[key]) || '') + '</span></button>';
     });
     html += '</section>';
@@ -1796,20 +3092,59 @@
         quiz.selected = btn.getAttribute('data-opt');
         quiz.optBtns.forEach(function (b) { b.setAttribute('aria-pressed', String(b === btn)); });
         els['btn-action'].disabled = false;
+        saveDraft(true);
       };
     });
     var readBtn = document.getElementById('btn-read');
-    if (readBtn) {
-      readBtn.onclick = function () {
-        try {
-          var u = new SpeechSynthesisUtterance(q.transcript);
-          u.lang = (q.subject || quiz.subject) === '英文' ? 'en-US' : 'zh-TW';
-          window.speechSynthesis.cancel();
-          window.speechSynthesis.speak(u);
-        } catch (e) { showError('此裝置不支援朗讀，請直接閱讀逐字稿。'); }
-      };
+    var slowBtn = document.getElementById('btn-read-slow');
+    function updateReplayBtns() {
+      if (!readBtn) return;
+      if (quiz.phase === 'answer') {
+        readBtn.textContent = quiz.replaysLeft > 0
+          ? ('🔊 重聽朗讀（剩餘 ' + quiz.replaysLeft + ' 次）')
+          : '🔇 重聽次數已用完';
+        readBtn.disabled = quiz.replaysLeft <= 0;
+        if (slowBtn) slowBtn.disabled = quiz.replaysLeft <= 0;
+      } else {
+        readBtn.textContent = '🔊 檢討重聽（0.95x）';
+        readBtn.disabled = false;
+        if (slowBtn) slowBtn.disabled = false;
+      }
     }
-    els['btn-action'].disabled = true;
+    if (readBtn) {
+      var langCode = (q.subject || quiz.subject) === '英文' ? 'en-US' : 'zh-TW';
+      var fullSpeak = (q.audioText && q.question && q.audioText !== q.question)
+        ? (q.audioText + ' ... Question: ' + q.question) : speakSource;
+      readBtn.onclick = function () {
+        if (quiz.phase === 'answer') {
+          if (quiz.replaysLeft <= 0) return;
+          quiz.replaysLeft -= 1;
+          updateReplayBtns();
+        }
+        if (!speakText(fullSpeak, langCode, 0.95)) {
+          showError('此裝置不支援語音朗讀，已為您展開文字逐字稿。');
+          revealTranscript();
+        }
+      };
+      if (slowBtn) {
+        slowBtn.onclick = function () {
+          if (quiz.phase === 'answer') {
+            if (quiz.replaysLeft <= 0) return;
+            quiz.replaysLeft -= 1;
+            updateReplayBtns();
+          }
+          if (!speakText(fullSpeak, langCode, 0.8)) {
+            showError('此裝置不支援語音朗讀，已為您展開文字逐字稿。');
+            revealTranscript();
+          }
+        };
+      }
+      // 英文聽力題進入關卡自動朗讀一次（0.95x，不扣減重聽 2 次額度）
+      if (q.subject === '英文' && speechSupported) {
+        speakText(fullSpeak, 'en-US', 0.95);
+      }
+    }
+    els['btn-action'].disabled = !quiz.selected;
     els['btn-action'].textContent = '確認挑戰';
     var rightPane = document.querySelector('.hud-right');
     if (rightPane) rightPane.scrollTop = 0;
@@ -1818,6 +3153,12 @@
   function revealTranscript() {
     var box = document.getElementById('transcript-box');
     if (box) { box.classList.remove('hidden'); box.open = true; }
+    var rev = document.getElementById('eng-question-reveal');
+    if (rev) rev.classList.remove('hidden');
+    var readBtn = document.getElementById('btn-read');
+    var slowBtn = document.getElementById('btn-read-slow');
+    if (readBtn) { readBtn.disabled = false; readBtn.textContent = '🔊 檢討重聽（0.95x）'; }
+    if (slowBtn) slowBtn.disabled = false;
   }
   function lockOptions(check) {
     (quiz.optBtns || []).forEach(function (btn) {
@@ -1845,97 +3186,265 @@
     el.classList.add('hop');
   }
 
+  function normalizeAnswerKey(raw, options) {
+    if (raw == null) return '';
+    if (typeof raw === 'number' && !isNaN(raw)) {
+      var numLetters = ['A', 'B', 'C', 'D'];
+      if (raw >= 0 && raw <= 3) return numLetters[raw];
+      if (raw >= 1 && raw <= 4) return numLetters[raw - 1];
+    }
+    var s = trimStr(raw).toUpperCase();
+    if (!s) return '';
+    if (/^[ABCD]$/.test(s)) return s;
+    var bracketMatch = /^\(?([ABCD])\)?[\.、\s]?/.exec(s);
+    if (bracketMatch && s.length <= 3) return bracketMatch[1];
+    if (/^[0123]$/.test(s)) return ['A', 'B', 'C', 'D'][Number(s)];
+    if (/^[1234]$/.test(s)) return ['A', 'B', 'C', 'D'][Number(s) - 1];
+    if (options && typeof options === 'object') {
+      var keys = ['A', 'B', 'C', 'D'];
+      for (var i = 0; i < keys.length; i++) {
+        var optText = trimStr(options[keys[i]]).toUpperCase();
+        if (optText && optText === s) return keys[i];
+      }
+    }
+    return s;
+  }
+
   function confirmLevel() {
+    stopSpeech();
     var q = quiz.questions[quiz.index];
-    var answer = quiz.selected;
+    var answer = normalizeAnswerKey(quiz.selected, q.options);
     if (!answer) return;
+    quiz.selected = answer;
     quiz.phase = 'checking';
     els['btn-action'].disabled = true;
     els['btn-action'].textContent = '確認中…';
     lockOptions(null);
     var timeMs = Date.now() - quiz.levelShownAt;
 
-    apiGet('check', { question_id: q.id, answer: answer }).then(function (d) {
-      if (typeof d.isCorrect !== 'boolean') throw new Error('check 回傳格式不符');
+    function finishCheck(isCorrect, normCorrect, expText, formulaText) {
       quiz.phase = 'feedback';
       revealTranscript();
-      lockOptions(d);
-      var body = '';
-      if (d.explanation) body += '<div>解析：' + esc(d.explanation) + '</div>';
-      if (d.formula) body += '<div>計算式：' + esc(d.formula) + '</div>';
-      if (d.isCorrect) {
-        quiz.results[q.id] = { answer: answer, timeMs: timeMs, marked: false, status: 'passed', correctAnswer: d.correctAnswer, explanation: d.explanation, formula: d.formula };
+      lockOptions({ isCorrect: isCorrect, correctAnswer: normCorrect });
+      var enriched = enrichQuestionFeedback({
+        subject: q.subject || quiz.subject,
+        topic: q.topic,
+        answer: normCorrect,
+        explanation: expText || q.explanation,
+        feynman: q.feynman,
+        tip: q.tip,
+        mnemonic: q.mnemonic
+      }, answer);
+      var body = '<div>' + esc(enriched.feynman) + '</div>' +
+        '<div style="margin-top:4px;font-weight:700;color:#4c1d95">🎵 口訣：' + esc(enriched.mnemonic) + '</div>';
+      if (formulaText) body += '<div>計算式：' + esc(formulaText) + '</div>';
+      if (isCorrect) {
+        quiz.results[q.id] = { answer: answer, timeMs: timeMs, marked: false, status: 'passed', correctAnswer: normCorrect, explanation: expText || q.explanation || '', formula: formulaText || q.formula || '' };
+        saveDraft(true);
         renderLevelNodes();
         hopHero();
         launchConfetti();
         showFeedback('good', '★ 過關！' + todayHero().name + '往前跳了一步', body);
       } else {
-        quiz.results[q.id] = { answer: answer, timeMs: timeMs, marked: true, status: 'retry', correctAnswer: d.correctAnswer, explanation: d.explanation, formula: d.formula };
+        quiz.results[q.id] = { answer: answer, timeMs: timeMs, marked: true, status: 'retry', correctAnswer: normCorrect, explanation: expText || q.explanation || '', formula: formulaText || q.formula || '' };
+        saveDraft(true);
         renderLevelNodes();
         showFeedback('bad', '差一點，這關標記待重測',
-          '<div>正確答案：<strong>' + esc(d.correctAnswer || '') + '</strong></div>' + body);
+          '<div>正確答案：<strong>' + esc(normCorrect || '') + '</strong></div>' + body);
       }
+    }
+
+    var localAns = normalizeAnswerKey(q.answer, q.options);
+    if (String(q.id || '').indexOf('G8-') === 0 && localAns) {
+      finishCheck(answer === localAns, localAns, q.explanation || '', q.formula || '');
+      return;
+    }
+
+    apiGet('check', { question_id: q.id, answer: answer }).then(function (d) {
+      if (typeof d.isCorrect !== 'boolean') throw new Error('check 回傳格式不符');
+      var normCorrect = normalizeAnswerKey(d.correctAnswer, q.options) || d.correctAnswer;
+      finishCheck(d.isCorrect, normCorrect, d.explanation || '', d.formula || '');
     }).catch(function () {
+      if (localAns) {
+        finishCheck(answer === localAns, localAns, q.explanation || '', q.formula || '');
+        return;
+      }
       quiz.phase = 'feedback';
       revealTranscript();
-      quiz.results[q.id] = { answer: answer, timeMs: timeMs, marked: false, status: 'neutral' };
+      quiz.results[q.id] = { answer: answer, timeMs: timeMs, marked: false, status: 'neutral', correctAnswer: '', explanation: q.explanation || '', formula: q.formula || '' };
+      saveDraft(true);
       renderLevelNodes();
-      showFeedback('neutral', '已作答', '<div>這一關已記錄，交卷後看解析。</div>');
+      showFeedback('neutral', '已作答', '<div>這一關已記錄並自動暫存，交卷後立即批改與分析錯題。</div>');
     });
   }
 
-  function buildOfflineResultFallback() {
-    var review = [];
-    var correctCount = 0;
-    quiz.questions.forEach(function (q) {
-      var r = quiz.results[q.id] || {};
-      var ans = r.correctAnswer || q.answer || '';
-      var isCorrect = ans ? (r.answer === ans) : (r.status === 'passed' ? true : (r.status === 'retry' ? false : null));
-      if (isCorrect === true) correctCount += 1;
-      review.push({
-        id: q.id,
-        subject: q.subject || quiz.subject || '',
-        chapter: q.topic || '',
-        topic: q.topic || '',
-        question: q.question,
-        studentAnswer: r.answer || '',
-        correctAnswer: ans,
-        isCorrect: isCorrect,
-        explanation: r.explanation || q.explanation || '',
-        formula: r.formula || q.formula || '',
-        feynman: q.feynman || '',
-        feynmanUrl: q.feynmanUrl || ''
+  // ---------- 精準批改引擎 gradeQuiz()（統一正規化、弱點統計與進度同步） ----------
+  function gradeQuiz(quizState, serverData) {
+    var qs = (quizState && Array.isArray(quizState.questions)) ? quizState.questions : [];
+    var srvReviewMap = {};
+    if (serverData && Array.isArray(serverData.review)) {
+      serverData.review.forEach(function (item) {
+        if (item && item.id != null) srvReviewMap[String(item.id)] = item;
       });
+    }
+    var review = [];
+    var wrongQuestions = [];
+    var topicBuckets = {};
+    var correctCount = 0;
+
+    qs.forEach(function (q, idx) {
+      var r = (quizState.results && quizState.results[q.id]) || {};
+      var srv = srvReviewMap[String(q.id)] || {};
+      var studentAnswer = normalizeAnswerKey(srv.studentAnswer != null && srv.studentAnswer !== '' ? srv.studentAnswer : r.answer, q.options);
+      var correctAnswer = normalizeAnswerKey(
+        srv.correctAnswer || srv.answer || r.correctAnswer || q.answer,
+        q.options
+      );
+      var isCorrect = null;
+      if (typeof srv.isCorrect === 'boolean') {
+        isCorrect = srv.isCorrect;
+      } else if (correctAnswer) {
+        isCorrect = (studentAnswer !== '' && studentAnswer === correctAnswer);
+      } else if (r.status === 'passed') {
+        isCorrect = true;
+      } else if (r.status === 'retry') {
+        isCorrect = false;
+      }
+      if (isCorrect === true) correctCount += 1;
+
+      var subj = trimStr(srv.subject || q.subject || quizState.subject || '國二綜合');
+      var topic = trimStr(srv.topic || srv.chapter || q.topic || '核心觀念');
+      var enriched = enrichQuestionFeedback({
+        subject: subj,
+        topic: topic,
+        answer: correctAnswer,
+        explanation: trimStr(srv.explanation || r.explanation || q.explanation),
+        feynman: trimStr(srv.feynman || q.feynman),
+        tip: trimStr(srv.tip || q.tip),
+        mnemonic: trimStr(srv.mnemonic || q.mnemonic)
+      }, studentAnswer);
+      var rec = {
+        id: q.id || ('Q-' + (idx + 1)),
+        subject: subj,
+        chapter: topic,
+        topic: topic,
+        scenario: trimStr(srv.scenario || q.scenario),
+        question: trimStr(srv.question || q.question),
+        options: q.options || {},
+        studentAnswer: studentAnswer,
+        correctAnswer: correctAnswer,
+        isCorrect: isCorrect,
+        explanation: trimStr(srv.explanation || r.explanation || q.explanation),
+        formula: trimStr(srv.formula || r.formula || q.formula),
+        feynman: enriched.feynman,
+        tip: enriched.tip,
+        mnemonic: enriched.mnemonic,
+        audioText: trimStr(q.audioText || q.transcript),
+        transcript: trimStr(q.transcript || q.audioText),
+        feynmanUrl: trimStr(srv.feynmanUrl || q.feynmanUrl)
+      };
+      review.push(rec);
+
+      var bucketKey = subj + '・' + topic;
+      if (!topicBuckets[bucketKey]) {
+        topicBuckets[bucketKey] = { node: bucketKey, subject: subj, topic: topic, responses: 0, correct: 0, wrong: 0 };
+      }
+      topicBuckets[bucketKey].responses += 1;
+      if (isCorrect === true) topicBuckets[bucketKey].correct += 1;
+      if (isCorrect === false) {
+        topicBuckets[bucketKey].wrong += 1;
+        wrongQuestions.push({
+          id: rec.id,
+          subject: rec.subject,
+          topic: rec.topic,
+          question: rec.question.slice(0, 140),
+          studentAnswer: rec.studentAnswer || '未作答',
+          correctAnswer: rec.correctAnswer
+        });
+      }
     });
-    var totalCount = quiz.questions.length;
-    var score = totalCount ? Math.round((correctCount / totalCount) * 100) : 0;
+
+    var totalCount = qs.length;
+    var accuracyRate = totalCount ? Math.round((correctCount / totalCount) * 100) : 0;
+    var passLine = (homeState && homeState.passScore != null) ? Number(homeState.passScore) : 80;
+    var finalScore = (serverData && typeof serverData.score === 'number' && !isNaN(serverData.score))
+      ? serverData.score : accuracyRate;
+    var totalScore = (serverData && serverData.total != null)
+      ? serverData.total
+      : ((serverData && serverData.totalScore != null) ? serverData.totalScore : 100);
+    var passed = (serverData && typeof serverData.passed === 'boolean')
+      ? serverData.passed : (finalScore >= passLine);
+
+    var computedWeakness = Object.keys(topicBuckets).map(function (k) {
+      var b = topicBuckets[k];
+      var rate = b.responses ? Math.round((b.correct / b.responses) * 100) : 0;
+      var status = rate >= 80 ? '精熟' : (rate >= 60 ? '基礎' : '待加強');
+      return { node: b.node, subject: b.subject, topic: b.topic, responses: b.responses, correct: b.correct, wrong: b.wrong, rate: rate, status: status };
+    }).sort(function (a, b) { return a.rate - b.rate; });
+
+    var weakness = (serverData && Array.isArray(serverData.weakness) && serverData.weakness.length)
+      ? serverData.weakness : computedWeakness;
+
+    var weakSubjects = [];
+    weakness.forEach(function (w) {
+      if (w && (w.status === '待加強' || w.status === '基礎') && w.node && weakSubjects.indexOf(w.node) < 0) {
+        weakSubjects.push(trimStr(w.node));
+      }
+    });
+
+    syncSharedProgress({
+      completedStages: correctCount,
+      totalStages: totalCount,
+      weakSubjects: weakSubjects,
+      recentWrongCount: wrongQuestions.length,
+      lastSubject: quizState.subject || (homeState && homeState.subject) || '',
+      lastScore: finalScore,
+      accuracyRate: accuracyRate
+    });
+
     return {
       ok: true,
-      offline: true,
-      score: score,
-      total: 100,
-      passed: score >= 80,
+      offline: !(serverData && serverData.ok !== false && !serverData.offline),
+      attempt_id: (serverData && serverData.attempt_id) || quizState.submissionId,
+      submissionId: quizState.submissionId,
+      score: finalScore,
+      total: totalScore,
+      accuracyRate: accuracyRate,
+      passed: passed,
       correctCount: correctCount,
       totalCount: totalCount,
       review: review,
-      weakness: [],
-      feynman: []
+      wrongQuestions: wrongQuestions,
+      weakness: weakness,
+      feynman: (serverData && Array.isArray(serverData.feynman)) ? serverData.feynman : [],
+      test: !!(serverData && serverData.test) || !!cfg.testMode
     };
   }
 
   function submitQuiz() {
-    if (quiz.submitting) return;
+    if (!quiz || isSubmitting || quiz.submitting) return;
+    isSubmitting = true;
     quiz.submitting = true;
     els['btn-action'].disabled = true;
-    els['btn-action'].textContent = '批改中…';
+    els['btn-action'].textContent = '批改與通知後台中…';
     hideError();
+
+    var tp = getTaipeiNow();
+    var submissionId = quiz.submissionId || createSubmissionId();
+    quiz.submissionId = submissionId;
     var answers = quiz.questions.map(function (q) {
       var r = quiz.results[q.id] || { answer: '', timeMs: 0, marked: false };
-      return { qid: q.id, answer: r.answer || '', timeMs: r.timeMs || 0, marked: !!r.marked };
+      return {
+        qid: q.id,
+        answer: normalizeAnswerKey(r.answer, q.options),
+        timeMs: r.timeMs || 0,
+        marked: !!r.marked
+      };
     });
-    var payload = {
+    var submitPayload = {
       action: 'submit',
-      request_id: quiz.requestId,
+      request_id: submissionId,
+      submissionId: submissionId,
       token: cfg.token,
       student_id: cfg.studentId,
       student_name: cfg.studentName,
@@ -1946,38 +3455,61 @@
       test: !!cfg.testMode,
       answers: answers
     };
-    apiPostSubmit(payload).then(function (d) {
-      quiz.submitting = false;
+
+    function finalizeAndNotify(serverRes, submitErr) {
+      var graded = gradeQuiz(quiz, serverRes);
       dailyCache = null;
+      clearDraft();
       if (!quiz.saved) {
         quiz.saved = true;
-        var total = d.total != null ? d.total : (d.totalScore != null ? d.totalScore : d.totalCount);
         saveCompletion({
-          date: dateKey(todayLocal()), mode: quiz.mode, subject: quiz.subject || '',
-          score: d.score != null ? d.score : null, total: total != null ? total : null
+          date: tp.dateStr,
+          mode: quiz.mode,
+          subject: quiz.subject || '',
+          score: graded.score,
+          total: graded.total
         });
       }
-      renderResult(d);
-    }).catch(function (err) {
-      quiz.submitting = false;
-      var hasLocalGrades = quiz.questions.some(function (q) {
-        var r = quiz.results[q.id];
-        return r && (r.status === 'passed' || r.status === 'retry');
-      });
-      if (hasLocalGrades) {
-        setSyncPill('⚡ 離線結算', true);
-        showError('雲端回傳失敗（' + err.message + '），已先以本機批改顯示解析，稍後可重新挑戰。');
-        renderResult(buildOfflineResultFallback());
-        return;
+      var notifyPayload = {
+        submissionId: submissionId,
+        date: tp.dateStr,
+        submittedAt: tp.iso,
+        studentName: cfg.studentName,
+        studentId: cfg.studentId,
+        grade: cfg.grade,
+        subject: quiz.subject || (homeState && homeState.subject) || '會考綜合',
+        score: graded.score,
+        correctCount: graded.correctCount,
+        totalCount: graded.totalCount,
+        accuracyRate: graded.accuracyRate,
+        wrongQuestions: graded.wrongQuestions
+      };
+      if (submitErr) {
+        showError('題庫後端連線異常（' + submitErr.message + '），已使用本機精準批改並嘗試發送交卷通知。');
       }
-      els['btn-action'].disabled = false;
-      els['btn-action'].textContent = '再試一次交卷';
-      showError('交卷失敗：' + err.message + '。請檢查網路後再試一次，作答尚未送出。');
+      renderResult(graded);
+      notifyBackend('EXAM_SUBMITTED', notifyPayload).then(function (nRes) {
+        if (nRes && nRes.ok && els['result-meta']) {
+          els['result-meta'].textContent = '✅ 成績已即時通知後台・作答編號：' + submissionId;
+        } else if (nRes && nRes.skipped && els['result-meta']) {
+          els['result-meta'].textContent = '💾 本機已存檔／待設定後台網址・作答編號：' + submissionId;
+        } else if (els['result-meta']) {
+          els['result-meta'].textContent = '⏳ 離線暫存，連網自動補發・作答編號：' + submissionId;
+        }
+      });
+      isSubmitting = false;
+      if (quiz) quiz.submitting = false;
+    }
+
+    apiPostSubmit(submitPayload).then(function (d) {
+      finalizeAndNotify(d, null);
+    }).catch(function (err) {
+      finalizeAndNotify({ offline: true }, err);
     });
   }
 
   els['btn-action'].onclick = function () {
-    if (!quiz) return;
+    if (!quiz || isSubmitting) return;
     if (quiz.phase === 'answer') { confirmLevel(); return; }
     if (quiz.phase === 'feedback') {
       if (quiz.index < quiz.questions.length - 1) {
@@ -1988,9 +3520,16 @@
           els['btn-action'].disabled = true;
           heroEl.classList.add('hop');
           heroEl.style.left = (6 + ((quiz.index + 1) / (n - 1)) * 88) + '%';
-          setTimeout(function () { quiz.index += 1; renderLevel(); }, 650);
+          setTimeout(function () {
+            quiz.index += 1;
+            quiz.selected = '';
+            saveDraft(true);
+            renderLevel();
+          }, 650);
         } else {
           quiz.index += 1;
+          quiz.selected = '';
+          saveDraft(true);
           renderLevel();
         }
       } else {
@@ -2115,86 +3654,128 @@
     return STRATEGY_CHART[subj] || { src: 'charts/strategy-double-review.html', label: '二刷循環錯題法策略' };
   }
 
+  // ---------- One-by-One 費曼錯題逐題解析渲染 ----------
+  function renderWrongOneByOne(idx) {
+    stopSpeech();
+    var wrong = lastResultWrongList || [];
+    if (!wrong.length) {
+      els['result-wrong'].innerHTML = '<p>🌟 太棒了！本卷沒有答錯的題目，繼續收集星星往國二段考城堡前進！</p>';
+      return;
+    }
+    currentWrongIdx = Math.max(0, Math.min(idx, wrong.length - 1));
+    var r = wrong[currentWrongIdx];
+    var subj = trimStr(r.subject || (quiz && quiz.subject) || '國二綜合');
+    var topic = trimStr(r.topic || r.chapter || '核心觀念');
+    var scenarioText = trimStr(r.scenario);
+    var qText = trimStr(r.question);
+    var studentAns = trimStr(r.studentAnswer) || '未作答';
+    var correctAns = trimStr(r.correctAnswer || r.answer);
+    var enriched = enrichQuestionFeedback(r, studentAns);
+    var formulaText = trimStr(r.formula);
+    var isEng = subj === '英文';
+    var transcriptText = trimStr(r.transcript || r.audioText);
+    var chart = chartFor(topic);
+    var st = strategyFor(r);
+
+    var groupCounts = {};
+    wrong.forEach(function (it) {
+      var gk = trimStr(it.subject || (quiz && quiz.subject) || '國二綜合') + '・' + trimStr(it.topic || it.chapter || '核心觀念');
+      groupCounts[gk] = (groupCounts[gk] || 0) + 1;
+    });
+
+    var html = '<div class="wrong-summary-chips">';
+    Object.keys(groupCounts).forEach(function (gk) {
+      html += '<span class="wrong-chip">🎯 ' + esc(gk) + '（錯 ' + groupCounts[gk] + ' 題）</span>';
+    });
+    html += '</div>';
+
+    html += '<div class="obo-bar">' +
+      '<span class="obo-counter">第 ' + (currentWrongIdx + 1) + ' / ' + wrong.length + ' 題</span>' +
+      '<div class="obo-dots" role="tablist" aria-label="錯題進度指示燈">';
+    for (var dIdx = 0; dIdx < wrong.length; dIdx++) {
+      html += '<button type="button" class="obo-dot' + (dIdx === currentWrongIdx ? ' active' : '') +
+        '" data-obo-jump="' + dIdx + '" aria-label="跳至第 ' + (dIdx + 1) + ' 題"></button>';
+    }
+    html += '</div></div>';
+
+    html += '<article class="flip-card" data-flip-idx="' + currentWrongIdx + '">' +
+      '<div class="flip-inner">' +
+        '<div class="flip-face flip-front">' +
+          '<div>' +
+            '<div class="flip-head">' +
+              '<span class="subject-chip">' + esc(subj) + '</span>' +
+              '<span class="topic-chip">' + esc(topic) + '</span>' +
+            '</div>' +
+            (scenarioText ? '<div class="scenario-box" style="margin-top:8px"><strong>🌏 情境：</strong>' + esc(scenarioText) + '</div>' : '') +
+            '<h3 class="flip-q" style="margin-top:6px">' + esc(qText) + '</h3>' +
+            '<div class="ans-strip" style="margin-top:8px">' +
+              '<span>你的錯選：<strong style="color:#dc2626">' + esc(studentAns) + '</strong></span>' +
+              '<span>正確答案：<strong style="color:#15803d">' + esc(correctAns) + '</strong></span>' +
+            '</div>' +
+          '</div>' +
+          '<div class="flip-actions">' +
+            '<button class="flip-btn" type="button" data-flip-toggle="' + currentWrongIdx + '">🔄 翻面看三層費曼白話＋秒殺口訣</button>' +
+            (chart ? '<button class="chart-btn" type="button" data-chart-src="' + esc(chart.src) + '" data-chart-label="' + esc(chart.label) + '" aria-expanded="false">📊 看圖表解析</button><div class="chart-box hidden"></div>' : '') +
+            '<button class="chart-btn" type="button" data-chart-src="' + esc(st.src) + '" data-chart-label="' + esc(st.label) + '" aria-expanded="false">🧭 看解題策略</button><div class="chart-box hidden"></div>' +
+          '</div>' +
+        '</div>' +
+        '<div class="flip-face flip-back">' +
+          '<div>' +
+            '<div class="flip-head">' +
+              '<span class="subject-chip">💡 三層費曼深度解析</span>' +
+              '<span class="topic-chip">' + esc(subj + '・' + topic) + '</span>' +
+            '</div>' +
+            '<div class="feynman-layer plain">' +
+              '<span class="layer-label">① 費曼白話講解（避開陷阱）</span>' +
+              '<div>' + esc(enriched.feynman) + '</div>' +
+              (formulaText ? '<div style="margin-top:4px"><strong>關鍵式：</strong>' + esc(formulaText) + '</div>' : '') +
+              (isEng && transcriptText ? '<div style="margin-top:6px;padding-top:6px;border-top:1px dashed #93c5fd"><strong>📜 英文完整逐字稿：</strong><br>' + esc(transcriptText) +
+                '<div style="margin-top:6px"><button type="button" class="quiz-mini-btn" data-eng-replay="0.95">🔊 重聽 0.95x</button> <button type="button" class="quiz-mini-btn" data-eng-replay="0.8">🐢 慢速 0.8x</button></div></div>' : '') +
+            '</div>' +
+            '<div class="feynman-layer tip">' +
+              '<span class="layer-label">② 考場秒殺技巧（💡 答題技巧）</span>' +
+              '<div>' + esc(enriched.tip) + '</div>' +
+            '</div>' +
+            '<div class="feynman-layer mnemonic">' +
+              '<span class="layer-label">🎵 記憶口訣（考場反射破題）</span>' +
+              '<div>' + esc(enriched.mnemonic) + '</div>' +
+            '</div>' +
+            (r.feynmanUrl ? '<p style="margin:6px 0 0;font-size:12.5px">延伸閱讀：' + feynmanHtml(r.feynmanUrl, topic) + '</p>' : '') +
+          '</div>' +
+          '<div class="flip-actions">' +
+            '<button class="stitch-cta-btn" type="button" data-stitch-idx="' + currentWrongIdx + '">🚀 這題還是有點卡？帶去問史迪奇與 Gemini</button>' +
+            '<button class="flip-btn back-toggle" type="button" data-flip-toggle="' + currentWrongIdx + '">↩️ 翻回題目正面</button>' +
+          '</div>' +
+        '</div>' +
+      '</div>' +
+    '</article>';
+
+    if (wrong.length > 1) {
+      html += '<div class="obo-nav">' +
+        '<button type="button" class="obo-nav-btn" data-obo-step="-1"' + (currentWrongIdx === 0 ? ' disabled' : '') + '>◀ 上一題</button>' +
+        '<button type="button" class="obo-nav-btn primary" data-obo-step="1"' + (currentWrongIdx >= wrong.length - 1 ? ' disabled' : '') + '>下一題 ▶</button>' +
+      '</div>';
+    }
+    els['result-wrong'].innerHTML = html;
+  }
+
   function renderResult(d) {
     show('view-result');
     if (d.passed) launchConfetti();
     var total = d.total != null ? d.total : (d.totalScore != null ? d.totalScore : '');
+    var accRate = d.accuracyRate != null ? d.accuracyRate : (d.totalCount ? Math.round((d.correctCount / d.totalCount) * 100) : 0);
     els['result-score'].innerHTML = '<div class="score ' + (d.passed ? 'pass' : 'fail') + '">' +
       esc(String(d.score)) + (total !== '' ? ' / ' + esc(String(total)) : '') + ' 分</div>' +
       '<p><strong>' + (d.passed ? '🎉 及格過關' : '💪 未達及格線，再接再厲') + '</strong>・答對 ' + esc(String(d.correctCount)) +
-      ' / ' + esc(String(d.totalCount)) + ' 題' + (d.test ? '・<strong>測試作答</strong>' : '') + '</p>';
-    els['result-meta'].textContent = d.offline
-      ? '⚡ 離線本機結算（待連網後可再回傳雲端）'
-      : ('紀錄已回傳' + (d.attempt_id ? '・作答編號：' + d.attempt_id : ''));
+      ' / ' + esc(String(d.totalCount)) + ' 題（答對率 ' + esc(String(accRate)) + '%）' + (d.test ? '・<strong>測試作答</strong>' : '') + '</p>';
+    els['result-meta'].textContent = '正在即時通知後台…' + (d.submissionId ? '・作答編號：' + d.submissionId : '');
 
     var review = Array.isArray(d.review) ? d.review : [];
     var wrong = review.filter(function (r) { return r && r.isCorrect === false; });
     var right = review.filter(function (r) { return r && r.isCorrect === true; });
-    var other = review.filter(function (r) { return r && r.isCorrect !== false && r.isCorrect !== true; });
     lastResultWrongList = wrong;
-
-    var html = '';
-    if (!wrong.length) {
-      html += '<p>🌟 太棒了！本卷沒有答錯的題目，繼續收集星星往城堡前進！</p>';
-    } else {
-      html += '<div class="flip-list">';
-      wrong.forEach(function (r, idx) {
-        var subj = trimStr(r.subject || (quiz && quiz.subject) || '會考綜合');
-        var topic = trimStr(r.topic || r.chapter || '核心觀念');
-        var qText = trimStr(r.question);
-        var studentAns = trimStr(r.studentAnswer) || '未作答';
-        var correctAns = trimStr(r.correctAnswer || r.answer);
-        var expText = trimStr(r.explanation);
-        var formulaText = trimStr(r.formula);
-        var feynmanBody = trimStr(r.feynman) || expText || '試著用自己的白話說一次為什麼答案是 ' + correctAns + '，再點下方按鈕請史迪奇一步步陪你拆解！';
-        var chart = chartFor(topic);
-        var st = strategyFor(r);
-
-        html += '<article class="flip-card" data-flip-idx="' + idx + '">' +
-          '<div class="flip-inner">' +
-            '<div class="flip-face flip-front">' +
-              '<div>' +
-                '<div class="flip-head">' +
-                  '<span class="subject-chip">' + esc(subj) + '</span>' +
-                  '<span class="topic-chip">' + esc(topic) + '</span>' +
-                '</div>' +
-                '<h3 class="flip-q" style="margin-top:8px">' + esc(qText) + '</h3>' +
-                '<div class="ans-strip" style="margin-top:8px">' +
-                  '<span>你的錯選：<strong style="color:#dc2626">' + esc(studentAns) + '</strong></span>' +
-                  '<span>正確答案：<strong style="color:#15803d">' + esc(correctAns) + '</strong></span>' +
-                '</div>' +
-              '</div>' +
-              '<div class="flip-actions">' +
-                '<button class="flip-btn" type="button" data-flip-toggle="' + idx + '">🔄 點擊翻面看費曼白話講解</button>' +
-                (chart ? '<button class="chart-btn" type="button" data-chart-src="' + esc(chart.src) + '" data-chart-label="' + esc(chart.label) + '" aria-expanded="false">📊 看圖表解析</button><div class="chart-box hidden"></div>' : '') +
-                '<button class="chart-btn" type="button" data-chart-src="' + esc(st.src) + '" data-chart-label="' + esc(st.label) + '" aria-expanded="false">🧭 看解題策略</button><div class="chart-box hidden"></div>' +
-              '</div>' +
-            '</div>' +
-            '<div class="flip-face flip-back">' +
-              '<div>' +
-                '<div class="flip-head">' +
-                  '<span class="subject-chip">💡 費曼白話講解</span>' +
-                  '<span class="topic-chip">' + esc(subj + '・' + topic) + '</span>' +
-                '</div>' +
-                '<div class="feynman-box" style="margin-top:8px">' +
-                  '<p style="margin:0 0 6px"><strong>核心白話拆解：</strong>' + esc(feynmanBody) + '</p>' +
-                  (formulaText ? '<p style="margin:4px 0"><strong>關鍵公式／步驟：</strong>' + esc(formulaText) + '</p>' : '') +
-                  (r.feynmanUrl ? '<p style="margin:4px 0">延伸閱讀：' + feynmanHtml(r.feynmanUrl, topic) + '</p>' : '') +
-                '</div>' +
-              '</div>' +
-              '<div class="flip-actions">' +
-                '<button class="stitch-cta-btn" type="button" data-stitch-idx="' + idx + '">🚀 帶這題去找史迪奇與 Gemini 陪我特訓</button>' +
-                '<button class="flip-btn back-toggle" type="button" data-flip-toggle="' + idx + '">↩️ 翻回題目正面</button>' +
-              '</div>' +
-            '</div>' +
-          '</div>' +
-        '</article>';
-      });
-      html += '</div>';
-    }
-    if (right.length) html += '<p class="muted" style="margin-top:8px">答對 ' + right.length + ' 題。</p>';
-    if (other.length) html += '<p class="muted">未作答／待評分 ' + other.length + ' 題。</p>';
-    els['result-wrong'].innerHTML = html;
+    currentWrongIdx = 0;
+    renderWrongOneByOne(0);
 
     var weakSubjects = [];
     var wh = '';
@@ -2236,6 +3817,29 @@
   }
 
   els['result-wrong'].addEventListener('click', function (ev) {
+    var stepBtn = ev.target && ev.target.closest ? ev.target.closest('[data-obo-step]') : null;
+    if (stepBtn) {
+      var delta = Number(stepBtn.getAttribute('data-obo-step')) || 0;
+      renderWrongOneByOne(currentWrongIdx + delta);
+      return;
+    }
+
+    var jumpBtn = ev.target && ev.target.closest ? ev.target.closest('[data-obo-jump]') : null;
+    if (jumpBtn) {
+      renderWrongOneByOne(Number(jumpBtn.getAttribute('data-obo-jump')) || 0);
+      return;
+    }
+
+    var replayBtn = ev.target && ev.target.closest ? ev.target.closest('[data-eng-replay]') : null;
+    if (replayBtn) {
+      var curWrong = lastResultWrongList[currentWrongIdx];
+      if (curWrong) {
+        var rRate = Number(replayBtn.getAttribute('data-eng-replay')) || 0.95;
+        speakText(curWrong.transcript || curWrong.audioText || curWrong.question, 'en-US', rRate);
+      }
+      return;
+    }
+
     var flipBtn = ev.target && ev.target.closest ? ev.target.closest('[data-flip-toggle]') : null;
     if (flipBtn) {
       var card = flipBtn.closest('.flip-card');
@@ -2245,17 +3849,21 @@
 
     var stitchBtn = ev.target && ev.target.closest ? ev.target.closest('[data-stitch-idx]') : null;
     if (stitchBtn) {
+      stopSpeech();
       var idx = Number(stitchBtn.getAttribute('data-stitch-idx'));
       var item = lastResultWrongList[idx];
       if (!item) return;
+      var enrichedItem = enrichQuestionFeedback(item, item.studentAnswer);
       syncSharedProgress();
       var targetUrl = buildStitchUrl({
         mode: 'feynman',
-        subject: trimStr(item.subject || (quiz && quiz.subject) || '國中會考'),
+        subject: trimStr(item.subject || (quiz && quiz.subject) || '國二段考'),
         topic: trimStr(item.topic || item.chapter || '核心觀念'),
+        scenario: trimStr(item.scenario).slice(0, 90),
         q: trimStr(item.question).slice(0, 140),
         wrong: trimStr(item.studentAnswer || '未作答'),
-        ans: trimStr(item.correctAnswer || item.answer || '')
+        ans: trimStr(item.correctAnswer || item.answer || ''),
+        mnemonic: trimStr(enrichedItem.mnemonic).slice(0, 60)
       });
       window.location.href = targetUrl;
       return;
@@ -2297,6 +3905,16 @@
     box.appendChild(frame);
   });
 
+  if (els['btn-pause-home']) {
+    els['btn-pause-home'].onclick = function () {
+      if (quiz) saveDraft(false);
+      show('view-home');
+      lastHomeKey = '';
+      renderHome(homeState || fallbackHome());
+      updateStartBtnForDraft();
+    };
+  }
+
   els['btn-back-home'].onclick = function () {
     quiz = null;
     show('view-home');
@@ -2304,16 +3922,86 @@
     renderHome(homeState || fallbackHome());
     els['btn-start'].disabled = !!(homeState && homeState.questionCount === 0);
     els['btn-start'].textContent = els['btn-start'].disabled ? '今日複習' : '開始挑戰';
+    updateStartBtnForDraft();
   };
+
+  window.addEventListener('online', function () {
+    flushOutbox();
+    checkOverdue2100();
+  });
 
   document.addEventListener('visibilitychange', function () {
     document.body.classList.toggle('anim-paused', document.hidden);
+    if (!document.hidden) {
+      flushOutbox();
+      checkOverdue2100();
+    }
   });
+
+  // 國二段考進度表彈窗互動與微調日期儲存
+  if (els['countdown-card']) {
+    els['countdown-card'].addEventListener('click', openExamModal);
+    els['countdown-card'].addEventListener('keydown', function (ev) {
+      if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); openExamModal(); }
+    });
+  }
+  if (els['btn-close-exam-modal']) els['btn-close-exam-modal'].onclick = closeExamModal;
+  if (els['exam-modal-backdrop']) {
+    els['exam-modal-backdrop'].addEventListener('click', function (ev) {
+      if (ev.target === els['exam-modal-backdrop']) closeExamModal();
+    });
+  }
+  if (els['btn-save-override']) {
+    els['btn-save-override'].onclick = function () {
+      var inp = els['modal-override-date'];
+      if (!inp || !/^\d{4}-\d{2}-\d{2}$/.test(inp.value)) return;
+      var msId = inp.dataset.milestoneId;
+      if (!msId) return;
+      var overrides = loadExamOverrides();
+      overrides[msId] = inp.value;
+      saveExamOverrides(overrides);
+      lastHomeKey = '';
+      renderHome(mergeHome(homeState || fallbackHome()));
+      renderExamModal();
+      showMapToast('✅ 已更新段考目標日期為 ' + inp.value);
+    };
+  }
+  if (els['btn-reset-override']) {
+    els['btn-reset-override'].onclick = function () {
+      saveExamOverrides({});
+      lastHomeKey = '';
+      renderHome(mergeHome(homeState || fallbackHome()));
+      renderExamModal();
+      showMapToast('↺ 已恢復 115 學年度預設段考日期');
+    };
+  }
+
+  function checkMidnightRollover() {
+    var tp = getTaipeiNow();
+    if (lastObservedDateStr && lastObservedDateStr !== tp.dateStr) {
+      lastObservedDateStr = tp.dateStr;
+      dailyCache = null;
+      lastHomeKey = '';
+      loadDraft();
+      renderScientist();
+      renderDailyQuote();
+      renderHome(mergeHome(homeState || fallbackHome()));
+    } else if (!lastObservedDateStr) {
+      lastObservedDateStr = tp.dateStr;
+    }
+  }
 
   applySeason();
   renderScientist();
   renderDailyQuote();
   loadHome();
+  flushOutbox();
+  checkMidnightRollover();
+  checkOverdue2100();
+  setInterval(function () {
+    checkMidnightRollover();
+    checkOverdue2100();
+  }, 60000);
 })();
 </script>
 </body>
