@@ -539,10 +539,36 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 8px;
+    gap: 6px;
+    flex-wrap: nowrap;
   }
-  .map-head-row h2 { margin: 0; font-size: 14.5px; }
-  .season-label { font-size: 11.5px; font-weight: 700; color: #475569; white-space: nowrap; }
+  .map-head-row h2 { margin: 0; font-size: 14px; white-space: nowrap; flex-shrink: 0; }
+  .map-controls-bar {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    min-width: 0;
+    flex-shrink: 1;
+  }
+  .map-ctrl-pill {
+    border: 1px solid #cbd5e1;
+    background: #f8fafc;
+    color: #1e293b;
+    border-radius: 999px;
+    padding: 2px 7px;
+    font-size: 10.5px;
+    font-weight: 800;
+    line-height: 1.25;
+    cursor: pointer;
+    white-space: nowrap;
+    min-height: 24px;
+  }
+  .map-ctrl-pill.audio-on { background: #dbeafe; color: #1d4ed8; border-color: #93c5fd; }
+  .map-ctrl-pill.audio-off { background: #f1f5f9; color: #64748b; border-color: #cbd5e1; }
+  .season-label { font-size: 10.5px; font-weight: 700; color: #475569; white-space: nowrap; }
+  @media (max-width: 420px) {
+    .season-label { display: none; }
+  }
   .daily-quote {
     position: relative;
     overflow: hidden;
@@ -570,17 +596,69 @@
   }
   @keyframes quote-marquee { from { transform: translateX(0); } to { transform: translateX(-50%); } }
 
-  /* 4. 真實 SVG S 型蜿蜒路徑 ＋ 圓形立體關卡節點 ＋ 互動主角姿態 */
+  /* 4. 瑪利歐銀河電影版 SVG S 型星軌地圖 ＋ 三級特效自適應（off / lite / full） */
   .map-3d-viewport {
     position: relative;
     perspective: 920px;
     border-radius: 14px;
     overflow: hidden;
-    background: linear-gradient(180deg, var(--season-map-top), var(--season-map-bottom));
-    border: 1.5px solid rgba(148, 163, 184, .35);
+    background: radial-gradient(circle at 22% 18%, #312e81 0%, #1e1b4b 48%, #0b1026 100%);
+    border: 1.5px solid rgba(129, 140, 248, .55);
     padding: 4px 4px 2px;
     contain: layout paint;
-    box-shadow: inset 0 2px 8px rgba(15, 23, 42, .06);
+    box-shadow: inset 0 2px 12px rgba(2, 6, 23, .55);
+  }
+  body[data-gfx-tier="off"] .map-3d-viewport {
+    background: #172042;
+    box-shadow: none;
+  }
+  body[data-gfx-tier="lite"] .map-3d-viewport,
+  body[data-gfx-tier="lite"] .smap-node,
+  body[data-gfx-tier="lite"] .stitch-inline-btn,
+  body[data-gfx-tier="off"] .smap-node,
+  body[data-gfx-tier="off"] .stitch-inline-btn {
+    filter: none !important;
+  }
+  .galaxy-star { transform-box: fill-box; transform-origin: center; }
+  body[data-gfx-tier="full"] .galaxy-star { animation: galaxy-twinkle 2.8s ease-in-out infinite alternate; }
+  body[data-gfx-tier="lite"] .galaxy-star,
+  body[data-gfx-tier="off"] .galaxy-star { display: none; }
+  @keyframes galaxy-twinkle {
+    0% { opacity: .28; transform: scale(.82); }
+    100% { opacity: 1; transform: scale(1.22); }
+  }
+  .launch-trail { stroke-dasharray: 6 10; }
+  body[data-gfx-tier="full"] .launch-trail { animation: star-trail-flow 2.4s linear infinite; }
+  body[data-gfx-tier="off"] .launch-trail { animation: none !important; }
+  @keyframes star-trail-flow { from { stroke-dashoffset: 32; } to { stroke-dashoffset: 0; } }
+  .mario-move-group { transition: transform .42s cubic-bezier(.22, 1.28, .36, 1); }
+  body[data-gfx-tier="off"] .mario-move-group { transition: none !important; }
+  .smap-node.node-pulse-silent { animation: silent-node-pulse .42s ease; }
+  @keyframes silent-node-pulse {
+    0% { transform: scale(1); }
+    50% { transform: scale(1.16); }
+    100% { transform: scale(1); }
+  }
+  body[data-gfx-tier="off"] .smap-current-ring,
+  body[data-gfx-tier="off"] .hero-idle-pose,
+  body[data-gfx-tier="off"] .hero-wave-hop,
+  body[data-gfx-tier="off"] .smap-node.node-bounce,
+  body[data-gfx-tier="off"] .season-drift,
+  body[data-gfx-tier="off"] .cloud-drift,
+  body[data-gfx-tier="off"] .confetti-piece {
+    animation: none !important;
+  }
+  .map-toast-act {
+    margin-left: 6px;
+    padding: 2px 8px;
+    border-radius: 999px;
+    border: none;
+    background: #facc15;
+    color: #0f172a;
+    font-size: 11px;
+    font-weight: 800;
+    cursor: pointer;
+    pointer-events: auto;
   }
   .map-3d-scene {
     position: relative;
@@ -722,15 +800,49 @@
   .big-btn.secondary { background: #fff; color: var(--theme); border: 2px solid var(--theme); box-shadow: 0 3px 0 rgba(15, 23, 42, .08); }
 
   /* 6. 本週七日時間軸（緊湊單屏版） */
-  .week-card { padding: 9px 12px; }
+  .week-card { padding: 9px 12px; cursor: pointer; }
   .week-head {
     display: flex;
     align-items: center;
     justify-content: space-between;
+    gap: 6px;
     margin-bottom: 5px;
   }
   .week-head h2 { margin: 0; font-size: 14px; }
+  .week-head-right { display: inline-flex; align-items: center; gap: 6px; }
+  .week-stats-pill {
+    font-size: 10.5px;
+    font-weight: 800;
+    color: var(--theme);
+    background: var(--theme-soft);
+    padding: 2px 7px;
+    border-radius: 999px;
+    white-space: nowrap;
+  }
   .week-month-pill { font-size: 11px; font-weight: 700; color: #64748b; }
+  .tier-next-card {
+    background: linear-gradient(135deg, #f0f9ff 0%, #eef2ff 100%);
+    border: 1.5px solid #93c5fd;
+  }
+  .tier-badges-row { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0 8px; }
+  .tier-badge {
+    font-size: 11.5px;
+    font-weight: 800;
+    padding: 3px 9px;
+    border-radius: 999px;
+    background: #e2e8f0;
+    color: #475569;
+  }
+  .tier-badge.done { background: #dcfce7; color: #166534; }
+  .tier-badge.current { background: #dbeafe; color: #1d4ed8; border: 1px solid #60a5fa; }
+  .tier-btn-easy { background: linear-gradient(135deg, #16a34a, #059669); box-shadow: 0 4px 0 #065f46; }
+  .tier-btn-medium { background: linear-gradient(135deg, #d97706, #ea580c); box-shadow: 0 4px 0 #9a3412; }
+  .tier-btn-hard { background: linear-gradient(135deg, #7c3aed, #db2777); box-shadow: 0 4px 0 #6b21a8; }
+  .stats-section-title { font-size: 13px; font-weight: 800; color: #0f172a; margin: 10px 0 6px; }
+  .stat-bar-row { margin-bottom: 7px; }
+  .stat-bar-meta { display: flex; justify-content: space-between; font-size: 12px; font-weight: 700; color: #334155; margin-bottom: 3px; }
+  .stat-bar-track { height: 9px; border-radius: 999px; background: #e2e8f0; overflow: hidden; }
+  .stat-bar-fill { height: 100%; border-radius: 999px; background: var(--theme); transition: width .3s ease; }
   .week-wrap { position: relative; overflow: hidden; border-radius: 10px; padding: 6px 3px; background: #f8fafc; }
   .month-watermark { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: clamp(36px, 11vw, 68px); font-weight: 800; color: rgba(100,116,139,.11); pointer-events: none; white-space: nowrap; }
   .week { position: relative; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
@@ -1074,8 +1186,12 @@
 
     <div class="card map-card" id="map-card">
       <div class="map-head-row">
-        <h2>今日地圖</h2>
-        <span class="season-label" id="season-label"></span>
+        <h2>🌌 銀河地圖</h2>
+        <div class="map-controls-bar">
+          <button type="button" class="map-ctrl-pill audio-on" id="btn-mario-audio" aria-label="切換瑪利歐銀河音效">🔊 銀河音效開</button>
+          <button type="button" class="map-ctrl-pill" id="btn-gfx-tier" aria-label="切換硬體特效等級">✨ 自動</button>
+          <span class="season-label" id="season-label"></span>
+        </div>
       </div>
       <div class="daily-quote" id="daily-quote" aria-label="今日科學家名言"><div class="quote-track" id="quote-track"></div></div>
       <div class="map-3d-viewport" id="map-3d-viewport">
@@ -1098,10 +1214,13 @@
         <p class="task-note" id="task-note"></p>
         <button class="big-btn" id="btn-start" type="button">開始挑戰</button>
       </div>
-      <div class="card week-card">
+      <div class="card week-card" id="week-card" role="button" tabindex="0" aria-label="點擊開啟國二各科與三層次成績統計">
         <div class="week-head">
           <h2>本週</h2>
-          <span class="week-month-pill" id="week-month-pill"></span>
+          <span class="week-head-right">
+            <span class="week-stats-pill">📊 成績統計</span>
+            <span class="week-month-pill" id="week-month-pill"></span>
+          </span>
         </div>
         <div class="week-wrap">
           <div class="month-watermark" id="month-watermark" aria-hidden="true"></div>
@@ -1137,6 +1256,11 @@
         <p class="muted" style="margin-bottom:8px">一次專注攻克 1 題：翻面看【費曼白話】＋【秒殺技巧與押韻口訣】，還卡住可一鍵問史迪奇。</p>
         <div id="result-wrong"></div>
       </div>
+      <div class="card tier-next-card" id="tier-next-card">
+        <h2>🔥 漸進加練挑戰（簡 → 中 → 難）</h2>
+        <div class="tier-badges-row" id="tier-badges-row"></div>
+        <div id="tier-next-area"></div>
+      </div>
       <div class="card">
         <h2>弱點分析</h2>
         <div id="result-weakness"></div>
@@ -1171,6 +1295,16 @@
   </div>
 </div>
 
+<div id="stats-modal-backdrop" class="exam-modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="stats-modal-title">
+  <div class="exam-modal">
+    <div class="exam-modal-head">
+      <h2 id="stats-modal-title">📊 國二各科與三層次成績統計</h2>
+      <button type="button" class="modal-close-btn" id="btn-close-stats-modal" aria-label="關閉統計彈窗">✕</button>
+    </div>
+    <div id="stats-modal-body"></div>
+  </div>
+</div>
+
 <script>
 (function () {
   'use strict';
@@ -1183,8 +1317,30 @@
   var SUBMITTED_PREFIX = 'jh_cap_submitted_';
   var OVERDUE_SENT_PREFIX = 'jh_cap_overdue_sent_';
   var EXAM_OVERRIDES_KEY = 'jh_g8_exam_overrides_v1';
+  var STATS_KEY = 'jh_g8_stats_v1';
+  var GFX_TIER_KEY = 'jh_g8_gfx_tier_v1';
+  var AUDIO_MUTE_KEY = 'jh_g8_audio_mute_v1';
   var STITCH_FALLBACK_URL = 'https://xiangyangcheng.github.io/stitch-gemini-3d/';
   var API_TIMEOUT_MS = 10000;
+  var MAX_QUESTIONS_PER_TIER = 5;
+  var CORE_SUBJECTS = ['國文', '英文', '數學', '自然', '社會'];
+
+  var DAILY_ROTATION = {
+    0: { subject: '跨科錯題總檢', short: '錯題', mode: 'cross_wrong', filterSubj: '' },
+    1: { subject: '國文', short: '國', mode: 'daily', filterSubj: '國文' },
+    2: { subject: '英文', short: '英', mode: 'daily', filterSubj: '英文' },
+    3: { subject: '數學', short: '數', mode: 'daily', filterSubj: '數學' },
+    4: { subject: '自然', short: '自', mode: 'daily', filterSubj: '自然' },
+    5: { subject: '社會', short: '社', mode: 'daily', filterSubj: '社會' },
+    6: { subject: '本週最弱科加強', short: '弱科', mode: 'weak_boost', filterSubj: '' }
+  };
+
+  var TIER_META = {
+    base:   { key: 'base',   label: '基本 5 題', short: '基本', next: 'easy',   nextBtn: '🌱 願意繼續作答嗎？挑戰【簡單】層次（最多 5 題）', btnCls: 'tier-btn-easy' },
+    easy:   { key: 'easy',   label: '簡單層次',  short: '簡',   next: 'medium', nextBtn: '⚡ 繼續挑戰【中等】層次（最多 5 題）',             btnCls: 'tier-btn-medium' },
+    medium: { key: 'medium', label: '中等層次',  short: '中',   next: 'hard',   nextBtn: '👑 終極挑戰【困難】層次（最多 5 題）',             btnCls: 'tier-btn-hard' },
+    hard:   { key: 'hard',   label: '困難層次',  short: '難',   next: null,     nextBtn: '',                                                 btnCls: '' }
+  };
 
   // 高雄市教育局暨瑞祥高中附設國中部 115 學年度國二段考基準行事曆（跨年自動循環推算）
   var G8_BASE_MILESTONES = [
@@ -1206,13 +1362,15 @@
     grade: '八'
   };
 
-  var WEEKDAY_SUBJECT = { 1: '數學', 2: '國文', 3: '英文', 4: '社會', 5: '自然' };
+  var WEEKDAY_SUBJECT = { 0: '跨科錯題總檢', 1: '國文', 2: '英文', 3: '數學', 4: '自然', 5: '社會', 6: '本週最弱科加強' };
   var SUBJECT_THEME = {
     '數學': { main: '#175cd3', soft: '#eff4ff' },
     '國文': { main: '#c0264d', soft: '#fdf0f4' },
     '英文': { main: '#7c3aed', soft: '#f3efff' },
     '社會': { main: '#d97706', soft: '#fff7e8' },
     '自然': { main: '#15803d', soft: '#e9f9ee' },
+    '跨科錯題總檢': { main: '#0f766e', soft: '#e6f5f3' },
+    '本週最弱科加強': { main: '#be123c', soft: '#fff1f2' },
     '錯題重測／複習': { main: '#0f766e', soft: '#e6f5f3' },
     '衝刺複習': { main: '#b42318', soft: '#fef2f2' }
   };
@@ -1285,6 +1443,9 @@
    'overdue-banner','notify-status-bar','draft-status','btn-pause-home',
    'exam-modal-backdrop','btn-close-exam-modal','modal-active-label','modal-override-date',
    'btn-save-override','btn-reset-override','milestone-list','legend-castle',
+   'week-card','stats-modal-backdrop','btn-close-stats-modal','stats-modal-body',
+   'tier-next-card','tier-badges-row','tier-next-area',
+   'btn-mario-audio','btn-gfx-tier',
    'map-wrap','map-3d-viewport','map-3d-scene','map-toast','season-label',
    'month-watermark','week-month-pill','week','task-line','task-note','btn-start',
    'level-nodes','level-caption','quiz-body','feedback-box','btn-action',
@@ -1292,6 +1453,7 @@
   ].forEach(function (id) { els[id] = document.getElementById(id); });
 
   var quiz = null;
+  var cloudQuestionPool = [];
   var isSubmitting = false;
   var outboxFlushing = false;
   var overdueSending = false;
@@ -1401,6 +1563,243 @@
   function closeExamModal() {
     if (els['exam-modal-backdrop']) els['exam-modal-backdrop'].classList.add('hidden');
   }
+
+  // ---------- 每日科目輪替、三層次累計統計與前台儀表板彈窗 ----------
+  function safePct(correct, total) {
+    return total > 0 ? Math.round((correct / total) * 100) : 0;
+  }
+  function safeAvg(sum, count) {
+    return count > 0 ? Math.round(sum / count) : 0;
+  }
+  function createEmptyStats() {
+    var subjects = {};
+    CORE_SUBJECTS.forEach(function (s) {
+      subjects[s] = { attempts: 0, total: 0, correct: 0, scoreSum: 0 };
+    });
+    return {
+      subjects: subjects,
+      tiers: {
+        base: { attempts: 0, total: 0, correct: 0, scoreSum: 0 },
+        easy: { attempts: 0, total: 0, correct: 0, scoreSum: 0 },
+        medium: { attempts: 0, total: 0, correct: 0, scoreSum: 0 },
+        hard: { attempts: 0, total: 0, correct: 0, scoreSum: 0 }
+      },
+      daily: {},
+      wrongTopics: {}
+    };
+  }
+  function loadStats() {
+    var base = createEmptyStats();
+    try {
+      var raw = JSON.parse(localStorage.getItem(STATS_KEY));
+      if (!raw || typeof raw !== 'object') return base;
+      CORE_SUBJECTS.forEach(function (s) {
+        if (raw.subjects && raw.subjects[s]) base.subjects[s] = Object.assign(base.subjects[s], raw.subjects[s]);
+      });
+      ['base', 'easy', 'medium', 'hard'].forEach(function (t) {
+        if (raw.tiers && raw.tiers[t]) base.tiers[t] = Object.assign(base.tiers[t], raw.tiers[t]);
+      });
+      if (raw.daily && typeof raw.daily === 'object') base.daily = raw.daily;
+      if (raw.wrongTopics && typeof raw.wrongTopics === 'object') base.wrongTopics = raw.wrongTopics;
+    } catch (e) {}
+    return base;
+  }
+  function saveStats(st) {
+    try {
+      // 保留近 45 天每日紀錄避免 localStorage 膨脹
+      var keys = Object.keys(st.daily || {}).sort();
+      if (keys.length > 45) {
+        keys.slice(0, keys.length - 45).forEach(function (k) { delete st.daily[k]; });
+      }
+      localStorage.setItem(STATS_KEY, JSON.stringify(st));
+    } catch (e) {}
+  }
+  function getWeakestSubject() {
+    var st = loadStats();
+    var weakest = '數學';
+    var lowestRate = 101;
+    var hasAny = false;
+    CORE_SUBJECTS.forEach(function (s) {
+      var b = st.subjects[s];
+      if (b && b.total > 0) {
+        hasAny = true;
+        var rate = safePct(b.correct, b.total);
+        if (rate < lowestRate) { lowestRate = rate; weakest = s; }
+      }
+    });
+    return hasAny ? weakest : '數學';
+  }
+  function getTodayRotation(dateObj) {
+    var d = dateObj instanceof Date ? dateObj : new Date();
+    var wd = d.getDay();
+    var rot = DAILY_ROTATION[wd] || DAILY_ROTATION[1];
+    var resolvedFilter = rot.filterSubj;
+    var displaySubject = rot.subject;
+    if (wd === 6) {
+      resolvedFilter = getWeakestSubject();
+      displaySubject = '本週最弱科加強（' + resolvedFilter + '）';
+    }
+    return {
+      weekday: wd,
+      subject: rot.subject,
+      displaySubject: displaySubject,
+      short: rot.short,
+      mode: rot.mode,
+      filterSubj: resolvedFilter
+    };
+  }
+  function getTodayDailyRecord(dateStr) {
+    var st = loadStats();
+    return (st.daily && st.daily[dateStr]) || {
+      subject: getTodayRotation(new Date()).subject,
+      tiersDone: [],
+      totalQuestions: 0,
+      totalCorrect: 0,
+      scoreSum: 0,
+      attempts: 0,
+      usedIds: []
+    };
+  }
+  function getNextUnlockedTier(dateStr) {
+    var rec = getTodayDailyRecord(dateStr);
+    var done = Array.isArray(rec.tiersDone) ? rec.tiersDone : [];
+    if (done.indexOf('base') < 0) return 'base';
+    if (done.indexOf('easy') < 0) return 'easy';
+    if (done.indexOf('medium') < 0) return 'medium';
+    if (done.indexOf('hard') < 0) return 'hard';
+    return null;
+  }
+  function recordStatsAttempt(dateStr, weekdaySubject, tierKey, graded) {
+    var st = loadStats();
+    var tk = TIER_META[tierKey] ? tierKey : 'base';
+    var tBucket = st.tiers[tk];
+    var qCount = Number(graded.totalCount) || 0;
+    var cCount = Number(graded.correctCount) || 0;
+    var scoreVal = Number(graded.score) || 0;
+
+    tBucket.attempts += 1;
+    tBucket.total += qCount;
+    tBucket.correct += cCount;
+    tBucket.scoreSum += scoreVal;
+
+    // 依每題科目累計各科能力
+    var perSubj = {};
+    (graded.review || []).forEach(function (r) {
+      var s = CORE_SUBJECTS.indexOf(r.subject) >= 0 ? r.subject : (CORE_SUBJECTS.indexOf(weekdaySubject) >= 0 ? weekdaySubject : '');
+      if (!s) return;
+      if (!perSubj[s]) perSubj[s] = { total: 0, correct: 0 };
+      perSubj[s].total += 1;
+      if (r.isCorrect === true) perSubj[s].correct += 1;
+      if (r.isCorrect === false) {
+        var wk = s + '・' + trimStr(r.topic || r.chapter || '核心觀念');
+        st.wrongTopics[wk] = (st.wrongTopics[wk] || 0) + 1;
+      }
+    });
+    Object.keys(perSubj).forEach(function (s) {
+      var sb = st.subjects[s];
+      var ps = perSubj[s];
+      if (!sb || ps.total <= 0) return;
+      sb.attempts += 1;
+      sb.total += ps.total;
+      sb.correct += ps.correct;
+      sb.scoreSum += safePct(ps.correct, ps.total);
+    });
+
+    if (!st.daily[dateStr]) {
+      st.daily[dateStr] = {
+        subject: weekdaySubject,
+        tiersDone: [],
+        totalQuestions: 0,
+        totalCorrect: 0,
+        scoreSum: 0,
+        attempts: 0,
+        usedIds: []
+      };
+    }
+    var dr = st.daily[dateStr];
+    dr.subject = weekdaySubject || dr.subject;
+    if (dr.tiersDone.indexOf(tk) < 0) dr.tiersDone.push(tk);
+    dr.totalQuestions += qCount;
+    dr.totalCorrect += cCount;
+    dr.scoreSum += scoreVal;
+    dr.attempts += 1;
+    (graded.review || []).forEach(function (r) {
+      if (r && r.id && dr.usedIds.indexOf(r.id) < 0) dr.usedIds.push(r.id);
+    });
+    saveStats(st);
+    return st;
+  }
+  function buildStatsSnapshot() {
+    var st = loadStats();
+    var subjectStats = {};
+    CORE_SUBJECTS.forEach(function (s) {
+      var b = st.subjects[s];
+      subjectStats[s] = {
+        attempts: b.attempts,
+        totalQuestions: b.total,
+        correctCount: b.correct,
+        avgScore: safeAvg(b.scoreSum, b.attempts),
+        accuracyRate: safePct(b.correct, b.total)
+      };
+    });
+    var tierStats = {};
+    ['base', 'easy', 'medium', 'hard'].forEach(function (t) {
+      var b = st.tiers[t];
+      tierStats[t] = {
+        label: TIER_META[t].label,
+        attempts: b.attempts,
+        totalQuestions: b.total,
+        correctCount: b.correct,
+        accuracyRate: safePct(b.correct, b.total)
+      };
+    });
+    return { subjectStats: subjectStats, tierStats: tierStats };
+  }
+  function renderStatsModal() {
+    if (!els['stats-modal-body']) return;
+    var tp = getTaipeiNow();
+    var todayRec = getTodayDailyRecord(tp.dateStr);
+    var snap = buildStatsSnapshot();
+    var doneSet = Array.isArray(todayRec.tiersDone) ? todayRec.tiersDone : [];
+    var html = '<div class="milestone-editor">' +
+      '<div style="font-size:13px;font-weight:800;color:#0f172a">📅 今日完成紀錄（' + esc(tp.dateStr) + '・' + esc(todayRec.subject) + '）</div>' +
+      '<div class="tier-badges-row">' +
+        ['base', 'easy', 'medium', 'hard'].map(function (t) {
+          var isDone = doneSet.indexOf(t) >= 0;
+          return '<span class="tier-badge' + (isDone ? ' done' : '') + '">' + (isDone ? '✅ ' : '⬜ ') + esc(TIER_META[t].label) + '</span>';
+        }).join('') +
+      '</div>' +
+      '<div class="muted">今日累計作答 <strong>' + todayRec.totalQuestions + '</strong> 題・答對 <strong>' + todayRec.totalCorrect + '</strong> 題・今日平均分 <strong>' + safeAvg(todayRec.scoreSum, todayRec.attempts) + '</strong> 分</div>' +
+    '</div>';
+
+    html += '<div class="stats-section-title">📚 各科目累計掌握度</div>';
+    CORE_SUBJECTS.forEach(function (s) {
+      var sb = snap.subjectStats[s];
+      var color = (SUBJECT_THEME[s] && SUBJECT_THEME[s].main) || '#175cd3';
+      html += '<div class="stat-bar-row">' +
+        '<div class="stat-bar-meta"><span>' + esc(s) + '（' + sb.totalQuestions + ' 題・均分 ' + sb.avgScore + '）</span><span>答對率 ' + sb.accuracyRate + '%</span></div>' +
+        '<div class="stat-bar-track"><div class="stat-bar-fill" style="width:' + sb.accuracyRate + '%;background:' + color + '"></div></div>' +
+      '</div>';
+    });
+
+    html += '<div class="stats-section-title">🔥 基本 5 題 ＋ 三層次（簡 / 中 / 難）掌握度</div>';
+    var tierColors = { base: '#2563eb', easy: '#16a34a', medium: '#d97706', hard: '#7c3aed' };
+    ['base', 'easy', 'medium', 'hard'].forEach(function (t) {
+      var tb = snap.tierStats[t];
+      html += '<div class="stat-bar-row">' +
+        '<div class="stat-bar-meta"><span>' + esc(tb.label) + '（累計 ' + tb.totalQuestions + ' 題）</span><span>正確率 ' + tb.accuracyRate + '%</span></div>' +
+        '<div class="stat-bar-track"><div class="stat-bar-fill" style="width:' + tb.accuracyRate + '%;background:' + tierColors[t] + '"></div></div>' +
+      '</div>';
+    });
+    els['stats-modal-body'].innerHTML = html;
+  }
+  function openStatsModal() {
+    renderStatsModal();
+    if (els['stats-modal-backdrop']) els['stats-modal-backdrop'].classList.remove('hidden');
+  }
+  function closeStatsModal() {
+    if (els['stats-modal-backdrop']) els['stats-modal-backdrop'].classList.add('hidden');
+  }
   var activeAudio = null;
   var speechSeq = 0;
   var cachedVoices = [];
@@ -1504,6 +1903,8 @@
         dateKey: tp.dateStr,
         submissionId: quiz.submissionId,
         mode: quiz.mode,
+        tier: quiz.tier || 'base',
+        weekdaySubject: quiz.weekdaySubject || '',
         subject: quiz.subject || '',
         index: quiz.index,
         selected: quiz.selected || '',
@@ -1800,22 +2201,251 @@
   function hideError() { els['error-box'].classList.add('hidden'); }
 
   function launchConfetti() {
-    if (REDUCED_MOTION) return;
+    var tier = probeGraphicsTier();
+    if (REDUCED_MOTION || tier === 'off') return;
+    var count = tier === 'full' ? 16 : 8; // 嚴格控制粒子總數 <= 18 確保 60fps
     var layer = document.createElement('div');
     layer.className = 'confetti-layer';
-    var colors = ['#16a34a', '#2563eb', '#f59e0b', '#ec4899', '#7c3aed', '#06b6d4'];
-    for (var i = 0; i < 18; i++) {
+    var colors = ['#facc15', '#38bdf8', '#f472b6', '#4ade80', '#a78bfa', '#fb923c'];
+    for (var i = 0; i < count; i++) {
       var p = document.createElement('span');
       p.className = 'confetti-piece';
-      p.style.left = (8 + (i * 5) % 84) + 'vw';
+      p.style.left = (8 + (i * 6) % 84) + 'vw';
       p.style.background = colors[i % colors.length];
       p.style.animationDelay = ((i % 6) * 0.06) + 's';
       p.style.setProperty('--dx', ((i % 2 === 0 ? 1 : -1) * (16 + (i * 7) % 42)) + 'px');
       layer.appendChild(p);
     }
     document.body.appendChild(layer);
-    setTimeout(function () { if (layer.parentNode) layer.parentNode.removeChild(layer); }, 1650);
+    setTimeout(function () { if (layer.parentNode) layer.parentNode.removeChild(layer); }, 1550);
   }
+
+  // ---------- 平板／手機特效三級自適應分級器（probeGraphicsTier / detectDeviceEffectsSupport） ----------
+  var memGfxPref = 'auto';
+  var memAudioMuted = false;
+
+  function loadGfxPref() {
+    try {
+      var v = localStorage.getItem(GFX_TIER_KEY);
+      if (v === 'auto' || v === 'full' || v === 'lite' || v === 'off') { memGfxPref = v; return v; }
+    } catch (e) {}
+    return memGfxPref;
+  }
+  function saveGfxPref(v) {
+    memGfxPref = v;
+    try { localStorage.setItem(GFX_TIER_KEY, v); } catch (e) {}
+  }
+  function probeGraphicsTier() {
+    var pref = loadGfxPref();
+    if (pref === 'full' || pref === 'lite' || pref === 'off') return pref;
+    var reduced = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+    var mem = (typeof navigator !== 'undefined' && typeof navigator.deviceMemory === 'number') ? navigator.deviceMemory : null;
+    if (reduced || (mem !== null && mem <= 2)) return 'off';
+    if (mem !== null && mem <= 4) return 'lite';
+    var saveData = !!(typeof navigator !== 'undefined' && navigator.connection && navigator.connection.saveData);
+    if (saveData) return 'lite';
+    var wideScreen = typeof window !== 'undefined' && window.innerWidth >= 1024;
+    if ((mem !== null && mem >= 6) || (wideScreen && mem === null)) return 'full';
+    return 'lite';
+  }
+  function detectDeviceEffectsSupport() {
+    var tier = probeGraphicsTier();
+    return { tier: tier, effectsEnabled: tier !== 'off', fullGalaxy: tier === 'full' };
+  }
+  function applyGraphicsTier() {
+    var pref = loadGfxPref();
+    var resolved = probeGraphicsTier();
+    document.body.setAttribute('data-gfx-tier', resolved);
+    if (els['btn-gfx-tier']) {
+      var labels = { auto: '✨ 自動(' + (resolved === 'full' ? '全' : resolved === 'lite' ? '輕' : '關') + ')', full: '✨ 完整', lite: '✨ 輕量', off: '✨ 關閉' };
+      els['btn-gfx-tier'].textContent = labels[pref] || '✨ 自動';
+    }
+    return resolved;
+  }
+
+  // ---------- 零依賴日式紅白機 8-bit ＋ 瑪利歐銀河 Web Audio 音效引擎（MarioAudioEngine） ----------
+  var MarioAudioEngine = (function () {
+    var ctx = null;
+    var activeOscillators = 0;
+    var MAX_CONCURRENT_OSC = 6;
+    var THROTTLE_MS = 60;
+    var lastPlayedAt = {};
+    var supported = typeof window !== 'undefined' && !!(window.AudioContext || window.webkitAudioContext);
+
+    function loadMuted() {
+      try {
+        var v = localStorage.getItem(AUDIO_MUTE_KEY);
+        if (v === '1') { memAudioMuted = true; return true; }
+        if (v === '0') { memAudioMuted = false; return false; }
+      } catch (e) {}
+      return memAudioMuted;
+    }
+    function saveMuted(flag) {
+      memAudioMuted = !!flag;
+      try { localStorage.setItem(AUDIO_MUTE_KEY, flag ? '1' : '0'); } catch (e) {}
+    }
+    function safeVibrate(ms) {
+      try {
+        if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
+          navigator.vibrate(ms || 12);
+        }
+      } catch (e) {}
+    }
+    function initContext() {
+      if (!supported) return null;
+      if (!ctx) {
+        try {
+          var Ctor = window.AudioContext || window.webkitAudioContext;
+          ctx = new Ctor();
+        } catch (e) {
+          ctx = null;
+          supported = false;
+        }
+      }
+      return ctx;
+    }
+    function triggerSilentFeedback(targetNode) {
+      safeVibrate(12);
+      if (targetNode && targetNode.classList) {
+        targetNode.classList.remove('node-pulse-silent');
+        try { void targetNode.getBoundingClientRect(); } catch (e) {}
+        targetNode.classList.add('node-pulse-silent');
+        setTimeout(function () { if (targetNode.classList) targetNode.classList.remove('node-pulse-silent'); }, 450);
+      }
+    }
+    function ensureAudioReady() {
+      if (!supported) return Promise.resolve(false);
+      var c = initContext();
+      if (!c) return Promise.resolve(false);
+      try {
+        if (c.state === 'running') return Promise.resolve(true);
+        if (c.state === 'suspended' || c.state === 'interrupted') {
+          var r = c.resume();
+          if (r && typeof r.then === 'function') {
+            return r.then(function () { return c.state === 'running'; }, function () { return false; });
+          }
+          return Promise.resolve(c.state === 'running');
+        }
+        return Promise.resolve(false);
+      } catch (e) {
+        return Promise.resolve(false);
+      }
+    }
+    function scheduleTone(type, startFreq, endFreq, startOffset, duration, peakGain) {
+      if (!ctx || activeOscillators >= MAX_CONCURRENT_OSC) return;
+      try {
+        var now = ctx.currentTime + (startOffset || 0);
+        var osc = ctx.createOscillator();
+        var gain = ctx.createGain();
+        osc.type = type || 'square';
+        osc.frequency.setValueAtTime(startFreq, now);
+        if (endFreq && endFreq !== startFreq) {
+          osc.frequency.exponentialRampToValueAtTime(Math.max(40, endFreq), now + duration);
+        }
+        gain.gain.setValueAtTime(0.0001, now);
+        gain.gain.linearRampToValueAtTime(peakGain || 0.08, now + 0.01);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        activeOscillators += 1;
+        osc.onended = function () {
+          activeOscillators = Math.max(0, activeOscillators - 1);
+          try { osc.disconnect(); } catch (e) {}
+          try { gain.disconnect(); } catch (e) {}
+        };
+        osc.start(now);
+        osc.stop(now + duration + 0.015);
+      } catch (e) {}
+    }
+    function dispatchNotes(kind) {
+      if (kind === 'jump') {
+        scheduleTone('square', 180, 520, 0, 0.13, 0.07);
+      } else if (kind === 'coin') {
+        scheduleTone('square', 987.77, 987.77, 0, 0.08, 0.08);
+        scheduleTone('square', 1318.51, 1318.51, 0.08, 0.22, 0.08);
+      } else if (kind === 'starLaunch') {
+        var arp = [523.25, 659.25, 783.99, 987.77, 1174.66];
+        arp.forEach(function (freq, i) {
+          scheduleTone(i % 2 === 0 ? 'triangle' : 'sine', freq, freq * 1.03, i * 0.055, 0.16, 0.075);
+        });
+      } else if (kind === 'stageClear') {
+        var notes = [
+          [523.25, 0, 0.1], [659.25, 0.1, 0.1], [783.99, 0.2, 0.1],
+          [1046.5, 0.3, 0.16], [783.99, 0.47, 0.1], [1046.5, 0.58, 0.28]
+        ];
+        notes.forEach(function (n) { scheduleTone('square', n[0], n[0], n[1], n[2], 0.07); });
+      } else if (kind === 'wrong') {
+        scheduleTone('triangle', 240, 210, 0, 0.11, 0.08);
+        scheduleTone('triangle', 175, 140, 0.11, 0.16, 0.08);
+      }
+    }
+    function play(kind, targetNode) {
+      var nowMs = Date.now();
+      if (lastPlayedAt[kind] && (nowMs - lastPlayedAt[kind]) < THROTTLE_MS) return false;
+      lastPlayedAt[kind] = nowMs;
+
+      if (loadMuted() || !supported) {
+        triggerSilentFeedback(targetNode);
+        return false;
+      }
+      var c = initContext();
+      if (!c) {
+        triggerSilentFeedback(targetNode);
+        return false;
+      }
+      if (c.state === 'running') {
+        dispatchNotes(kind);
+        return true;
+      }
+      // iOS Safari / Android Chrome / 小米平板切分頁後需等 resume() 轉為 running 再排程發聲
+      ensureAudioReady().then(function (ok) {
+        if (ok) dispatchNotes(kind);
+        else triggerSilentFeedback(targetNode);
+      });
+      return true;
+    }
+    function updateButton() {
+      if (!els['btn-mario-audio']) return;
+      var muted = loadMuted() || !supported;
+      els['btn-mario-audio'].textContent = muted ? '🔇 靜音（視覺互動）' : '🔊 銀河音效開';
+      els['btn-mario-audio'].classList.toggle('audio-on', !muted);
+      els['btn-mario-audio'].classList.toggle('audio-off', muted);
+    }
+    function toggleMute() {
+      var next = !loadMuted();
+      saveMuted(next);
+      updateButton();
+      if (!next) {
+        ensureAudioReady().then(function (ok) { if (ok) play('coin'); else safeVibrate(12); });
+      } else {
+        safeVibrate(12);
+      }
+    }
+    // 全域 { passive: true } 首次與切頁喚醒監聽器（手指觸控／觸控筆／外接鍵盤／切回分頁）
+    function unlockGesture() {
+      if (!loadMuted() && (!ctx || ctx.state !== 'running')) {
+        ensureAudioReady();
+      }
+    }
+    try {
+      window.addEventListener('touchstart', unlockGesture, { passive: true });
+      window.addEventListener('pointerdown', unlockGesture, { passive: true });
+      window.addEventListener('keydown', unlockGesture, { passive: true });
+      window.addEventListener('pageshow', unlockGesture, { passive: true });
+      document.addEventListener('visibilitychange', function () {
+        if (!document.hidden && !loadMuted() && ctx && (ctx.state === 'suspended' || ctx.state === 'interrupted')) {
+          ensureAudioReady();
+        }
+      });
+    } catch (e) {}
+
+    return {
+      ensureAudioReady: ensureAudioReady,
+      play: play,
+      toggleMute: toggleMute,
+      updateButton: updateButton
+    };
+  })();
 
   // ---------- 日期（本地日期，避免時區位移） ----------
   function parseDate(s) {
@@ -2282,17 +2912,70 @@
     return { feynman: feynman, tip: tip, mnemonic: mnemonic };
   }
 
-  function getBuiltinQuestionsForSubject(subject, count) {
-    var targetCount = count || 5;
-    var matched = BUILTIN_G8_BANK.filter(function (q) { return !subject || q.subject === subject; });
-    if (matched.length < targetCount) {
-      var others = BUILTIN_G8_BANK.filter(function (q) { return q.subject !== subject; });
-      matched = matched.concat(others);
-    }
-    return normalizeQuestionList(matched.slice(0, targetCount));
+  function normalizeDifficulty(rawDiff, qText, formula) {
+    var d = trimStr(rawDiff).toLowerCase();
+    if (d === 'easy' || d === '簡' || d === '簡單' || d === '基礎' || d === '1') return 'easy';
+    if (d === 'medium' || d === '中' || d === '中等' || d === '進階' || d === '2') return 'medium';
+    if (d === 'hard' || d === '難' || d === '困難' || d === '挑戰' || d === '3') return 'hard';
+    var len = trimStr(qText).length;
+    if (len < 34 && !trimStr(formula)) return 'easy';
+    if (len > 52 || trimStr(formula)) return 'hard';
+    return 'medium';
   }
 
-  // ---------- 前後台題庫欄位正規化與空白列防崩潰（向下相容舊題庫） ----------
+  function getBuiltinQuestionsForSubject(subject, count, difficulty) {
+    var targetCount = Math.min(MAX_QUESTIONS_PER_TIER, count || MAX_QUESTIONS_PER_TIER);
+    var normBank = normalizeQuestionList(BUILTIN_G8_BANK);
+    var picked = [];
+    var used = {};
+    function pushFrom(list) {
+      for (var i = 0; i < list.length && picked.length < targetCount; i++) {
+        if (!used[list[i].id]) { used[list[i].id] = true; picked.push(list[i]); }
+      }
+    }
+    if (subject && difficulty) {
+      pushFrom(normBank.filter(function (q) { return q.subject === subject && q.difficulty === difficulty; }));
+    }
+    if (subject) {
+      pushFrom(normBank.filter(function (q) { return q.subject === subject; }));
+    }
+    if (difficulty) {
+      pushFrom(normBank.filter(function (q) { return q.difficulty === difficulty; }));
+    }
+    pushFrom(normBank);
+    return picked.slice(0, MAX_QUESTIONS_PER_TIER);
+  }
+
+  function buildTierQuestions(tierKey, subjectFilter, extraPool) {
+    var tp = getTaipeiNow();
+    var todayRec = getTodayDailyRecord(tp.dateStr);
+    var alreadyUsed = {};
+    (todayRec.usedIds || []).forEach(function (id) { alreadyUsed[id] = true; });
+    var targetDiff = (tierKey === 'easy' || tierKey === 'medium' || tierKey === 'hard') ? tierKey : '';
+
+    var combined = normalizeQuestionList((extraPool || []).concat(cloudQuestionPool || []).concat(BUILTIN_G8_BANK));
+    var picked = [];
+    var seen = {};
+    function take(filterFn) {
+      for (var i = 0; i < combined.length && picked.length < MAX_QUESTIONS_PER_TIER; i++) {
+        var q = combined[i];
+        if (!seen[q.id] && filterFn(q)) {
+          seen[q.id] = true;
+          picked.push(q);
+        }
+      }
+    }
+    // 優先取當日未作答過、符合今日輪替科目與目標難度之題目
+    take(function (q) { return !alreadyUsed[q.id] && (!subjectFilter || q.subject === subjectFilter) && (!targetDiff || q.difficulty === targetDiff); });
+    take(function (q) { return !alreadyUsed[q.id] && (!subjectFilter || q.subject === subjectFilter); });
+    take(function (q) { return !alreadyUsed[q.id] && (!targetDiff || q.difficulty === targetDiff); });
+    take(function (q) { return (!subjectFilter || q.subject === subjectFilter) && (!targetDiff || q.difficulty === targetDiff); });
+    take(function (q) { return !subjectFilter || q.subject === subjectFilter; });
+    take(function () { return true; });
+    return picked.slice(0, MAX_QUESTIONS_PER_TIER);
+  }
+
+  // ---------- 前後台題庫欄位正規化與空白列防崩潰（向下相容舊題庫＋自動難度歸類） ----------
   function normalizeQuestion(raw, idx) {
     if (!raw || typeof raw !== 'object') return null;
     var qText = trimStr(raw.question || raw.stem || raw['題目']);
@@ -2311,10 +2994,12 @@
     var subj = trimStr(raw.subject || raw['科目']);
     var isEng = subj === '英文';
     var audioText = trimStr(raw.audioText || raw.transcript || (isEng ? qText : ''));
+    var formulaStr = trimStr(raw.formula || '');
     return {
       id: trimStr(raw.id || raw.qid || raw['ID'] || ('Q-' + (idx + 1))),
       subject: subj,
       topic: trimStr(raw.topic || raw.chapter || raw.node || raw['單元']),
+      difficulty: normalizeDifficulty(raw.difficulty || raw['難度'], qText, formulaStr),
       scenario: trimStr(raw.scenario || raw['情境'] || ''),
       question: qText,
       options: opts,
@@ -2324,7 +3009,7 @@
       tip: trimStr(raw.tip || raw.examTip || raw['答題技巧'] || ''),
       mnemonic: trimStr(raw.mnemonic || raw.chant || raw['記憶口訣'] || ''),
       feynmanUrl: trimStr(raw.feynmanUrl || ''),
-      formula: trimStr(raw.formula || ''),
+      formula: formulaStr,
       type1: trimStr(raw.type1 || raw['題型'] || (isEng ? '聽力題' : '')),
       listeningFirst: typeof raw.listeningFirst === 'boolean' ? raw.listeningFirst : isEng,
       audioUrl: trimStr(raw.audioUrl || ''),
@@ -2398,48 +3083,43 @@
   function fallbackHome() {
     var now = new Date();
     var msInfo = getActiveExamMilestone(now);
-    var today = parseDate(msInfo.todayStr) || todayLocal();
-    var key = msInfo.todayStr;
-    var wd = today.getDay();
-    var inSprint = msInfo.inSprint;
-    var weekend = wd === 0 || wd === 6;
-    var task = { taskType: 'daily', subject: WEEKDAY_SUBJECT[wd] || '自然', questionCount: 5, totalScore: 100, passScore: 80, passCount: 4 };
-    if (inSprint) {
-      task = { taskType: 'sprint', subject: WEEKDAY_SUBJECT[wd] || '衝刺複習', questionCount: 5, totalScore: 100, passScore: 80, passCount: 4 };
-    } else if (weekend) {
-      task = { taskType: 'retest', subject: '錯題重測／複習', questionCount: 5, totalScore: 100, passScore: 80, passCount: 4 };
-    }
+    var rot = getTodayRotation(now);
     return {
       milestone: msInfo.active,
+      rotation: rot,
       examDates: [msInfo.active.date],
       countdownDays: msInfo.countdownDays,
-      today: key,
-      taskType: task.taskType,
-      subject: task.subject,
-      questionCount: task.questionCount,
-      totalScore: task.totalScore,
-      passScore: task.passScore,
-      passCount: task.passCount,
-      inSprint: inSprint,
+      today: msInfo.todayStr,
+      taskType: msInfo.inSprint ? 'sprint' : rot.mode,
+      subject: rot.subject,
+      displaySubject: rot.displaySubject,
+      filterSubj: rot.filterSubj,
+      questionCount: MAX_QUESTIONS_PER_TIER,
+      totalScore: 100,
+      passScore: 80,
+      passCount: 4,
+      inSprint: msInfo.inSprint,
       message: ''
     };
   }
   function mergeHome(d) {
     var fb = fallbackHome();
     if (!d || typeof d !== 'object') return fb;
-    function num(v, fallback) { return (typeof v === 'number' && isFinite(v)) ? v : fallback; }
-    // 國二學期段考里程碑與倒數一律以系統當下時間（getActiveExamMilestone）為唯一真相來源
+    // 國二段考里程碑、每日輪替主考科與每層上限 5 題皆由系統當下日期自動決定
     return {
       milestone: fb.milestone,
+      rotation: fb.rotation,
       examDates: fb.examDates,
       countdownDays: fb.countdownDays,
       today: fb.today,
-      taskType: d.taskType || d.mode || fb.taskType,
-      subject: d.subject || fb.subject,
-      questionCount: num(d.questionCount, fb.questionCount),
-      totalScore: num(d.totalScore, fb.totalScore),
-      passScore: num(d.passScore, fb.passScore),
-      passCount: num(d.passCount, fb.passCount),
+      taskType: fb.taskType,
+      subject: fb.subject,
+      displaySubject: fb.displaySubject,
+      filterSubj: fb.filterSubj,
+      questionCount: MAX_QUESTIONS_PER_TIER,
+      totalScore: 100,
+      passScore: 80,
+      passCount: 4,
       inSprint: fb.inSprint,
       message: d.message || ''
     };
@@ -2643,152 +3323,205 @@
     if (box) box.setAttribute('aria-label', '今日科學家名言：' + text);
   }
 
-  // ---------- 真實 SVG S 型蜿蜒闖關地圖 ＋ 圓形立體關卡節點 ＋ 互動主角姿態 ----------
-  function showMapToast(msg) {
+  // ---------- 日式《瑪莉歐兄弟》×《超級瑪利歐銀河電影版》S 型星軌地圖 ----------
+  var mapNodePoints = [];
+  function showMapToast(msg, actionTier, actionLabel) {
     if (!els['map-toast']) return;
-    els['map-toast'].textContent = msg;
+    els['map-toast'].innerHTML = esc(msg) +
+      (actionTier ? (' <button type="button" class="map-toast-act" data-toast-tier="' + esc(actionTier) + '">' + esc(actionLabel || '立即出發') + '</button>') : '');
     els['map-toast'].classList.remove('hidden');
     if (mapToastTimer) clearTimeout(mapToastTimer);
     mapToastTimer = setTimeout(function () {
       if (els['map-toast']) els['map-toast'].classList.add('hidden');
-    }, 2600);
+    }, actionTier ? 4200 : 2800);
+  }
+
+  function marioChibiSvg() {
+    return '<g transform="translate(0 -28)">' +
+      // 紅白機＋銀河電影版日式 Q 版瑪利歐
+      '<ellipse cx="0" cy="24" rx="11" ry="4" fill="rgba(0,0,0,.3)"/>' +
+      // 藍吊帶褲身體與紅衣
+      '<rect x="-8" y="8" width="16" height="12" rx="5" fill="#dc2626"/>' +
+      '<rect x="-7" y="12" width="14" height="9" rx="3" fill="#2563eb"/>' +
+      '<circle cx="-4" cy="14.5" r="1.4" fill="#facc15"/><circle cx="4" cy="14.5" r="1.4" fill="#facc15"/>' +
+      // 白手套（高舉頂磚塊姿態）
+      '<circle cx="-10" cy="8" r="3.4" fill="#ffffff" stroke="#cbd5e1" stroke-width="0.9"/>' +
+      '<circle cx="10.5" cy="4.5" r="3.6" fill="#ffffff" stroke="#cbd5e1" stroke-width="0.9"/>' +
+      // 頭部與大眼
+      '<circle cx="0" cy="-1" r="10.5" fill="#fed7aa" stroke="#7c2d12" stroke-width="0.8"/>' +
+      '<ellipse cx="-3.6" cy="-1.5" rx="1.8" ry="2.6" fill="#0f172a"/><circle cx="-4.1" cy="-2.5" r="0.8" fill="#ffffff"/>' +
+      '<ellipse cx="3.6" cy="-1.5" rx="1.8" ry="2.6" fill="#0f172a"/><circle cx="3.1" cy="-2.5" r="0.8" fill="#ffffff"/>' +
+      // 經典鼻子與小鬍子
+      '<ellipse cx="0" cy="1.8" rx="3.2" ry="2.2" fill="#fdba74"/>' +
+      '<path d="M-6 4.4 Q-3 2.8 0 4.2 Q3 2.8 6 4.4 Q3 6.8 0 5.6 Q-3 6.8 -6 4.4 Z" fill="#451a03"/>' +
+      // 招牌紅帽與白色 M 徽章
+      '<path d="M-11 -4 C-11 -14, 11 -14, 11 -4 Z" fill="#ef4444" stroke="#991b1b" stroke-width="0.9"/>' +
+      '<rect x="-12" y="-5.5" width="24" height="3.2" rx="1.6" fill="#dc2626"/>' +
+      '<circle cx="0" cy="-8.5" r="3.8" fill="#ffffff"/>' +
+      '<text x="0" y="-6.6" text-anchor="middle" font-size="5.5" font-weight="900" fill="#dc2626">M</text>' +
+    '</g>';
+  }
+
+  function galaxyBackdropSvg(W, H) {
+    var fx = detectDeviceEffectsSupport();
+    var out = '';
+    if (fx.fullGalaxy) {
+      // 嚴格控制在 14 顆星塵粒子（<= 18 確保 60fps）
+      var stars = [
+        [24, 18, 2.1], [72, 32, 1.4], [128, 16, 2.3], [190, 26, 1.5], [254, 15, 2.2], [312, 28, 1.6], [344, 52, 2.0],
+        [30, 96, 1.5], [148, 86, 1.8], [228, 98, 2.1], [326, 124, 1.6], [42, 174, 2.0], [186, 182, 1.5], [308, 178, 2.2]
+      ];
+      stars.forEach(function (st, idx) {
+        out += '<circle class="galaxy-star" style="animation-delay:' + ((idx % 5) * 0.45) + 's" cx="' + st[0] +
+          '" cy="' + st[1] + '" r="' + st[2] + '" fill="' + (idx % 3 === 0 ? '#fde047' : '#e0f2fe') + '"/>';
+      });
+    }
+    return out;
   }
 
   function renderMap(state, activeQuizIdx) {
-    var levelCount = (quiz && quiz.questions && quiz.questions.length) || (state.questionCount == null ? 5 : state.questionCount);
-    var hero = todayHero();
-    var theme = applyTheme(state.subject, state.inSprint || state.taskType === 'sprint');
-    var legendHero = document.getElementById('legend-hero');
-    if (legendHero) legendHero.textContent = '主角：' + hero.name;
-
+    applyTheme(state.subject, state.inSprint || state.taskType === 'sprint');
     var activeMs = (state && state.milestone) || getActiveExamMilestone(new Date()).active;
+    var tpDate = getTaipeiNow().dateStr;
+    var todayRec = getTodayDailyRecord(tpDate);
+    var doneList = Array.isArray(todayRec.tiersDone) ? todayRec.tiersDone : [];
+    var nextTier = getNextUnlockedTier(tpDate) || 'hard';
+
+    var legendHero = document.getElementById('legend-hero');
+    if (legendHero) legendHero.textContent = '🍄 瑪利歐目前星域';
     var legendCastle = els['legend-castle'] || document.getElementById('legend-castle');
-    if (legendCastle) legendCastle.textContent = '⚑ ' + activeMs.shortName + '・' + activeMs.date.slice(5);
+    if (legendCastle) legendCastle.textContent = '🏰 ' + activeMs.shortName + '・' + activeMs.date.slice(5);
 
-    var nodes = [];
-    var done = loadCompletions().slice(-1);
-    if (done.length) {
-      var r = done[0];
-      var scoreText = (r.score != null && r.total != null) ? r.score + '/' + r.total + '分' : '已完成';
-      nodes.push({ kind: 'done', label: r.date.slice(5), sub: scoreText, tip: '最近完成：' + r.date + ' ' + scoreText });
-    } else {
-      nodes.push({ kind: 'done', label: '起點', sub: '出發', tip: '從起點沿 S 型路線收集星星，邁向' + activeMs.name + '！' });
+    var tierActiveKey = (quiz && quiz.tier) ? quiz.tier : nextTier;
+    function stageKind(tk) {
+      if (doneList.indexOf(tk) >= 0 && tk !== tierActiveKey) return 'done';
+      if (tk === tierActiveKey) return 'current';
+      if (doneList.indexOf(tk) >= 0) return 'done';
+      return 'locked';
     }
 
-    var currentStageNum = typeof activeQuizIdx === 'number' ? (activeQuizIdx + 1) : 1;
-    for (var i = 1; i <= levelCount; i++) {
-      var qObj = quiz && quiz.questions && quiz.questions[i - 1];
-      var qRes = qObj && quiz.results && quiz.results[qObj.id];
-      if (qRes && qRes.status === 'passed') {
-        nodes.push({ kind: 'done', num: i, label: '第 ' + i + ' 關', sub: '過關', tip: '第 ' + i + ' 關已收集 ★ 星星！' });
-      } else if (i === currentStageNum) {
-        nodes.push({ kind: 'current', num: i, label: '第 ' + i + ' 關', sub: '挑戰中', tip: hero.name + '正在第 ' + i + ' 關準備出發，點下方「開始挑戰」！' });
-      } else {
-        nodes.push({ kind: 'locked', num: i, label: '第 ' + i + ' 關', sub: '待解鎖', tip: '完成前置關卡即可解鎖第 ' + i + ' 關！' });
+    var nodes = [
+      {
+        kind: 'done', icon: '🍄', label: '蘑菇王國', tier: 'base', unlocked: true,
+        tip: '🍄 蘑菇王國・星塵祭典：冒險起點！今天輪替「' + (state.displaySubject || state.subject) + '」。'
+      },
+      {
+        kind: stageKind('base'), icon: '🔭', label: '彗星天文台', tier: 'base', unlocked: true,
+        tip: '🔭 羅潔塔彗星天文台（基本 5 題）：完成基礎 5 題點亮銀河星軌！'
+      },
+      {
+        kind: stageKind('easy'), icon: '🍯', label: '蜂蜜王國', tier: 'easy', unlocked: doneList.indexOf('base') >= 0,
+        tip: '🍯 蜂蜜王國・星之碎片（加練：簡 5 題）：蒐集金黃星片強化手感！'
+      },
+      {
+        kind: stageKind('medium'), icon: '🛸', label: '暗黑艦隊', tier: 'medium', unlocked: doneList.indexOf('easy') >= 0,
+        tip: '🛸 庫巴 Jr. 暗黑銀河艦隊（加練：中 5 題）：突破段考中階陷阱！'
+      },
+      {
+        kind: stageKind('hard'), icon: '🌋', label: '星際黑洞', tier: 'hard', unlocked: doneList.indexOf('medium') >= 0,
+        tip: '🌋 星際黑洞・最終決戰（加練：難 5 題）：挑戰魔王級高難度題！'
+      },
+      {
+        kind: 'flag', icon: '🏰', label: activeMs.shortName, tier: '', unlocked: true,
+        tip: '🏰 銀河和平・段考大捷：' + activeMs.name + '（' + activeMs.date + '）・範圍：' + activeMs.scope
       }
-    }
-    nodes.push({
-      kind: 'flag',
-      label: activeMs.shortName,
-      sub: activeMs.date.slice(5),
-      tip: '⚑ ' + activeMs.name + '（' + activeMs.date + '）・範圍：' + activeMs.scope
-    });
+    ];
 
-    // 緊湊 S 型蛇行排版：每列 4 站（5 關＋起點＋城堡 = 7 站 → 完美 2 列 S 型；衝刺 10 關 → 3 列 S 型）
+    // 2 列 3 站經典 S 型銀河星軌（6 站完美容納於 360x196，手機單屏零溢出）
     var W = 360;
-    var perRow = nodes.length <= 8 ? 4 : 5;
-    var rows = Math.ceil(nodes.length / perRow);
-    var topY = 64;
-    var rowH = rows <= 2 ? 96 : 78;
-    var H = topY + (rows - 1) * rowH + 46;
+    var H = 196;
+    var pts = [
+      { x: 56,  y: 66 },
+      { x: 180, y: 54 },
+      { x: 304, y: 68 },
+      { x: 304, y: 148 },
+      { x: 180, y: 158 },
+      { x: 56,  y: 146 }
+    ];
+    mapNodePoints = pts;
 
-    var pts = nodes.map(function (n, idx) {
-      var row = Math.floor(idx / perRow);
-      var col = idx % perRow;
-      var colsInRow = (row === rows - 1) ? (nodes.length - row * perRow) : perRow;
-      var frac = colsInRow === 1 ? 0.5 : col / (perRow - 1);
-      var x = 48 + frac * (W - 96);
-      if (row % 2 === 1) x = W - x;
-      // 微幅高低起伏增強 S 型立體感
-      var waveY = (col % 2 === 1) ? -7 : 5;
-      return { x: Math.round(x), y: Math.round(topY + row * rowH + waveY) };
-    });
+    var d = 'M ' + pts[0].x + ' ' + pts[0].y +
+      ' C 118 46, 128 46, ' + pts[1].x + ' ' + pts[1].y +
+      ' C 242 46, 256 54, ' + pts[2].x + ' ' + pts[2].y +
+      ' C 350 84, 350 132, ' + pts[3].x + ' ' + pts[3].y +
+      ' C 246 164, 236 164, ' + pts[4].x + ' ' + pts[4].y +
+      ' C 122 166, 110 156, ' + pts[5].x + ' ' + pts[5].y;
 
-    // 繪製流暢 S 型貝茲蜿蜒路徑（含右／左側圓弧轉彎）
-    var d = 'M ' + pts[0].x + ' ' + pts[0].y;
-    for (var j = 1; j < pts.length; j++) {
-      var prev = pts[j - 1], cur = pts[j];
-      var prevRow = Math.floor((j - 1) / perRow);
-      var curRow = Math.floor(j / perRow);
-      if (prevRow === curRow) {
-        var mx = (prev.x + cur.x) / 2;
-        d += ' C ' + mx + ' ' + prev.y + ', ' + mx + ' ' + cur.y + ', ' + cur.x + ' ' + cur.y;
-      } else {
-        // S 型大轉彎弧線
-        var bendX = prevRow % 2 === 0 ? Math.min(W - 10, Math.max(prev.x, cur.x) + 38) : Math.max(10, Math.min(prev.x, cur.x) - 38);
-        d += ' C ' + bendX + ' ' + prev.y + ', ' + bendX + ' ' + cur.y + ', ' + cur.x + ' ' + cur.y;
-      }
+    var currentIdx = 1;
+    for (var k = 0; k < nodes.length; k++) {
+      if (nodes[k].kind === 'current') { currentIdx = k; break; }
     }
+    var marioPt = pts[currentIdx];
 
     var svg = '<svg viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="xMidYMid meet" xmlns="http://www.w3.org/2000/svg">';
-    svg += seasonDecorInnerSvg(W, H);
-    // 遠景小丘
-    svg += '<ellipse cx="56" cy="' + (H - 4) + '" rx="95" ry="20" fill="' + SEASON.colors.path + '" opacity=".38"/>' +
-      '<ellipse cx="' + (W - 44) + '" cy="' + (H - 2) + '" rx="108" ry="22" fill="' + SEASON.colors.path + '" opacity=".3"/>';
-    // 立體雙層 S 型路徑（陰影底層 ＋ 道路主體 ＋ 白色虛線）
-    svg += '<path d="' + d + '" fill="none" stroke="rgba(15,23,42,.15)" stroke-width="16" stroke-linecap="round" transform="translate(0 4)"/>';
-    svg += '<path d="' + d + '" fill="none" stroke="' + SEASON.colors.path + '" stroke-width="14" stroke-linecap="round"/>';
-    svg += '<path d="' + d + '" fill="none" stroke="#ffffff" stroke-width="2.6" stroke-dasharray="3 9" stroke-linecap="round"/>';
+    svg += galaxyBackdropSvg(W, H);
+    // 銀河發射星雙層星軌
+    svg += '<path d="' + d + '" fill="none" stroke="rgba(56,189,248,.24)" stroke-width="15" stroke-linecap="round"/>';
+    svg += '<path d="' + d + '" fill="none" stroke="#6366f1" stroke-width="7" stroke-linecap="round"/>';
+    svg += '<path class="launch-trail" d="' + d + '" fill="none" stroke="#fde047" stroke-width="2.8" stroke-linecap="round"/>';
 
     nodes.forEach(function (n, idx) {
       var p = pts[idx];
-      svg += '<g class="smap-node" data-node-idx="' + idx + '" data-kind="' + n.kind + '" data-tip="' + esc(n.tip) + '" role="button" tabindex="0" aria-label="' + esc(n.label + ' ' + n.sub) + '">';
-      // 3D 立體圓形浮島底座（多層陰影＋厚度側邊＋頂面）
-      svg += '<ellipse cx="' + p.x + '" cy="' + (p.y + 9) + '" rx="23" ry="8" fill="rgba(15,23,42,.18)"/>';
+      svg += '<g class="smap-node" data-node-idx="' + idx + '" data-kind="' + n.kind + '" data-tier="' + esc(n.tier) +
+        '" data-unlocked="' + (n.unlocked ? '1' : '0') + '" data-tip="' + esc(n.tip) + '" role="button" tabindex="0" aria-label="' + esc(n.label) + '">';
+      svg += '<ellipse cx="' + p.x + '" cy="' + (p.y + 9) + '" rx="23" ry="8" fill="rgba(2,6,23,.45)"/>';
 
       if (n.kind === 'flag') {
         svg += '<ellipse cx="' + p.x + '" cy="' + (p.y + 5) + '" rx="21" ry="8" fill="#b91c1c"/>';
-        svg += '<ellipse cx="' + p.x + '" cy="' + (p.y + 1) + '" rx="21" ry="8" fill="#fee2e2" stroke="#ef4444" stroke-width="2"/>';
-        svg += '<g transform="translate(' + p.x + ' ' + (p.y + 1) + ') scale(.82)">' + castleSvg() + '</g>';
+        svg += '<ellipse cx="' + p.x + '" cy="' + (p.y + 1) + '" rx="21" ry="8" fill="#fef08a" stroke="#f59e0b" stroke-width="2.2"/>';
+        svg += '<g transform="translate(' + p.x + ' ' + (p.y + 1) + ') scale(.8)">' + castleSvg() + '</g>';
       } else if (n.kind === 'current') {
-        svg += '<circle class="smap-current-ring" cx="' + p.x + '" cy="' + (p.y - 2) + '" r="25" fill="none" stroke="' + theme.main + '" stroke-width="3.2"/>';
-        svg += '<ellipse cx="' + p.x + '" cy="' + (p.y + 6) + '" rx="22" ry="9" fill="' + theme.main + '"/>';
-        svg += '<ellipse cx="' + p.x + '" cy="' + (p.y + 1) + '" rx="22" ry="9" fill="#ffffff" stroke="' + theme.main + '" stroke-width="2.6"/>';
-        // 今日主角站在目前關卡節點上方，具可愛左右微擺與跳躍呼吸互動姿態
-        svg += '<g id="smap-hero-avatar" transform="translate(' + p.x + ' ' + (p.y + 2) + ')"><g class="hero-idle-pose" id="smap-hero-pose">' +
-          '<g transform="scale(1.06)">' + heroSvg(hero, false) + '</g></g></g>';
+        svg += '<circle class="smap-current-ring" cx="' + p.x + '" cy="' + (p.y - 1) + '" r="24" fill="none" stroke="#38bdf8" stroke-width="3"/>';
+        svg += '<circle cx="' + p.x + '" cy="' + (p.y + 3) + '" r="17" fill="#d97706"/>';
+        svg += '<circle cx="' + p.x + '" cy="' + (p.y - 1) + '" r="17" fill="#facc15" stroke="#ffffff" stroke-width="2.4"/>';
+        svg += '<text x="' + p.x + '" y="' + (p.y + 5) + '" text-anchor="middle" font-size="15">' + n.icon + '</text>';
       } else if (n.kind === 'done') {
         svg += '<circle cx="' + p.x + '" cy="' + (p.y + 3) + '" r="16" fill="#15803d"/>';
-        svg += '<circle cx="' + p.x + '" cy="' + (p.y - 1) + '" r="16" fill="#22c55e" stroke="#ffffff" stroke-width="2.8"/>';
-        svg += '<text x="' + p.x + '" y="' + (p.y + 5) + '" text-anchor="middle" font-size="16" font-weight="800" fill="#ffffff">★</text>';
+        svg += '<circle cx="' + p.x + '" cy="' + (p.y - 1) + '" r="16" fill="#22c55e" stroke="#bbf7d0" stroke-width="2.4"/>';
+        svg += '<text x="' + p.x + '" y="' + (p.y + 5) + '" text-anchor="middle" font-size="14">' + n.icon + '</text>';
       } else {
-        svg += '<circle cx="' + p.x + '" cy="' + (p.y + 3) + '" r="15.5" fill="#94a3b8"/>';
-        svg += '<circle cx="' + p.x + '" cy="' + (p.y - 1) + '" r="15.5" fill="#f1f5f9" stroke="#cbd5e1" stroke-width="2.4" stroke-dasharray="3 2"/>';
-        svg += '<text x="' + p.x + '" y="' + (p.y + 4) + '" text-anchor="middle" font-size="13.5" font-weight="800" fill="#64748b">？</text>';
+        svg += '<circle cx="' + p.x + '" cy="' + (p.y + 3) + '" r="15.5" fill="#334155"/>';
+        svg += '<circle cx="' + p.x + '" cy="' + (p.y - 1) + '" r="15.5" fill="#1e293b" stroke="#64748b" stroke-width="2.2" stroke-dasharray="3 2"/>';
+        svg += '<text x="' + p.x + '" y="' + (p.y + 5) + '" text-anchor="middle" font-size="14" opacity=".82">' + n.icon + '</text>';
       }
-
-      svg += '<text x="' + p.x + '" y="' + (p.y + 26) + '" text-anchor="middle" font-size="11.5" font-weight="800" fill="#0f172a" stroke="#ffffff" stroke-width="3" style="paint-order:stroke">' + esc(n.label) + '</text>';
+      svg += '<text x="' + p.x + '" y="' + (p.y + 26) + '" text-anchor="middle" font-size="11" font-weight="800" fill="#f8fafc" stroke="#0f172a" stroke-width="3" style="paint-order:stroke">' + esc(n.label) + '</text>';
       svg += '</g>';
     });
+
+    // 日式 Q 版瑪利歐獨立移動層（點擊任一節點時沿星軌平滑移動並頂磚塊跳躍）
+    svg += '<g id="smap-mario-mover" class="mario-move-group" style="transform:translate(' + marioPt.x + 'px,' + marioPt.y + 'px)">' +
+      '<g class="hero-idle-pose" id="smap-hero-pose">' + marioChibiSvg() + '</g></g>';
     svg += '</svg>';
 
     els['map-wrap'].innerHTML = svg;
-    els['map-wrap'].setAttribute('aria-label', 'S 型闖關地圖：' + hero.name + '站在第 ' + currentStageNum + ' 關，沿蜿蜒路徑往' + activeMs.name + '城堡前進');
+    els['map-wrap'].setAttribute('aria-label', '瑪利歐銀河電影版 S 型闖關地圖：目標 ' + activeMs.name);
   }
 
-  // 點擊關卡節點：節點彈跳 ＋ 主角揮手跳躍互動（結束後自動恢復呼吸微擺）＋ 顯示浮動關卡提示
+  // 點擊銀河關卡節點：瑪利歐跳躍移動 ＋ 播放跳躍音效 ＋ 顯示電影劇情與對應難度入口
   var heroWaveTimer = null;
   function triggerNodeInteract(node) {
     if (!node) return;
-    if (!REDUCED_MOTION) {
+    var nodeIdx = Number(node.getAttribute('data-node-idx'));
+    var tier = node.getAttribute('data-tier') || '';
+    var unlocked = node.getAttribute('data-unlocked') === '1';
+    var tip = node.getAttribute('data-tip') || '';
+
+    MarioAudioEngine.play('jump', node);
+
+    var mover = document.getElementById('smap-mario-mover');
+    if (mover && mapNodePoints[nodeIdx]) {
+      var pt = mapNodePoints[nodeIdx];
+      mover.style.transform = 'translate(' + pt.x + 'px,' + pt.y + 'px)';
+    }
+    if (probeGraphicsTier() !== 'off') {
       node.classList.remove('node-bounce');
-      void node.getBoundingClientRect();
+      try { void node.getBoundingClientRect(); } catch (e) {}
       node.classList.add('node-bounce');
       setTimeout(function () { node.classList.remove('node-bounce'); }, 460);
       var heroPose = document.getElementById('smap-hero-pose');
       if (heroPose) {
         heroPose.classList.remove('hero-wave-hop');
-        void heroPose.getBoundingClientRect();
+        try { void heroPose.getBoundingClientRect(); } catch (e) {}
         heroPose.classList.add('hero-wave-hop');
         if (heroWaveTimer) clearTimeout(heroWaveTimer);
         heroWaveTimer = setTimeout(function () {
@@ -2797,8 +3530,23 @@
         }, 660);
       }
     }
-    var tip = node.getAttribute('data-tip') || '';
-    if (tip) showMapToast(tip);
+    if (tier && unlocked) {
+      var tMeta = TIER_META[tier];
+      showMapToast(tip, tier, '🚀 挑戰' + (tMeta ? tMeta.short : ''));
+    } else if (tip) {
+      showMapToast(tip);
+    }
+  }
+  if (els['map-toast']) {
+    els['map-toast'].addEventListener('click', function (ev) {
+      var actBtn = ev.target && ev.target.closest ? ev.target.closest('[data-toast-tier]') : null;
+      if (!actBtn) return;
+      var tk = actBtn.getAttribute('data-toast-tier');
+      if (tk && TIER_META[tk]) {
+        MarioAudioEngine.play('starLaunch');
+        launchTierChallenge(tk);
+      }
+    });
   }
   els['map-wrap'].addEventListener('click', function (ev) {
     var node = ev.target && ev.target.closest ? ev.target.closest('.smap-node') : null;
@@ -2850,34 +3598,37 @@
     for (var i = 0; i < 7; i++) {
       var day = addDays(sunday, i);
       var dk = dateKey(day);
+      var wdIdx = day.getDay();
+      var dayRot = DAILY_ROTATION[wdIdx] || DAILY_ROTATION[1];
       if (months.indexOf(day.getMonth() + 1) < 0) months.push(day.getMonth() + 1);
       var cls = examSet[dk] ? 'exam' : dk < state.today ? 'past' : dk === state.today ? 'today' : 'future';
       if (examSet[dk] && dk === state.today) cls += ' today';
-      html += '<div class="day ' + cls + '"><div class="wd">週' + WEEKDAY_LABEL[day.getDay()] + '</div>' +
-        '<div class="dn">' + day.getDate() + '</div><div class="md">' + (day.getMonth() + 1) + '/' + day.getDate() + '</div></div>';
+      html += '<div class="day ' + cls + '" title="週' + WEEKDAY_LABEL[wdIdx] + '：' + esc(dayRot.subject) + '">' +
+        '<div class="wd">週' + WEEKDAY_LABEL[wdIdx] + '</div>' +
+        '<div class="dn">' + day.getDate() + '</div>' +
+        '<div class="md">' + esc(dayRot.short) + '</div></div>';
     }
     els['week'].innerHTML = html;
     var monthText = months.map(function (m) { return m + '月'; }).join(' / ');
     els['month-watermark'].textContent = monthText;
     if (els['week-month-pill']) els['week-month-pill'].textContent = monthText;
 
-    var label = taskTypeLabel(state.taskType, state.inSprint);
-    var parts = [label];
-    if (state.subject) parts.push('<span class="subject">' + esc(state.subject) + '</span>');
-    parts.push(state.questionCount == null ? '依到期錯題' : state.questionCount + ' 關');
-    if (state.passScore != null) {
-      parts.push('及格 ' + state.passScore + ' 分');
-    }
+    var tpToday = getTaipeiNow().dateStr;
+    var nextTierKey = getNextUnlockedTier(tpToday);
+    var nextMeta = nextTierKey ? TIER_META[nextTierKey] : null;
+    var todayRec = getTodayDailyRecord(tpToday);
+    var doneCnt = (todayRec.tiersDone || []).length;
+
+    var label = nextMeta ? nextMeta.label : '今日三層制霸';
+    var parts = ['今日輪替', '<span class="subject">' + esc(state.displaySubject || state.subject) + '</span>', label];
     els['task-line'].innerHTML = parts.join('・');
-    var dailyGoal = state.questionCount == null
-      ? '完成到期錯題關卡，往考試城堡前進。'
-      : state.questionCount > 0
-        ? '完成 ' + state.questionCount + ' 關，收集星星往考試城堡前進。'
-        : '複習錯題，為下一關做準備。';
-    els['task-note'].textContent = state.message ? dailyGoal + ' ' + state.message : dailyGoal;
-    var noQuestions = state.questionCount === 0;
-    els['btn-start'].disabled = noQuestions;
-    els['btn-start'].textContent = noQuestions ? '今日複習' : '開始挑戰';
+    els['task-note'].textContent = doneCnt > 0
+      ? ('已完成：' + (todayRec.tiersDone || []).map(function (t) { return TIER_META[t] ? TIER_META[t].short : t; }).join(' → ') + (nextMeta ? '｜可加練【' + nextMeta.label + '】' : '｜🏆 今日全制霸！'))
+      : '先完成每日基本 5 題，意猶未盡可再挑戰「簡 → 中 → 難」三層加練！';
+    els['btn-start'].disabled = false;
+    els['btn-start'].textContent = nextTierKey === 'base'
+      ? '開始今日基本 5 題'
+      : (nextMeta ? ('繼續加練【' + nextMeta.label + '】（最多 5 題）') : '再刷一輪 5 題精熟挑戰');
     syncSharedProgress();
   }
 
@@ -2928,11 +3679,11 @@
     if (dailyPromise) return dailyPromise;
     dailyPromise = apiGet('questions', { mode: 'daily', grade: cfg.grade, student: cfg.studentId })
       .then(function (d) {
-        d.questions = normalizeQuestionList(d.questions);
-        if (!d.questions.length) {
-          var fbSubj = d.subject || (homeState && homeState.subject) || '';
-          d.questions = getBuiltinQuestionsForSubject(fbSubj, 5);
-        }
+        var normCloud = normalizeQuestionList(d.questions);
+        if (normCloud.length) cloudQuestionPool = normCloud;
+        var rot = getTodayRotation(new Date());
+        d.subject = rot.subject;
+        d.questions = buildTierQuestions('base', rot.filterSubj, normCloud);
         dailyCache = { data: d, at: Date.now(), dateKey: dateKey(todayLocal()) };
         saveDailyStorage(d);
         setSyncPill('☁️ 雲端已同步（' + d.questions.length + '題）', false);
@@ -2941,15 +3692,16 @@
       .then(function (d) { dailyPromise = null; return d; },
             function (err) {
               dailyPromise = null;
+              var rot = getTodayRotation(new Date());
               var storedDaily = loadDailyStorage();
               if (storedDaily && storedDaily.data && Array.isArray(storedDaily.data.questions) && storedDaily.data.questions.length) {
-                setSyncPill('⚡ 離線快取（' + storedDaily.data.questions.length + '題）', true);
-                return storedDaily.data;
+                cloudQuestionPool = normalizeQuestionList(storedDaily.data.questions);
+                var cachedQs = buildTierQuestions('base', rot.filterSubj, cloudQuestionPool);
+                setSyncPill('⚡ 離線快取（' + cachedQs.length + '題）', true);
+                return { ok: true, mode: rot.mode, subject: rot.subject, questions: cachedQs };
               }
-              var fbHome = fallbackHome();
-              var subj = fbHome.subject === '錯題重測／複習' || fbHome.subject === '衝刺複習' ? '' : fbHome.subject;
-              var builtinQs = getBuiltinQuestionsForSubject(subj, 5);
-              var localPack = { ok: true, mode: fbHome.taskType, subject: fbHome.subject, questions: builtinQs, localBuiltin: true };
+              var builtinQs = buildTierQuestions('base', rot.filterSubj, []);
+              var localPack = { ok: true, mode: rot.mode, subject: rot.subject, questions: builtinQs, localBuiltin: true };
               dailyCache = { data: localPack, at: Date.now(), dateKey: dateKey(todayLocal()) };
               setSyncPill('📚 國二內建題庫（' + builtinQs.length + '題）', true);
               return localPack;
@@ -2971,8 +3723,10 @@
       requestId: draft.submissionId || createSubmissionId(),
       submissionId: draft.submissionId || createSubmissionId(),
       mode: draft.mode || 'daily',
+      tier: TIER_META[draft.tier] ? draft.tier : 'base',
+      weekdaySubject: draft.weekdaySubject || getTodayRotation(new Date()).subject,
       subject: draft.subject || '',
-      questions: draft.questions,
+      questions: draft.questions.slice(0, MAX_QUESTIONS_PER_TIER),
       index: safeIndex,
       selected: draft.selected || '',
       phase: 'answer',
@@ -3015,42 +3769,49 @@
     });
   }
 
+  function launchTierChallenge(tierKey) {
+    var tk = TIER_META[tierKey] ? tierKey : 'base';
+    var rot = getTodayRotation(new Date());
+    var qs = buildTierQuestions(tk, rot.filterSubj, cloudQuestionPool);
+    startQuiz(rot.mode || 'daily', qs, rot.subject, tk, rot.subject);
+  }
+
   els['btn-start'].onclick = function () {
     var existingDraft = loadDraft();
     if (existingDraft && existingDraft.questions && existingDraft.questions.length) {
       restoreQuizFromDraft(existingDraft);
       return;
     }
+    var tpToday = getTaipeiNow().dateStr;
+    var targetTier = getNextUnlockedTier(tpToday) || 'hard';
     els['btn-start'].disabled = true;
     els['btn-start'].textContent = '準備關卡中…';
     hideError();
     var cached = freshDaily();
     (cached ? Promise.resolve(cached) : fetchDaily()).then(function (d) {
-      var questions = normalizeQuestionList(d.questions);
-      if (!questions.length) {
-        els['task-note'].textContent = d.message || '今日為複習日，請複習錯題。';
-        els['btn-start'].disabled = true;
-        els['btn-start'].textContent = '今日複習';
-        return;
+      if (d && Array.isArray(d.questions) && d.questions.length && !cloudQuestionPool.length) {
+        cloudQuestionPool = normalizeQuestionList(d.questions);
       }
-      startQuiz(d.mode || 'daily', questions, d.subject || (homeState && homeState.subject) || '');
-    }).catch(function (err) {
-      els['btn-start'].disabled = false;
-      els['btn-start'].textContent = '開始挑戰';
-      showError('取題失敗：' + err.message + '。請檢查網路後再試一次。');
+      launchTierChallenge(targetTier);
+    }).catch(function () {
+      launchTierChallenge(targetTier);
     });
   };
 
-  // ---------- 考試：一關一題（含即時草稿暫存） ----------
-  function startQuiz(mode, questions, subject) {
+  // ---------- 考試：一關一題（含每日輪替、每層 <= 5 題與即時草稿暫存） ----------
+  function startQuiz(mode, questions, subject, tierKey, weekdaySubject) {
+    var tk = TIER_META[tierKey] ? tierKey : 'base';
+    var cappedQs = (questions || []).slice(0, MAX_QUESTIONS_PER_TIER);
     applyTheme(subject || (homeState && homeState.subject), mode === 'sprint' || !!(homeState && homeState.inSprint));
     var sid = createSubmissionId();
     quiz = {
       requestId: sid,
       submissionId: sid,
       mode: mode,
+      tier: tk,
+      weekdaySubject: weekdaySubject || getTodayRotation(new Date()).subject,
       subject: subject,
-      questions: questions,
+      questions: cappedQs,
       index: 0,
       selected: '',
       phase: 'answer',
@@ -3431,6 +4192,7 @@
         quiz.selected = btn.getAttribute('data-opt');
         quiz.optBtns.forEach(function (b) { b.setAttribute('aria-pressed', String(b === btn)); });
         els['btn-action'].disabled = false;
+        MarioAudioEngine.play('jump');
         saveDraft(true);
       };
     });
@@ -3587,11 +4349,13 @@
         renderLevelNodes();
         hopHero();
         launchConfetti();
+        MarioAudioEngine.play('coin');
         showFeedback('good', '★ 過關！' + todayHero().name + '往前跳了一步', body);
       } else {
         quiz.results[q.id] = { answer: answer, timeMs: timeMs, marked: true, status: 'retry', correctAnswer: normCorrect, explanation: expText || q.explanation || '', formula: formulaText || q.formula || '' };
         saveDraft(true);
         renderLevelNodes();
+        MarioAudioEngine.play('wrong');
         showFeedback('bad', '差一點，這關標記待重測',
           '<div>正確答案：<strong>' + esc(normCorrect || '') + '</strong></div>' + body);
       }
@@ -3804,6 +4568,13 @@
 
     function finalizeAndNotify(serverRes, submitErr) {
       var graded = gradeQuiz(quiz, serverRes);
+      var currentTier = (quiz && TIER_META[quiz.tier]) ? quiz.tier : 'base';
+      var tierMeta = TIER_META[currentTier];
+      var weekdaySubj = (quiz && quiz.weekdaySubject) || getTodayRotation(new Date()).subject;
+      graded.tier = currentTier;
+      graded.tierLabel = tierMeta.label;
+      graded.weekdaySubject = weekdaySubj;
+
       dailyCache = null;
       clearDraft();
       if (!quiz.saved) {
@@ -3811,11 +4582,14 @@
         saveCompletion({
           date: tp.dateStr,
           mode: quiz.mode,
-          subject: quiz.subject || '',
+          tier: currentTier,
+          subject: weekdaySubj,
           score: graded.score,
           total: graded.total
         });
+        recordStatsAttempt(tp.dateStr, weekdaySubj, currentTier, graded);
       }
+      var statsSnap = buildStatsSnapshot();
       var notifyPayload = {
         submissionId: submissionId,
         date: tp.dateStr,
@@ -3823,12 +4597,18 @@
         studentName: cfg.studentName,
         studentId: cfg.studentId,
         grade: cfg.grade,
-        subject: quiz.subject || (homeState && homeState.subject) || '會考綜合',
-        score: graded.score,
+        weekdaySubject: weekdaySubj,
+        subject: quiz.subject || weekdaySubj,
+        tier: currentTier,
+        tierLabel: tierMeta.label,
+        questionCount: Math.min(MAX_QUESTIONS_PER_TIER, graded.totalCount),
         correctCount: graded.correctCount,
         totalCount: graded.totalCount,
+        score: graded.score,
         accuracyRate: graded.accuracyRate,
-        wrongQuestions: graded.wrongQuestions
+        wrongQuestions: graded.wrongQuestions,
+        subjectStats: statsSnap.subjectStats,
+        tierStats: statsSnap.tierStats
       };
       if (submitErr) {
         showError('題庫後端連線異常（' + submitErr.message + '），已使用本機精準批改並嘗試發送交卷通知。');
@@ -3836,11 +4616,11 @@
       renderResult(graded);
       notifyBackend('EXAM_SUBMITTED', notifyPayload).then(function (nRes) {
         if (nRes && nRes.ok && els['result-meta']) {
-          els['result-meta'].textContent = '✅ 成績已即時通知後台・作答編號：' + submissionId;
+          els['result-meta'].textContent = '✅ 成績與統計已即時通知後台・' + tierMeta.label + '・編號：' + submissionId;
         } else if (nRes && nRes.skipped && els['result-meta']) {
-          els['result-meta'].textContent = '💾 本機已存檔／待設定後台網址・作答編號：' + submissionId;
+          els['result-meta'].textContent = '💾 本機已存檔／待設定後台網址・' + tierMeta.label + '・編號：' + submissionId;
         } else if (els['result-meta']) {
-          els['result-meta'].textContent = '⏳ 離線暫存，連網自動補發・作答編號：' + submissionId;
+          els['result-meta'].textContent = '⏳ 離線暫存，連網自動補發・' + tierMeta.label + '・編號：' + submissionId;
         }
       });
       isSubmitting = false;
@@ -4109,7 +4889,10 @@
 
   function renderResult(d) {
     show('view-result');
-    if (d.passed) launchConfetti();
+    if (d.passed) {
+      launchConfetti();
+      MarioAudioEngine.play('stageClear');
+    }
     var total = d.total != null ? d.total : (d.totalScore != null ? d.totalScore : '');
     var accRate = d.accuracyRate != null ? d.accuracyRate : (d.totalCount ? Math.round((d.correctCount / d.totalCount) * 100) : 0);
     els['result-score'].innerHTML = '<div class="score ' + (d.passed ? 'pass' : 'fail') + '">' +
@@ -4124,6 +4907,43 @@
     lastResultWrongList = wrong;
     currentWrongIdx = 0;
     renderWrongOneByOne(0);
+
+    // 渲染漸進加練引導卡（基本 5 題 -> 簡 -> 中 -> 難，每層最多 5 題）
+    var tpDate = getTaipeiNow().dateStr;
+    var todayRec = getTodayDailyRecord(tpDate);
+    var doneList = Array.isArray(todayRec.tiersDone) ? todayRec.tiersDone : [];
+    var activeTier = TIER_META[d.tier] ? d.tier : 'base';
+    if (els['tier-badges-row']) {
+      els['tier-badges-row'].innerHTML = ['base', 'easy', 'medium', 'hard'].map(function (tk) {
+        var isDone = doneList.indexOf(tk) >= 0;
+        var isCur = tk === activeTier;
+        return '<span class="tier-badge' + (isDone ? ' done' : (isCur ? ' current' : '')) + '">' +
+          (isDone ? '✅ ' : '⬜ ') + esc(TIER_META[tk].label) + '</span>';
+      }).join('');
+    }
+    if (els['tier-next-area']) {
+      var nextTier = TIER_META[activeTier] ? TIER_META[activeTier].next : null;
+      if (nextTier && TIER_META[nextTier]) {
+        var curMeta = TIER_META[activeTier];
+        els['tier-next-area'].innerHTML =
+          '<p class="muted" style="margin:0 0 8px">今日已送出成績並解除 21:00 未交卷提醒；若精神還不錯，隨時可以再加練 5 題！</p>' +
+          '<button type="button" class="big-btn ' + curMeta.btnCls + '" id="btn-next-tier" data-next-tier="' + nextTier + '">' +
+          esc(curMeta.nextBtn) + '</button>';
+        var nextBtn = document.getElementById('btn-next-tier');
+        if (nextBtn) {
+          nextBtn.onclick = function () {
+            MarioAudioEngine.play('starLaunch');
+            launchTierChallenge(nextTier);
+          };
+        }
+      } else {
+        els['tier-next-area'].innerHTML =
+          '<p style="margin:0;font-weight:800;color:#15803d;font-size:14.5px">🏆 今日基礎 5 題 ＋ 簡／中／難三層次全部制霸！</p>' +
+          '<button type="button" class="big-btn secondary" id="btn-open-stats-from-res">📊 查看各科與三層次累計統計</button>';
+        var stBtn = document.getElementById('btn-open-stats-from-res');
+        if (stBtn) stBtn.onclick = openStatsModal;
+      }
+    }
 
     var weakSubjects = [];
     var wh = '';
@@ -4290,6 +5110,19 @@
     }
   });
 
+  if (els['week-card']) {
+    els['week-card'].addEventListener('click', openStatsModal);
+    els['week-card'].addEventListener('keydown', function (ev) {
+      if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); openStatsModal(); }
+    });
+  }
+  if (els['btn-close-stats-modal']) els['btn-close-stats-modal'].onclick = closeStatsModal;
+  if (els['stats-modal-backdrop']) {
+    els['stats-modal-backdrop'].addEventListener('click', function (ev) {
+      if (ev.target === els['stats-modal-backdrop']) closeStatsModal();
+    });
+  }
+
   // 國二段考進度表彈窗互動與微調日期儲存
   if (els['countdown-card']) {
     els['countdown-card'].addEventListener('click', openExamModal);
@@ -4343,6 +5176,25 @@
     }
   }
 
+  if (els['btn-mario-audio']) {
+    els['btn-mario-audio'].onclick = function () {
+      MarioAudioEngine.toggleMute();
+    };
+  }
+  if (els['btn-gfx-tier']) {
+    els['btn-gfx-tier'].onclick = function () {
+      var order = ['auto', 'full', 'lite', 'off'];
+      var cur = loadGfxPref();
+      var next = order[(order.indexOf(cur) + 1) % order.length];
+      saveGfxPref(next);
+      applyGraphicsTier();
+      if (homeState) renderMap(homeState, null);
+      MarioAudioEngine.play('jump');
+    };
+  }
+
+  applyGraphicsTier();
+  MarioAudioEngine.updateButton();
   applySeason();
   renderScientist();
   renderDailyQuote();

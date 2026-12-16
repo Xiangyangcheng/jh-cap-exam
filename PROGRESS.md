@@ -1,5 +1,27 @@
 # jh-cap-exam 開發與維運進度 (PROGRESS.md)
 
+## 2026-12-16（第八輪）：日式瑪利歐銀河電影版地圖 ＋ 三級特效探測器 ＋ 零依賴 Web Audio 音效引擎與全端防呆除錯
+- **已更新檔案**：`~/jh-cap-exam/index.html`、`~/stitch-gemini-3d/index.html`、`~/central-ai-skills/skills/retro-mario-chiptune-audio/SKILL.md`。
+- **核心升級與除錯落地**：
+  1. **僅限地圖關卡的《超級瑪利歐銀河電影版》S 型星軌 (`renderMap`)**：6 站劇情關卡（🍄 蘑菇王國・星塵祭典 → 🔭 羅潔塔彗星天文台［基本 5 題］→ 🍯 蜂蜜王國・星之碎片［簡 5 題］→ 🛸 庫巴 Jr. 暗黑銀河艦隊［中 5 題］→ 🌋 星際黑洞・最終決戰［難 5 題］→ 🏰 銀河和平・段考大捷），搭配日式 Q 版瑪利歐角色平滑沿星軌移動、頂磚塊跳躍與點擊快速進入已解鎖層次；其餘頁面佈局維持手機 `100dvh` 單屏零滑動不變。
+  2. **三級硬體特效自適應分級器 (`probeGraphicsTier` / `detectDeviceEffectsSupport`)**：修正 Safari/平板 `deviceMemory === undefined` 誤判，精準分為 `off` / `lite` / `full` 三級（滿配粒子 `<= 18` 確保 `60fps`），地圖右上角附 `✨ 自動 / 完整 / 輕量 / 關閉` 切換鈕並安全存入 `localStorage`（附記憶體備援）。
+  3. **零依賴 Web Audio 合成器 (`MarioAudioEngine`)**：支援 `ensureAudioReady()` 喚醒 `suspended`/`interrupted`、全域 `{ passive: true }` `touchstart`/`pointerdown`/`keydown` 解鎖、`60ms` 同音節流、`activeOscillators <= 6` 上限與 `onended` 強制 `disconnect()`；內建 `jump`、`coin`、`starLaunch`、`stageClear`、`wrong` 五組音效與無聲視覺脈衝＋安全 `navigator.vibrate(12)` 雙重補位。
+  4. **跨站除錯 (`~/stitch-gemini-3d/index.html`)**：補齊無痕模式 `localStorage.setItem` 的 `try/catch` 防護、舊版 `<dialog>.showModal()` 降級、同步導入 `probeGraphicsTier()` 與輕量 `StitchAudio`，並支援接收 `scenario` 與 `mnemonic` 參數。
+- **待辦**：於外層 Termux 一次驗證並推送 `jh-cap-exam`、`stitch-gemini-3d` 與 `central-ai-skills`。
+
+## 2026-12-16（第七輪）：每日輪替科目 ＋「基本 5 題 → 簡／中／難」漸進加練 ＋ 前後台完整成績統計看板
+- **已更新檔案**：`index.html`、`backend/Code.gs`、`backend/README_GAS.md`。
+- **前台升級 (`index.html`)**：
+  1. **每日自動輪替主考科 (`DAILY_ROTATION`)**：週日跨科錯題總檢／週一國文／週二英文／週三數學／週四自然／週五社會／週六本週最弱科加強（依累計答對率自動判定），同步顯示於「今日任務」與「本週七日進度條」徽章，維持手機首頁 `100dvh` 單屏無滑動。
+  2. **「基本 5 題」＋「簡 > 中 > 難」三層次漸進挑戰**：題目正規化支援 `difficulty`（舊題自動推論歸類），嚴格鎖定每層上限 `MAX_QUESTIONS_PER_TIER = 5`；完成基本 5 題後依序解鎖「🌱 簡單 → ⚡ 中等 → 👑 困難 → 🏆 全制霸」。
+  3. **前台即時統計彈窗 (`#stats-modal-backdrop`)**：點擊「本週」卡片開啟，以純 CSS 進度條呈現今日完成層次、五科累計均分／答對率與三層次掌握度（全面使用 `safePct`/`safeAvg` 防除以零）。
+  4. **完整統計封包上報**：每次交卷立即傳送含 `weekdaySubject`、`tier`、`tierLabel`、`questionCount`、`wrongQuestions`、`subjectStats`、`tierStats` 的 `EXAM_SUBMITTED` 封包。
+- **後台升級 (`backend/Code.gs`)**：
+  1. `doPost(e)` 寫入「成績與錯題明細」（`submissionId` 去重）並即時重算「**後台成績統計總表**」（區塊 A 每日戰報／B 五科能力／C 基本＋簡中難三層次／D 高頻錯題 Top 10）與即時寄信通知。
+  2. `doGet(e)` 直接回傳手機／電腦適配的零外部依賴 HTML 後台統計看板（加 `?format=json` 回傳 JSON）。
+  3. `checkDailySubmissionAt2100()` 檢查今日是否已完成至少「基本 5 題（`tier === 'base'`）」，未完成即寄發緊急提醒信。
+- **待辦**：於外層 Termux 執行檢核與推送至 GitHub Pages，並將新版 `backend/Code.gs` 貼回 GAS 部署新版本。
+
 ## 2026-12-16（第六輪）：英文題目新增「📝 逐字稿備選模式（Transcript Fallback Mode）」
 - **已更新檔案**：`index.html`（維持零外部重型 CDN、手機 `100dvh` 單屏無滑動、三層語音容錯與既有前後台通知功能）。
 - **核心升級**：
