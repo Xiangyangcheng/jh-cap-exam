@@ -2,215 +2,843 @@
 <html lang="zh-Hant">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>闖關挑戰・國中會考</title>
 <link rel="preconnect" href="https://script.google.com" crossorigin>
 <link rel="preconnect" href="https://script.googleusercontent.com" crossorigin>
 <style>
-  * { box-sizing: border-box; }
+  *, *::before, *::after { box-sizing: border-box; }
   /* --theme/--theme-soft 為科目色（applyTheme 設定）；--season-* 為季節背景色，兩者互不干擾。 */
-  :root { --theme: #175cd3; --theme-soft: #eff4ff; --season-bg: #eef6ee; --season-map-top: #e8f5e9; --season-map-bottom: #fff8e1; --season-decor: #f9a8c9; }
-  body { margin: 0; font-family: system-ui, -apple-system, "PingFang TC", "Microsoft JhengHei", "Noto Sans TC", sans-serif; background: var(--season-bg); color: #1c2733; }
-  header { background: var(--theme); color: #fff; padding: 14px 16px; }
-  header h1 { font-size: 19px; margin: 0; }
-  header p { margin: 4px 0 0; font-size: 13px; opacity: .92; }
-  main { max-width: 720px; margin: 0 auto; padding: 16px 14px 48px; }
-  .card { background: #fff; border: 1px solid #dfe8df; border-radius: 16px; padding: 16px; margin-bottom: 14px; }
-  .card h2 { font-size: 17px; margin: 0 0 8px; }
-  .card p { margin: 6px 0; line-height: 1.6; font-size: 15px; }
+  :root {
+    --theme: #175cd3;
+    --theme-soft: #eff4ff;
+    --season-bg: #eef6ee;
+    --season-map-top: #e8f5e9;
+    --season-map-bottom: #fff8e1;
+    --season-decor: #f9a8c9;
+    --season-path: #b7c9a8;
+    --rx: 0deg;
+    --ry: 0deg;
+  }
+  html, body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    max-width: 100vw;
+    overflow-x: hidden;
+    min-height: 100dvh;
+    background: var(--season-bg);
+    color: #1c2733;
+    font-family: system-ui, -apple-system, "PingFang TC", "Microsoft JhengHei", "Noto Sans TC", sans-serif;
+    -webkit-text-size-adjust: 100%;
+  }
+  body {
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+
+  /* 頂部導覽列：手機 360px 自動折行不截斷，內建 48px 觸控友善「史迪奇陪讀室」快捷鈕 */
+  header {
+    background: linear-gradient(135deg, var(--theme), color-mix(in srgb, var(--theme) 82%, #0f172a));
+    color: #fff;
+    padding: 12px 14px;
+    box-shadow: 0 4px 14px rgba(15, 23, 42, .16);
+    position: sticky;
+    top: 0;
+    z-index: 40;
+  }
+  .header-inner {
+    max-width: 1240px;
+    margin: 0 auto;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+  .header-brand { min-width: 0; flex: 1 1 200px; }
+  header h1 { font-size: 19px; margin: 0; line-height: 1.25; }
+  header p { margin: 3px 0 0; font-size: 13px; opacity: .92; line-height: 1.35; }
+  .header-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+  }
+  .stitch-top-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    min-height: 48px;
+    min-width: 48px;
+    padding: 10px 14px;
+    border-radius: 12px;
+    border: 1.5px solid rgba(255, 255, 255, .45);
+    background: rgba(255, 255, 255, .16);
+    color: #fff;
+    font-size: 14px;
+    font-weight: 800;
+    text-decoration: none;
+    cursor: pointer;
+    box-shadow: 0 3px 0 rgba(15, 23, 42, .24);
+    transition: transform .16s ease, background .16s ease;
+    white-space: nowrap;
+  }
+  .stitch-top-btn:active { transform: translateY(2px); }
+
+  /* 根容器與響應式佈局：手機單欄 / 平板直式寬版置中 / 平板橫式雙欄分割 HUD (45% / 55%) */
+  main.app-shell {
+    width: 100%;
+    max-width: 780px;
+    margin: 0 auto;
+    padding: 14px 12px calc(36px + env(safe-area-inset-bottom, 0px));
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .hud-left, .hud-right {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    min-width: 0;
+    width: 100%;
+  }
+  .card {
+    background: #fff;
+    border: 1px solid #dfe8df;
+    border-radius: 16px;
+    padding: 16px;
+    margin: 0;
+    min-width: 0;
+    box-shadow: 0 4px 14px rgba(15, 23, 42, .06);
+  }
+  .card h2 { font-size: 17px; margin: 0 0 8px; line-height: 1.35; }
+  .card p { margin: 6px 0; line-height: 1.6; font-size: 15px; overflow-wrap: anywhere; }
   .muted { color: #64748b; font-size: 13px; }
-  .countdown { font-size: 28px; font-weight: 800; line-height: 1.3; margin: 4px 0; color: #b42318; }
-  .exam-dates { font-size: 16px; font-weight: 700; line-height: 1.7; }
-  /* 科學家人物卡（日式插畫風原創 SVG，每日輪替） */
-  .scientist-card { display: flex; align-items: center; gap: 14px; padding: 12px 16px; }
-  .scientist-avatar { flex: 0 0 auto; width: 84px; height: 84px; border-radius: 50%; overflow: hidden; }
+  .countdown { font-size: 26px; font-weight: 800; line-height: 1.3; margin: 2px 0 4px; color: #b42318; }
+  .exam-dates { font-size: 15px; font-weight: 700; line-height: 1.65; overflow-wrap: anywhere; }
+
+  /* 同步／離線降級提示列 */
+  .sync-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin-top: 8px;
+    padding: 5px 10px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 700;
+    background: #ecfdf5;
+    color: #065f46;
+    border: 1px solid #a7f3d0;
+    max-width: 100%;
+  }
+  .sync-pill.offline {
+    background: #fffbeb;
+    color: #92400e;
+    border-color: #fde68a;
+  }
+
+  /* 科學家人物卡 */
+  .scientist-card { display: flex; align-items: center; gap: 12px; padding: 12px 14px; }
+  .scientist-avatar { flex: 0 0 auto; width: 78px; height: 78px; border-radius: 50%; overflow: hidden; box-shadow: 0 4px 10px rgba(15, 23, 42, .12); }
   .scientist-avatar svg { display: block; width: 100%; height: 100%; }
-  .scientist-info { min-width: 0; }
+  .scientist-info { min-width: 0; flex: 1; }
   .scientist-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-  .scientist-name { font-size: 18px; font-weight: 800; }
+  .scientist-name { font-size: 17px; font-weight: 800; }
   .scientist-field { font-size: 12px; font-weight: 700; border-radius: 999px; padding: 2px 10px; color: #fff; }
   .scientist-field.physics { background: #2563eb; }
   .scientist-field.chemistry { background: #7c3aed; }
   .scientist-field.nature { background: #16a34a; }
-  .scientist-desc { margin: 4px 0 0; font-size: 15px; line-height: 1.6; color: #334155; }
+  .scientist-desc { margin: 4px 0 0; font-size: 14px; line-height: 1.55; color: #334155; }
   .scientist-tag { font-size: 12px; color: #94a3b8; margin-top: 2px; }
   .scientist-bob { animation: hero-bob 2.4s ease-in-out infinite; }
-  /* 闖關地圖 */
-  .map-wrap { background: linear-gradient(180deg, var(--season-map-top), var(--season-map-bottom)); border-radius: 14px; padding: 6px 2px; contain: layout paint; }
-  .season-label { margin-left: auto; font-weight: 700; color: #475569; }
-  /* 季節裝飾緩降／漂移：輕量 transform 動畫，reduced-motion 與分頁隱藏時停用（見下方）。 */
+
+  /* 今日科學家名言跑馬燈 */
+  .daily-quote { overflow: hidden; background: var(--theme-soft); border: 1px solid var(--theme); border-radius: 999px; margin: 0 0 10px; padding: 7px 0; }
+  .quote-track { display: flex; width: max-content; max-width: none; animation: quote-marquee 22s linear infinite; will-change: transform; }
+  .quote-track span { white-space: nowrap; padding-right: 56px; font-size: 14px; font-weight: 700; color: var(--theme); }
+  @keyframes quote-marquee { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+
+  /* 純 CSS 3D 立體浮島地圖（零外部 WebGL CDN，純 perspective / preserve-3d + GPU transform/opacity） */
+  .map-3d-viewport {
+    position: relative;
+    perspective: 960px;
+    border-radius: 16px;
+    overflow: hidden;
+    background: linear-gradient(180deg, var(--season-map-top), var(--season-map-bottom));
+    border: 1.5px solid rgba(148, 163, 184, .35);
+    padding: 14px 10px 18px;
+    contain: layout paint;
+  }
+  .map-3d-scene {
+    position: relative;
+    transform-style: preserve-3d;
+    transform: rotateX(var(--rx)) rotateY(var(--ry));
+    transition: transform .25s ease-out;
+  }
+  .map-bg-decor {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    overflow: hidden;
+    opacity: .75;
+  }
+  .map-bg-decor svg { display: block; width: 100%; height: 100%; }
   .season-drift { transform-box: fill-box; animation: season-drift 5s ease-in-out infinite alternate; }
   @keyframes season-drift { from { transform: translateY(0); } to { transform: translateY(7px); } }
-  .map-wrap svg { display: block; width: 100%; height: auto; }
-  /* 今日科學家名言跑馬燈：地圖人物上方，不遮擋關卡、不增加按鍵 */
-  .daily-quote { overflow: hidden; background: var(--theme-soft); border: 1px solid var(--theme); border-radius: 999px; margin: 0 0 8px; padding: 7px 0; }
-  .quote-track { display: flex; width: max-content; max-width: none; animation: quote-marquee 20s linear infinite; will-change: transform; }
-  .quote-track span { white-space: nowrap; padding-right: 56px; font-size: 15px; font-weight: 700; color: var(--theme); }
-  @keyframes quote-marquee { from { transform: translateX(0); } to { transform: translateX(-50%); } }
-  .map-legend { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 13px; color: #475569; margin-top: 8px; }
-  .map-current-ring { transform-origin: center; transform-box: fill-box; animation: map-pulse 1.6s ease-in-out infinite; }
-  @keyframes map-pulse { 0%,100% { opacity: .35; transform: scale(1); } 50% { opacity: .9; transform: scale(1.16); } }
-  /* 原創主角：站立輕跳與過關移動（transform 動畫，輕量） */
-  .hero-bob { animation: hero-bob 1.2s ease-in-out infinite; }
-  @keyframes hero-bob { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-4px); } }
   .cloud-drift { animation: cloud-drift 9s ease-in-out infinite alternate; }
   @keyframes cloud-drift { from { transform: translateX(0); } to { transform: translateX(10px); } }
-  .level-track { position: relative; padding-top: 34px; }
+
+  /* 垂直 S 型 3D 立體階梯浮島路徑（手機 360px 零水平溢出，平板/桌面自動展開立體交錯） */
+  .island-path {
+    position: relative;
+    z-index: 2;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    padding: 6px 4px;
+  }
+  .island-row {
+    display: flex;
+    align-items: center;
+    width: 100%;
+    min-width: 0;
+    position: relative;
+  }
+  .island-row.align-left { justify-content: flex-start; padding-right: 12%; }
+  .island-row.align-center { justify-content: center; padding: 0 4%; }
+  .island-row.align-right { justify-content: flex-end; padding-left: 12%; }
+
+  /* 連接階梯光點線 */
+  .island-row:not(:last-child)::after {
+    content: "";
+    position: absolute;
+    left: 50%;
+    bottom: -14px;
+    width: 6px;
+    height: 16px;
+    transform: translateX(-50%);
+    background: repeating-linear-gradient(180deg, var(--season-path) 0 5px, transparent 5px 9px);
+    border-radius: 99px;
+    pointer-events: none;
+  }
+
+  .island-node {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    max-width: 280px;
+    min-height: 62px;
+    min-width: 48px;
+    padding: 10px 14px;
+    border-radius: 18px;
+    border: 2px solid rgba(255, 255, 255, .85);
+    background: linear-gradient(165deg, #ffffff 0%, #f8fafc 100%);
+    color: #1c2733;
+    text-align: left;
+    cursor: pointer;
+    transform-style: preserve-3d;
+    transform: translateZ(0);
+    box-shadow:
+      0 6px 0 #cbd5e1,
+      0 12px 20px rgba(15, 23, 42, .14),
+      inset 0 2px 0 rgba(255, 255, 255, .95);
+    transition: transform .18s cubic-bezier(.22, 1, .36, 1), box-shadow .18s ease;
+  }
+  .island-node.pop-bounce {
+    animation: island-bounce .42s cubic-bezier(.22, 1.4, .36, 1);
+  }
+  @keyframes island-bounce {
+    0% { transform: translateY(0) scale(1); }
+    35% { transform: translateY(-7px) scale(1.03); }
+    70% { transform: translateY(2px) scale(.98); }
+    100% { transform: translateY(0) scale(1); }
+  }
+  .island-node.done {
+    background: linear-gradient(165deg, #f0fdf4 0%, #dcfce7 100%);
+    border-color: #86efac;
+    box-shadow:
+      0 6px 0 #16a34a,
+      0 12px 18px rgba(22, 163, 74, .2),
+      inset 0 2px 0 rgba(255, 255, 255, .9);
+  }
+  .island-node.current {
+    background: linear-gradient(165deg, #ffffff 0%, var(--theme-soft) 100%);
+    border-color: var(--theme);
+    box-shadow:
+      0 7px 0 var(--theme),
+      0 0 0 4px color-mix(in srgb, var(--theme) 22%, transparent),
+      0 16px 26px rgba(15, 23, 42, .22);
+    animation: island-float 2.4s ease-in-out infinite;
+  }
+  @keyframes island-float {
+    0%, 100% { transform: translateY(0) translateZ(8px); }
+    50% { transform: translateY(-5px) translateZ(14px); }
+  }
+  .island-node.locked {
+    background: linear-gradient(165deg, #f8fafc 0%, #e2e8f0 100%);
+    border-style: dashed;
+    border-color: #94a3b8;
+    color: #475569;
+    box-shadow:
+      0 5px 0 #94a3b8,
+      0 8px 14px rgba(15, 23, 42, .1);
+  }
+  .island-node.flag {
+    background: linear-gradient(165deg, #fff5f5 0%, #fee2e2 100%);
+    border-color: #ef4444;
+    box-shadow:
+      0 7px 0 #b91c1c,
+      0 14px 24px rgba(185, 28, 28, .22),
+      inset 0 2px 0 rgba(255, 255, 255, .92);
+  }
+  .island-node:active {
+    transform: translateY(3px);
+  }
+  .island-badge {
+    flex: 0 0 48px;
+    width: 48px;
+    height: 48px;
+    border-radius: 14px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 20px;
+    font-weight: 800;
+    background: #e2e8f0;
+    color: #334155;
+    box-shadow: inset 0 -2px 0 rgba(15, 23, 42, .12);
+    overflow: hidden;
+  }
+  .island-node.done .island-badge { background: #16a34a; color: #fff; }
+  .island-node.current .island-badge { background: var(--theme-soft); border: 2px solid var(--theme); }
+  .island-node.flag .island-badge { background: #fff; border: 2px solid #fca5a5; }
+  .island-badge svg { display: block; width: 42px; height: 42px; }
+  .island-meta { min-width: 0; flex: 1; }
+  .island-title {
+    font-size: 15px;
+    font-weight: 800;
+    line-height: 1.3;
+    color: #0f172a;
+    overflow-wrap: anywhere;
+  }
+  .island-sub {
+    font-size: 12.5px;
+    font-weight: 600;
+    color: #475569;
+    margin-top: 2px;
+    overflow-wrap: anywhere;
+  }
+  .island-node.current .island-sub { color: var(--theme); font-weight: 700; }
+  .island-node.flag .island-title { color: #991b1b; }
+
+  .map-legend { display: flex; flex-wrap: wrap; gap: 6px 12px; font-size: 13px; color: #475569; margin-top: 10px; }
+  .season-label { margin-left: auto; font-weight: 700; color: #475569; }
+  .map-toast {
+    margin-top: 8px;
+    padding: 8px 12px;
+    border-radius: 10px;
+    background: var(--theme-soft);
+    color: var(--theme);
+    font-size: 13px;
+    font-weight: 700;
+    border: 1px solid color-mix(in srgb, var(--theme) 30%, transparent);
+  }
+
+  /* 輕量 CSS 彩帶慶祝粒子（GPU transform + opacity，自動清除零洩漏） */
+  .confetti-layer {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    overflow: hidden;
+    z-index: 90;
+  }
+  .confetti-piece {
+    position: absolute;
+    top: -12px;
+    width: 10px;
+    height: 14px;
+    border-radius: 3px;
+    opacity: .95;
+    animation: confetti-fall 1.35s cubic-bezier(.2, .65, .35, 1) forwards;
+    will-change: transform, opacity;
+  }
+  @keyframes confetti-fall {
+    0% { transform: translate3d(0, 0, 0) rotate(0deg); opacity: 1; }
+    100% { transform: translate3d(var(--dx, 0px), 78vh, 0) rotate(540deg); opacity: 0; }
+  }
+
+  /* 原創主角：站立輕跳與過關移動 */
+  .hero-bob { animation: hero-bob 1.2s ease-in-out infinite; }
+  @keyframes hero-bob { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-4px); } }
+  .level-track { position: relative; padding-top: 38px; display: flex; justify-content: space-between; align-items: center; gap: 8px; padding-left: 4%; padding-right: 4%; flex-wrap: nowrap; overflow-x: auto; }
   .level-hero { position: absolute; top: 0; width: 36px; height: 36px; margin-left: -18px; transition: left .65s ease-in-out; pointer-events: none; z-index: 2; }
   .level-hero svg { display: block; width: 36px; height: 36px; overflow: visible; }
   .level-hero.hop svg { animation: hero-hop .65s ease-in-out; }
   @keyframes hero-hop { 0% { transform: translateY(0); } 35% { transform: translateY(-18px) rotate(-6deg); } 70% { transform: translateY(-6px) rotate(4deg); } 100% { transform: translateY(0); } }
-  .task-line { font-size: 18px; font-weight: 700; line-height: 1.7; }
+
+  /* 按鈕：全面遵守 min-height: 48px; min-width: 48px; 間距 >= 8px */
+  .task-line { font-size: 17px; font-weight: 700; line-height: 1.65; }
   .task-line .subject { color: var(--theme); }
-  .big-btn { display: block; width: 100%; min-height: 60px; border: none; border-radius: 14px; background: var(--theme); color: #fff; font-size: 18px; font-weight: 700; margin: 10px 0 0; padding: 12px; cursor: pointer; }
-  .big-btn:disabled { background: #cbd5e1; color: #64748b; cursor: default; }
-  .big-btn.secondary { background: #fff; color: var(--theme); border: 1.5px solid var(--theme); }
-  .big-btn.danger { background: #b42318; }
+  .big-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    width: 100%;
+    min-height: 54px;
+    min-width: 48px;
+    border: none;
+    border-radius: 14px;
+    background: var(--theme);
+    color: #fff;
+    font-size: 17px;
+    font-weight: 800;
+    margin: 10px 0 0;
+    padding: 12px 16px;
+    cursor: pointer;
+    box-shadow: 0 4px 0 color-mix(in srgb, var(--theme) 68%, #0f172a);
+    transition: transform .15s ease;
+  }
+  .big-btn:active:not(:disabled) { transform: translateY(2px); }
+  .big-btn:disabled { background: #cbd5e1; color: #64748b; box-shadow: none; cursor: default; }
+  .big-btn.secondary { background: #fff; color: var(--theme); border: 2px solid var(--theme); box-shadow: 0 3px 0 rgba(15, 23, 42, .08); }
+  .big-btn.danger { background: #b42318; box-shadow: 0 4px 0 #7f1d1d; }
+
   /* 本週時間軸 */
-  .week-wrap { position: relative; overflow: hidden; border-radius: 12px; padding: 14px 8px 10px; background: #fff; }
-  .month-watermark { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: clamp(56px, 16vw, 96px); font-weight: 800; color: rgba(100,116,139,.13); pointer-events: none; white-space: nowrap; }
-  .week { position: relative; display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; }
-  .day { min-height: 72px; border-radius: 10px; padding: 8px 2px; text-align: center; border: 2px solid transparent; }
-  .day .wd { font-size: 13px; font-weight: 700; }
-  .day .md { font-size: 12px; margin-top: 2px; }
-  .day .dn { font-size: 20px; font-weight: 800; line-height: 1.2; }
+  .week-wrap { position: relative; overflow: hidden; border-radius: 12px; padding: 12px 6px 10px; background: #fff; }
+  .month-watermark { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: clamp(48px, 14vw, 88px); font-weight: 800; color: rgba(100,116,139,.13); pointer-events: none; white-space: nowrap; }
+  .week { position: relative; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 5px; }
+  .day { min-width: 0; min-height: 66px; border-radius: 10px; padding: 6px 2px; text-align: center; border: 2px solid transparent; }
+  .day .wd { font-size: 12px; font-weight: 700; }
+  .day .md { font-size: 11px; margin-top: 2px; }
+  .day .dn { font-size: 18px; font-weight: 800; line-height: 1.2; }
   .day.past { background: #e5e7eb; color: #6b7280; }
   .day.today { background: #16a34a; color: #fff; }
   .day.future { background: #fde047; color: #713f12; }
   .day.exam { background: #dc2626; color: #fff; }
   .day.exam.today { border-color: #14532d; box-shadow: 0 0 0 3px #86efac inset; }
+
   /* 考試：一關一題 */
-  .level-nodes { margin: 0 0 12px; }
-  .level-track { display: flex; justify-content: space-between; align-items: center; padding-left: 6%; padding-right: 6%; }
-  .level-node { width: 44px; height: 44px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 16px; font-weight: 800; background: #e2e8f0; color: #64748b; border: 3px solid transparent; }
-  .level-node.current { background: #fff; color: var(--theme); border-color: var(--theme); box-shadow: 0 0 0 3px var(--theme-soft); animation: node-pulse 1.6s ease-in-out infinite; }
+  .level-nodes { margin: 0 0 10px; }
+  .level-node {
+    flex: 0 0 auto;
+    min-width: 48px;
+    min-height: 48px;
+    width: 48px;
+    height: 48px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 16px;
+    font-weight: 800;
+    background: #e2e8f0;
+    color: #64748b;
+    border: 3px solid transparent;
+    box-shadow: 0 3px 0 rgba(15, 23, 42, .12);
+  }
+  .level-node.current { background: #fff; color: var(--theme); border-color: var(--theme); box-shadow: 0 0 0 3px var(--theme-soft), 0 4px 10px rgba(15, 23, 42, .15); animation: node-pulse 1.6s ease-in-out infinite; }
   .level-node.locked { background: #f1f5f9; color: #94a3b8; border: 3px dashed #cbd5e1; }
   .level-node.passed { background: #16a34a; color: #fff; animation: node-pop .45s ease-out; }
-  @keyframes node-pulse { 0%,100% { transform: scale(1); } 50% { transform: scale(1.1); } }
-  @keyframes node-pop { 0% { transform: scale(.65) rotate(-10deg); } 65% { transform: scale(1.22) rotate(5deg); } 100% { transform: scale(1); } }
+  @keyframes node-pulse { 0%,100% { transform: scale(1); } 50% { transform: scale(1.08); } }
+  @keyframes node-pop { 0% { transform: scale(.65) rotate(-10deg); } 65% { transform: scale(1.18) rotate(5deg); } 100% { transform: scale(1); } }
   .level-node.retry { background: #fef3c7; color: #b45309; border-color: #f59e0b; }
   .level-node.done-neutral { background: var(--theme); color: #fff; }
-  .level-caption { font-size: 15px; font-weight: 700; margin: 0 0 10px; }
-  .question { background: #fff; border: 1px solid #dfe8df; border-radius: 16px; padding: 16px; margin-bottom: 14px; }
-  .question h2 { font-size: 18px; line-height: 1.7; margin: 0 0 8px; }
+  .level-caption { font-size: 14.5px; font-weight: 700; margin: 0 0 10px; line-height: 1.5; }
+  .question { background: #fff; border: 1px solid #dfe8df; border-radius: 16px; padding: 16px; margin-bottom: 12px; min-width: 0; }
+  .question h2 { font-size: 17.5px; line-height: 1.7; margin: 0 0 10px; overflow-wrap: anywhere; }
   .qno { font-size: 14px; color: var(--theme); font-weight: 800; margin-bottom: 6px; }
-  .opt { display: block; width: 100%; text-align: left; min-height: 56px; border: 1.5px solid #cbd5e1; background: #fff; border-radius: 12px; font-size: 16px; line-height: 1.5; padding: 12px 14px; margin: 8px 0; cursor: pointer; }
+  .opt {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    width: 100%;
+    text-align: left;
+    min-height: 54px;
+    min-width: 48px;
+    border: 1.5px solid #cbd5e1;
+    background: #fff;
+    border-radius: 12px;
+    font-size: 15.5px;
+    line-height: 1.5;
+    padding: 12px 14px;
+    margin: 9px 0;
+    cursor: pointer;
+    overflow-wrap: anywhere;
+  }
   .opt[aria-pressed="true"] { border-color: var(--theme); background: var(--theme-soft); box-shadow: 0 0 0 2px var(--theme-soft) inset; }
-  .opt .key { display: inline-block; width: 26px; height: 26px; line-height: 26px; text-align: center; border-radius: 50%; background: #e2e8f0; margin-right: 8px; font-weight: 700; }
+  .opt .key { flex: 0 0 28px; width: 28px; height: 28px; line-height: 28px; text-align: center; border-radius: 50%; background: #e2e8f0; font-weight: 800; }
   .opt[aria-pressed="true"] .key { background: var(--theme); color: #fff; }
-  .opt:disabled { cursor: default; opacity: .85; }
+  .opt:disabled { cursor: default; opacity: .88; }
   .opt.correct { border-color: #16a34a; background: #dcfce7; }
   .opt.correct .key { background: #16a34a; color: #fff; }
   .opt.wrong { border-color: #dc2626; background: #fee2e2; }
   .opt.wrong .key { background: #dc2626; color: #fff; }
-  .feedback { border-radius: 14px; padding: 14px 16px; margin: 12px 0; font-size: 16px; line-height: 1.7; }
+
+  .feedback { border-radius: 14px; padding: 14px 16px; margin: 12px 0; font-size: 15.5px; line-height: 1.65; overflow-wrap: anywhere; }
   .feedback.good { background: #dcfce7; border: 1.5px solid #16a34a; animation: feedback-pop .45s ease-out; }
   @keyframes feedback-pop { 0% { transform: translateY(8px) scale(.98); opacity: .45; } 65% { transform: translateY(-2px) scale(1.01); } 100% { transform: none; opacity: 1; } }
   .feedback.bad { background: #fef3c7; border: 1.5px solid #f59e0b; }
   .feedback.neutral { background: var(--theme-soft); border: 1.5px solid var(--theme); }
-  .feedback .fb-title { font-size: 19px; font-weight: 800; }
-  .score { font-size: 52px; font-weight: 800; line-height: 1; margin: 8px 0; }
-  .pass { color: #15803d; } .fail { color: #b42318; }
-  .review-item { border: 1px solid #e2e8f0; border-radius: 10px; padding: 12px; margin: 10px 0; }
-  .review-item.wrong { border-color: #fca5a5; background: #fef2f2; }
-  .review-item h3 { font-size: 15px; margin: 0 0 6px; line-height: 1.6; }
-  .review-item p { font-size: 14px; margin: 4px 0; line-height: 1.6; }
-  .chart-btn { margin: 8px 0 4px; padding: 10px 16px; border: 1.5px solid var(--theme); border-radius: 999px; background: #fff; color: var(--theme); font-size: 15px; font-weight: 700; cursor: pointer; }
-  .chart-box { margin: 10px 0 4px; }
-  .chart-box iframe { width: 100%; height: 72vh; border: 1px solid #e2e8f0; border-radius: 12px; background: #f8fafc; }
+  .feedback .fb-title { font-size: 18px; font-weight: 800; margin-bottom: 4px; }
+
+  .score { font-size: 46px; font-weight: 800; line-height: 1.1; margin: 6px 0; }
+  .pass { color: #15803d; }
+  .fail { color: #b42318; }
+
+  /* 自適應高度 3D 翻轉記憶卡（CSS Grid 疊層：卡片高度隨正反兩面最長內容自動撐開，手機絕不截斷或溢出） */
+  .flip-list { display: flex; flex-direction: column; gap: 14px; }
+  .flip-card {
+    perspective: 1100px;
+    width: 100%;
+    min-width: 0;
+  }
+  .flip-inner {
+    display: grid;
+    width: 100%;
+    transform-style: preserve-3d;
+    transition: transform .55s cubic-bezier(.22, 1, .36, 1);
+  }
+  .flip-inner > * {
+    grid-area: 1 / 1;
+    min-width: 0;
+  }
+  .flip-card.is-flipped .flip-inner {
+    transform: rotateY(180deg);
+  }
+  .flip-face {
+    backface-visibility: hidden;
+    -webkit-backface-visibility: hidden;
+    border-radius: 16px;
+    padding: 15px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 10px;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  .flip-front {
+    background: linear-gradient(180deg, #fffafa 0%, #fef2f2 100%);
+    border: 2px solid #fca5a5;
+    box-shadow: 0 5px 0 #fca5a5, 0 10px 18px rgba(185, 28, 28, .1);
+  }
+  .flip-back {
+    background: linear-gradient(180deg, #f0f9ff 0%, #e0f2fe 100%);
+    border: 2px solid #38bdf8;
+    box-shadow: 0 5px 0 #0284c7, 0 10px 18px rgba(2, 132, 199, .14);
+    transform: rotateY(180deg);
+  }
+  .flip-card:not(.is-flipped) .flip-back { pointer-events: none; }
+  .flip-card.is-flipped .flip-front { pointer-events: none; }
+  .flip-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .subject-chip {
+    display: inline-flex;
+    align-items: center;
+    padding: 4px 10px;
+    border-radius: 999px;
+    font-size: 12.5px;
+    font-weight: 800;
+    background: var(--theme);
+    color: #fff;
+  }
+  .topic-chip {
+    display: inline-flex;
+    align-items: center;
+    padding: 4px 10px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 700;
+    background: #fff;
+    color: #334155;
+    border: 1px solid #cbd5e1;
+  }
+  .flip-q { font-size: 15.5px; font-weight: 800; line-height: 1.65; margin: 0; color: #0f172a; }
+  .ans-strip {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: 10px 12px;
+    border-radius: 10px;
+    background: rgba(255, 255, 255, .85);
+    border: 1px solid #fecaca;
+    font-size: 14px;
+  }
+  .feynman-box {
+    background: rgba(255, 255, 255, .92);
+    border-radius: 12px;
+    padding: 12px 14px;
+    border-left: 4px solid #0284c7;
+    font-size: 14.5px;
+    line-height: 1.7;
+    color: #0f172a;
+  }
+  .flip-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 4px;
+  }
+  .flip-btn, .chart-btn, .stitch-cta-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    min-height: 48px;
+    min-width: 48px;
+    padding: 10px 14px;
+    border-radius: 12px;
+    font-size: 14.5px;
+    font-weight: 800;
+    cursor: pointer;
+    text-decoration: none;
+    transition: transform .15s ease;
+  }
+  .flip-btn {
+    flex: 1 1 100%;
+    border: none;
+    background: var(--theme);
+    color: #fff;
+    box-shadow: 0 4px 0 color-mix(in srgb, var(--theme) 68%, #0f172a);
+  }
+  .flip-btn.back-toggle {
+    background: #fff;
+    color: #0369a1;
+    border: 2px solid #0284c7;
+    box-shadow: 0 3px 0 rgba(2, 132, 199, .2);
+  }
+  .stitch-cta-btn {
+    flex: 1 1 100%;
+    border: none;
+    background: linear-gradient(135deg, #2563eb 0%, #7c3aed 100%);
+    color: #fff;
+    font-size: 15px;
+    box-shadow: 0 5px 0 #4c1d95, 0 10px 18px rgba(76, 29, 149, .26);
+  }
+  .stitch-cta-btn:active, .flip-btn:active, .chart-btn:active { transform: translateY(2px); }
+  .chart-btn {
+    flex: 1 1 140px;
+    border: 1.5px solid var(--theme);
+    background: #fff;
+    color: var(--theme);
+  }
+  .chart-box { margin: 8px 0 0; width: 100%; }
+  .chart-box iframe { width: 100%; height: 64vh; border: 1px solid #e2e8f0; border-radius: 12px; background: #f8fafc; }
   .chart-fallback { font-size: 14px; color: #475569; }
-  .weak-row { display: flex; justify-content: space-between; gap: 8px; padding: 10px 2px; border-bottom: 1px solid #eef2f0; font-size: 15px; }
-  .badge { border-radius: 999px; padding: 2px 10px; font-size: 13px; white-space: nowrap; }
+
+  .weak-row { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; padding: 10px 2px; border-bottom: 1px solid #eef2f0; font-size: 15px; }
+  .badge { border-radius: 999px; padding: 3px 10px; font-size: 13px; white-space: nowrap; font-weight: 700; }
   .badge.good { background: #dcfce7; color: #15803d; }
   .badge.mid { background: #fef9c3; color: #854d0e; }
   .badge.bad { background: #fee2e2; color: #b42318; }
   .badge.na { background: #e2e8f0; color: #475569; }
-  .error { background: #fef2f2; border: 1px solid #fca5a5; color: #7f1d1d; border-radius: 10px; padding: 12px; margin: 12px 0; font-size: 15px; line-height: 1.6; }
+  .error { background: #fef2f2; border: 1.5px solid #fca5a5; color: #7f1d1d; border-radius: 12px; padding: 12px 14px; margin: 0; font-size: 14.5px; line-height: 1.6; }
   .hidden { display: none !important; }
   audio { width: 100%; margin: 8px 0; }
   .transcript { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 12px; font-size: 15px; line-height: 1.7; white-space: pre-wrap; }
   .transcript-box { margin: 8px 0; }
-  .transcript-box summary { cursor: pointer; font-weight: 700; padding: 8px 2px; }
-  body.anim-paused .map-current-ring, body.anim-paused .level-node.current, body.anim-paused .season-drift, body.anim-paused .hero-bob, body.anim-paused .cloud-drift, body.anim-paused .scientist-bob, body.anim-paused .quote-track { animation-play-state: paused; }
+  .transcript-box summary { cursor: pointer; font-weight: 700; padding: 10px 4px; min-height: 48px; display: flex; align-items: center; }
+
+  /* 行動與平板直式下：作答或檢視成績時收合左側地圖專心刷題，避免多餘長捲動 */
+  body.mode-quiz .hud-left,
+  body.mode-result .hud-left {
+    display: none;
+  }
+
+  /* 平板橫式（768px~1280px 及桌面寬螢幕）自動切換為雙欄分割 HUD：左側 45% 3D 地圖 + 右側 55% 操作區 */
+  @media (min-width: 768px) and (orientation: landscape), (min-width: 1024px) {
+    main.app-shell {
+      max-width: 1240px;
+      padding: 18px 18px calc(36px + env(safe-area-inset-bottom, 0px));
+      display: grid;
+      grid-template-columns: minmax(0, 45%) minmax(0, 55%);
+      gap: 18px;
+      align-items: start;
+    }
+    body.mode-quiz .hud-left,
+    body.mode-result .hud-left {
+      display: flex;
+      position: sticky;
+      top: 86px;
+    }
+    .island-row.align-left { padding-right: 16%; }
+    .island-row.align-right { padding-left: 16%; }
+  }
+
+  /* 平板直式（768px~1023px portrait）：寬版置中卡片流 */
+  @media (min-width: 768px) and (orientation: portrait) {
+    main.app-shell {
+      max-width: 760px;
+      padding: 18px 20px calc(40px + env(safe-area-inset-bottom, 0px));
+    }
+    .island-node { max-width: 380px; }
+  }
+
+  /* 手機窄螢幕微調（360px~430px）確保 0 水平捲軸且所有熱區 >= 48px */
+  @media (max-width: 430px) {
+    .countdown { font-size: 23px; }
+    .island-row.align-left { padding-right: 6%; }
+    .island-row.align-right { padding-left: 6%; }
+    .island-node { max-width: 100%; padding: 10px 12px; }
+    .scientist-avatar { width: 68px; height: 68px; }
+    .scientist-name { font-size: 16px; }
+    .day { min-height: 60px; padding: 5px 1px; }
+    .day .dn { font-size: 16px; }
+  }
+
+  /* 僅桌面精準游標啟用微幅 3D 懸停浮起，絕不在觸控裝置觸發連續抖動 */
+  @media (hover: hover) and (pointer: fine) {
+    .island-node:hover {
+      transform: translateY(-4px) translateZ(10px);
+    }
+    .stitch-top-btn:hover {
+      background: rgba(255, 255, 255, .26);
+      transform: translateY(-1px);
+    }
+  }
+
+  body.anim-paused .island-node.current,
+  body.anim-paused .level-node.current,
+  body.anim-paused .season-drift,
+  body.anim-paused .hero-bob,
+  body.anim-paused .cloud-drift,
+  body.anim-paused .scientist-bob,
+  body.anim-paused .quote-track {
+    animation-play-state: paused;
+  }
+
+  /* 尊重系統減少動態偏好：自動降級為清晰立體靜態卡片 */
   @media (prefers-reduced-motion: reduce) {
-    .map-current-ring, .level-node.current, .level-node.passed, .feedback.good, .season-drift, .hero-bob, .cloud-drift, .scientist-bob, .level-hero.hop svg, .quote-track { animation: none; }
+    .island-node.current,
+    .island-node.pop-bounce,
+    .level-node.current,
+    .level-node.passed,
+    .feedback.good,
+    .season-drift,
+    .hero-bob,
+    .cloud-drift,
+    .scientist-bob,
+    .level-hero.hop svg,
+    .quote-track,
+    .confetti-piece {
+      animation: none !important;
+    }
+    .map-3d-scene, .level-hero, .flip-inner { transition: none !important; }
     .quote-track { width: auto; justify-content: center; }
     .quote-track span { white-space: normal; text-align: center; padding: 0 14px; }
     .quote-track span[aria-hidden="true"] { display: none; }
-    .level-hero { transition: none; }
-  }
-  @media (max-width: 420px) {
-    .day { min-height: 64px; padding: 6px 1px; }
-    .day .dn { font-size: 17px; }
-    .countdown { font-size: 24px; }
-    .level-node { width: 38px; height: 38px; font-size: 14px; }
-    .scientist-avatar { width: 72px; height: 72px; }
-    .scientist-name { font-size: 16px; }
+    .flip-card.is-flipped .flip-inner { transform: none; }
+    .flip-card:not(.is-flipped) .flip-back { display: none; }
+    .flip-card.is-flipped .flip-front { display: none; }
+    .flip-back { transform: none; }
   }
 </style>
 </head>
-<body>
+<body class="mode-home">
 <header>
-  <h1>闖關挑戰</h1>
-  <p>一關一關往前走，終極目標：國中會考</p>
+  <div class="header-inner">
+    <div class="header-brand">
+      <h1>闖關挑戰・國中會考</h1>
+      <p>一關一關往前走，終極目標：國中會考</p>
+    </div>
+    <div class="header-actions">
+      <button class="stitch-top-btn" id="btn-stitch-top" type="button" aria-label="前往史迪奇與 Gemini 陪讀室">
+        🤖 史迪奇陪讀室
+      </button>
+    </div>
+  </div>
 </header>
-<main>
-  <div id="view-home">
+
+<main class="app-shell">
+  <!-- 左側 HUD（平板橫式佔 45% 常駐 3D 地圖；手機/平板直式在首頁顯示、作答時自動收合專心刷題） -->
+  <aside class="hud-left" aria-label="闖關地圖與倒數儀表板">
     <div class="card">
       <div class="countdown" id="countdown"></div>
       <div class="exam-dates" id="exam-dates">第三次考試：2027-01-14、2027-01-15、2027-01-18</div>
+      <div class="sync-pill" id="sync-pill" role="status">☁️ 題庫連線準備中…</div>
     </div>
+
     <div class="card scientist-card" id="scientist-card" aria-label="今日科學家人物卡"></div>
-    <div class="card">
+
+    <div class="card" id="map-card">
       <h2>今日地圖</h2>
       <div class="daily-quote" id="daily-quote" aria-label="今日科學家名言"><div class="quote-track" id="quote-track"></div></div>
-      <div class="map-wrap" id="map-wrap" role="img" aria-label="闖關地圖：今日關卡往前通往第三次考試旗幟"></div>
+      <div class="map-3d-viewport" id="map-3d-viewport">
+        <div class="map-3d-scene" id="map-3d-scene">
+          <div class="map-bg-decor" id="map-bg-decor" aria-hidden="true"></div>
+          <div class="island-path" id="map-wrap" role="list" aria-label="3D 立體闖關地圖：今日關卡往前通往第三次考試城堡"></div>
+        </div>
+      </div>
+      <div class="map-toast hidden" id="map-toast" role="status"></div>
       <div class="map-legend">
         <span>★ 已完成</span><span id="legend-hero">主角目前關卡</span><span>？ 待解鎖</span><span>⚑ 城堡・第三次考試</span><span class="season-label" id="season-label"></span>
       </div>
-      <p class="task-line" id="task-line">載入中…</p>
-      <p class="muted" id="task-note"></p>
-      <button class="big-btn" id="btn-start" type="button">開始挑戰</button>
     </div>
-    <div class="card">
-      <h2>本週</h2>
-      <div class="week-wrap">
-        <div class="month-watermark" id="month-watermark" aria-hidden="true"></div>
-        <div class="week" id="week"></div>
+  </aside>
+
+  <!-- 右側 HUD（平板橫式佔 55%；手機/平板直式全寬操作區） -->
+  <section class="hud-right" aria-label="闖關挑戰與解析操作區">
+    <div id="view-home">
+      <div class="card">
+        <h2>今日任務</h2>
+        <p class="task-line" id="task-line">載入中…</p>
+        <p class="muted" id="task-note"></p>
+        <button class="big-btn" id="btn-start" type="button">開始挑戰</button>
+      </div>
+      <div class="card">
+        <h2>本週</h2>
+        <div class="week-wrap">
+          <div class="month-watermark" id="month-watermark" aria-hidden="true"></div>
+          <div class="week" id="week"></div>
+        </div>
       </div>
     </div>
-  </div>
 
-  <div id="view-quiz" class="hidden">
-    <div class="level-nodes" id="level-nodes" aria-label="關卡進度"></div>
-    <p class="level-caption" id="level-caption"></p>
-    <div id="quiz-body"></div>
-    <div id="feedback-box" class="hidden"></div>
-    <button class="big-btn" id="btn-action" type="button" disabled>確認挑戰</button>
-  </div>
+    <div id="view-quiz" class="hidden">
+      <div class="card">
+        <div class="level-nodes" id="level-nodes" aria-label="關卡進度"></div>
+        <p class="level-caption" id="level-caption"></p>
+        <div id="quiz-body"></div>
+        <div id="feedback-box" class="hidden"></div>
+        <button class="big-btn" id="btn-action" type="button" disabled>確認挑戰</button>
+      </div>
+    </div>
 
-  <div id="view-result" class="hidden">
-    <div class="card">
-      <h2>成績</h2>
-      <div id="result-score"></div>
-      <div id="result-meta" class="muted"></div>
+    <div id="view-result" class="hidden">
+      <div class="card">
+        <h2>成績結算</h2>
+        <div id="result-score"></div>
+        <div id="result-meta" class="muted"></div>
+      </div>
+      <div class="card">
+        <h2>錯題解析・3D 費曼翻轉卡</h2>
+        <p class="muted" style="margin-bottom:10px">點擊翻面看白話費曼講解，並可直接帶這題找史迪奇與 Gemini 陪讀特訓。</p>
+        <div id="result-wrong"></div>
+      </div>
+      <div class="card">
+        <h2>弱點分析</h2>
+        <div id="result-weakness"></div>
+      </div>
+      <div class="card">
+        <h2>費曼講解連結</h2>
+        <div id="result-feynman"></div>
+      </div>
+      <button class="big-btn" id="btn-back-home" type="button">回地圖</button>
     </div>
-    <div class="card">
-      <h2>錯題解析</h2>
-      <div id="result-wrong"></div>
-    </div>
-    <div class="card">
-      <h2>弱點分析</h2>
-      <div id="result-weakness"></div>
-    </div>
-    <div class="card">
-      <h2>費曼講解</h2>
-      <div id="result-feynman"></div>
-    </div>
-    <button class="big-btn" id="btn-back-home" type="button">回地圖</button>
-  </div>
 
-  <div id="error-box" class="error hidden"></div>
+    <div id="error-box" class="error hidden" role="alert"></div>
+  </section>
 </main>
 
 <script>
@@ -221,22 +849,25 @@
     補題必須可追溯 108 課綱單元與學習內容，出處如實記錄；
     不可捏造課綱代碼、頁碼、歷屆年份或連結；
     無法查證者標記待查核，不入庫為有效題。本頁不呼叫 AI API。
-    頁面只有考試，其餘（出題、頻率控制、補題、統計）皆在後台處理。
   */
   var CONFIG_KEY = 'jh-cap-config-v1';
   var COMPLETIONS_KEY = 'jh-cap-completions-v1';
+  var DAILY_STORAGE_KEY = 'jh-cap-daily-cache-v1';
+  var SHARED_PROGRESS_KEY = 'jh_cap_progress_v1';
+  var STITCH_FALLBACK_URL = 'https://xiangyangcheng.github.io/stitch-gemini-3d/';
   var KNOWN_EXAM_DATES = ['2027-01-14', '2027-01-15', '2027-01-18'];
   var SPRINT_START = '2027-01-09';
   var SPRINT_END = '2027-01-13';
-  // 正式預設：每次載入覆蓋舊值，避免舊裝置紀錄干擾正式使用。
+  var API_TIMEOUT_MS = 10000;
+
   var DEFAULT_CONFIG = {
     apiUrl: 'https://script.google.com/macros/s/AKfycbzDrotwhJLhs7uo0TDzkMX-HPL-Wiu1sFbd98eVsvlmHw1mjIJvj2M2whtFXin2j7hP/exec',
     token: 'a21cc383573293c7810dc547',
     studentName: '考生',
     grade: '八'
   };
-  // 每日科目輪流：週一數學、週二國文、週三英文、週四社會、週五自然；週末錯題重測／複習。
-  var WEEKDAY_SUBJECT = { 1: '數學', 2: '國文', 3: '英文', 4: '社會', 5: '自然' }; // getDay(): 1=週一…5=週五
+
+  var WEEKDAY_SUBJECT = { 1: '數學', 2: '國文', 3: '英文', 4: '社會', 5: '自然' };
   var SUBJECT_THEME = {
     '數學': { main: '#175cd3', soft: '#eff4ff' },
     '國文': { main: '#c0264d', soft: '#fdf0f4' },
@@ -249,12 +880,6 @@
   var WEEKDAY_LABEL = ['日', '一', '二', '三', '四', '五', '六'];
 
   /* season-theme:start */
-  // 背景主題隨系統時間（月份）自動變化：純前端判斷，不影響科目色、旗幟紅、計分與後端。
-  // 春 3–5 月森林＋櫻花粉綠；夏 6–8 月大海藍＋浪花；秋 9–11 月高山楓紅橘；
-  // 冬 12–2 月選「雪山」藍白：沉靜感配合考試倒數、深色字對比可讀；
-  // 不選火山暖色，避免與衝刺紅／旗幟紅混淆。
-  // 每月細微變化以資料表呈現：同季節三個月漸層逐步加深、裝飾數量（n）遞增。
-  // 欄位：bg 頁面底色、top/bottom 地圖漸層、path 路徑底色、decor/decor2 裝飾色、n 裝飾數量。
   var SEASON_THEMES = {
     spring: { label: '春・森林櫻花', months: {
       3: { bg: '#eef6ee', top: '#e8f5e9', bottom: '#fff0f3', path: '#b7c9a8', decor: '#f9a8c9', decor2: '#4d9b6a', n: 8 },
@@ -278,11 +903,8 @@
     if (m >= 3 && m <= 5) return 'spring';
     if (m >= 6 && m <= 8) return 'summer';
     if (m >= 9 && m <= 11) return 'autumn';
-    return 'winter'; // 12、1、2
+    return 'winter';
   }
-  // 預覽參數 ?theme=spring|summer|autumn|winter、?month=1-12（與既有 ?test=1 不衝突）。
-  // 規則：theme 定季節；month 在該季節內則定月份變體，不在則用該季首月；
-  // 只有 month 時由月份推季節；都沒有（或無效）時依當月自動。
   function resolveSeasonTheme(search, nowMonth) {
     var tm = /[?&]theme=(spring|summer|autumn|winter)(?:&|$)/.exec(search || '');
     var mm = /[?&]month=(\d{1,2})(?:&|$)/.exec(search || '');
@@ -299,71 +921,10 @@
       month = nowMonth; key = seasonForMonth(month);
     }
     var t = SEASON_THEMES[key];
-    return { key: key, label: t.label, month: month, preview: !!(tm || pMonth != null),
-             colors: t.months[month] };
+    return { key: key, label: t.label, month: month, preview: !!(tm || pMonth != null), colors: t.months[month] };
   }
   /* season-theme:end */
   var SEASON = resolveSeasonTheme(window.location.search, new Date().getMonth() + 1);
-  function applySeason() {
-    var c = SEASON.colors, root = document.documentElement.style;
-    root.setProperty('--season-bg', c.bg);
-    root.setProperty('--season-map-top', c.top);
-    root.setProperty('--season-map-bottom', c.bottom);
-    root.setProperty('--season-decor', c.decor);
-    document.body.setAttribute('data-season', SEASON.key);
-    els['season-label'].textContent = SEASON.label + '・' + SEASON.month + '月' +
-      (SEASON.preview ? '（預覽）' : '');
-  }
-  // 季節裝飾（背景層、只放左右邊緣，不遮擋路徑節點與標籤；數量由月份資料表控制）。
-  function seasonDecorSvg(W, H) {
-    var c = SEASON.colors, out = '', i, x, y;
-    function edge(i) { return { x: i % 2 ? W - 30 - (i * 13) % 22 : 18 + (i * 17) % 22,
-                                y: 26 + (i * 53) % Math.max(40, H - 52) }; }
-    if (SEASON.key === 'spring') {
-      // 邊緣小樹（樹幹＋樹冠）
-      [[22, 70], [W - 22, 150], [22, H - 80]].forEach(function (t) {
-        out += '<rect x="' + (t[0] - 2) + '" y="' + t[1] + '" width="4" height="14" fill="#8a6d4b" opacity=".7"/>' +
-          '<circle cx="' + t[0] + '" cy="' + (t[1] - 8) + '" r="13" fill="' + c.decor2 + '" opacity=".55"/>' +
-          '<circle cx="' + (t[0] + 8) + '" cy="' + t[1] + '" r="9" fill="' + c.decor + '" opacity=".6"/>';
-      });
-      for (i = 0; i < c.n; i++) { var p = edge(i);
-        out += '<ellipse class="season-drift" style="animation-delay:' + (i % 5) * 0.7 + 's" cx="' + p.x +
-          '" cy="' + p.y + '" rx="5" ry="3.5" fill="' + c.decor + '" opacity=".55"/>'; }
-    } else if (SEASON.key === 'summer') {
-      // 右上太陽＋邊緣浪花弧線
-      out += '<circle cx="' + (W - 34) + '" cy="38" r="15" fill="' + c.decor2 + '" opacity=".75"/>';
-      for (i = 0; i < 8; i++) { var a = i * Math.PI / 4;
-        out += '<line x1="' + (W - 34 + Math.cos(a) * 19) + '" y1="' + (38 + Math.sin(a) * 19) +
-          '" x2="' + (W - 34 + Math.cos(a) * 25) + '" y2="' + (38 + Math.sin(a) * 25) +
-          '" stroke="' + c.decor2 + '" stroke-width="3" stroke-linecap="round" opacity=".7"/>'; }
-      for (i = 0; i < c.n; i++) { var q = edge(i); x = q.x - 14; y = q.y;
-        out += '<path class="season-drift" style="animation-delay:' + (i % 5) * 0.7 + 's" d="M ' + x + ' ' + y + ' q 7 -8 14 0 q 7 8 14 0" fill="none" stroke="' + c.decor +
-          '" stroke-width="3" stroke-linecap="round" opacity=".45"/>'; }
-    } else if (SEASON.key === 'autumn') {
-      // 上下邊緣山形＋楓葉點（橘色系，與旗幟紅區隔）
-      out += '<polygon points="0,64 44,14 88,64" fill="' + c.decor2 + '" opacity=".28"/>' +
-        '<polygon points="' + (W - 88) + ',' + H + ' ' + (W - 44) + ',' + (H - 54) + ' ' + W + ',' + H +
-        '" fill="' + c.decor2 + '" opacity=".28"/>';
-      for (i = 0; i < c.n; i++) { var r = edge(i);
-        out += '<polygon class="season-drift" style="animation-delay:' + (i % 5) * 0.7 + 's" points="' +
-          r.x + ',' + (r.y - 6) + ' ' + (r.x + 5) + ',' + r.y + ' ' + r.x + ',' + (r.y + 6) + ' ' +
-          (r.x - 5) + ',' + r.y + '" fill="' + c.decor + '" opacity=".55"/>'; }
-    } else { // winter 雪山
-      // 上下邊緣雪山形（山體＋白色雪帽）＋雪點
-      out += '<polygon points="0,70 46,16 92,70" fill="' + c.decor2 + '" opacity=".4"/>' +
-        '<polygon points="34,32 46,16 58,32 50,27 46,31 42,27" fill="#ffffff" opacity=".95"/>' +
-        '<polygon points="' + (W - 92) + ',' + H + ' ' + (W - 46) + ',' + (H - 58) + ' ' + W + ',' + H +
-        '" fill="' + c.decor2 + '" opacity=".4"/>' +
-        '<polygon points="' + (W - 58) + ',' + (H - 42) + ' ' + (W - 46) + ',' + (H - 58) + ' ' +
-        (W - 34) + ',' + (H - 42) + ' ' + (W - 42) + ',' + (H - 47) + ' ' + (W - 46) + ',' + (H - 43) +
-        ' ' + (W - 50) + ',' + (H - 47) + '" fill="#ffffff" opacity=".95"/>';
-      for (i = 0; i < c.n; i++) { var w = edge(i);
-        out += '<circle class="season-drift" style="animation-delay:' + (i % 5) * 0.7 + 's" cx="' + w.x +
-          '" cy="' + w.y + '" r="3.5" fill="#ffffff" stroke="' + c.decor2 + '" stroke-width="1" opacity=".9"/>'; }
-    }
-    return out;
-  }
-
 
   var stored = loadConfig();
   var cfg = {
@@ -371,16 +932,15 @@
     token: DEFAULT_CONFIG.token,
     studentName: DEFAULT_CONFIG.studentName,
     grade: DEFAULT_CONFIG.grade,
-    // 保留既有 studentId，維持出題頻率與錯題紀錄的連續性；無則產生。
     studentId: stored.studentId || ('stu-' + Math.random().toString(36).slice(2, 10)),
-    // 預設正式作答；僅 ?test=1 的隱藏方式可標註測試，入口不顯示。
     testMode: /[?&]test=1(?:&|$)/.test(window.location.search)
   };
   saveConfig(cfg);
 
   var els = {};
-  ['view-home','view-quiz','view-result','error-box','exam-dates','countdown',
-   'map-wrap','season-label','month-watermark','week','task-line','task-note','btn-start',
+  ['view-home','view-quiz','view-result','error-box','exam-dates','countdown','sync-pill',
+   'map-wrap','map-bg-decor','map-3d-viewport','map-3d-scene','map-toast','season-label',
+   'month-watermark','week','task-line','task-note','btn-start','btn-stitch-top',
    'level-nodes','level-caption','quiz-body','feedback-box','btn-action',
    'result-score','result-meta','result-wrong','result-weakness','result-feynman','btn-back-home'
   ].forEach(function (id) { els[id] = document.getElementById(id); });
@@ -388,13 +948,15 @@
   var quiz = null;
   var homeState = null;
   var lastHomeKey = '';
-  // daily 回傳為 home 超集（任務資訊＋題目）：載入只打一次，同時更新首頁並預取題目。
-  var dailyCache = null; var dailyPromise = null; // 快取與進行中請求（去重）
+  var dailyCache = null;
+  var dailyPromise = null;
   var DAILY_CACHE_MS = 10 * 60 * 1000;
+  var REDUCED_MOTION = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  var DESKTOP_FINE_POINTER = !!(window.matchMedia && window.matchMedia('(hover: hover) and (pointer: fine)').matches);
+  var lastResultWrongList = [];
 
   function loadConfig() { try { return JSON.parse(localStorage.getItem(CONFIG_KEY)) || {}; } catch (e) { return {}; } }
   function saveConfig(c) { try { localStorage.setItem(CONFIG_KEY, JSON.stringify(c)); } catch (e) {} }
-  // 本機完成紀錄：只來自本裝置成功交卷的實際紀錄，不捏造歷史。
   function loadCompletions() {
     try {
       var arr = JSON.parse(localStorage.getItem(COMPLETIONS_KEY));
@@ -409,11 +971,90 @@
       localStorage.setItem(COMPLETIONS_KEY, JSON.stringify(arr));
     } catch (e) {}
   }
-  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
+  function saveDailyStorage(data) {
+    try {
+      localStorage.setItem(DAILY_STORAGE_KEY, JSON.stringify({
+        at: Date.now(),
+        dateKey: dateKey(todayLocal()),
+        data: data
+      }));
+    } catch (e) {}
+  }
+  function loadDailyStorage() {
+    try {
+      var raw = JSON.parse(localStorage.getItem(DAILY_STORAGE_KEY));
+      if (!raw || !raw.data) return null;
+      return raw;
+    } catch (e) { return null; }
+  }
+  function setSyncPill(text, offline) {
+    if (!els['sync-pill']) return;
+    els['sync-pill'].textContent = text;
+    els['sync-pill'].classList.toggle('offline', !!offline);
+  }
+
+  // ---------- 史迪奇 × Gemini 3D 互動聊天室無縫接軌 ----------
+  function resolveStitchBaseUrl() {
+    try {
+      if (window.location && /^https?:$/i.test(window.location.protocol) &&
+          window.location.hostname.indexOf('xiangyangcheng.github.io') >= 0) {
+        return new URL('../stitch-gemini-3d/', window.location.href).href;
+      }
+    } catch (e) {}
+    return STITCH_FALLBACK_URL;
+  }
+  function buildStitchUrl(params) {
+    var base = resolveStitchBaseUrl();
+    if (!params) return base;
+    var sp = new URLSearchParams();
+    Object.keys(params).forEach(function (k) {
+      var v = params[k];
+      if (v != null && String(v).trim() !== '') sp.set(k, String(v).trim());
+    });
+    var qs = sp.toString();
+    return qs ? (base + '?' + qs) : base;
+  }
+  function syncSharedProgress(extra) {
+    try {
+      var prev = {};
+      try { prev = JSON.parse(localStorage.getItem(SHARED_PROGRESS_KEY)) || {}; } catch (e) {}
+      var completions = loadCompletions();
+      var todayStr = dateKey(todayLocal());
+      var todayDone = completions.filter(function (r) { return r && r.date === todayStr; }).length;
+      var totalStages = (quiz && quiz.questions && quiz.questions.length)
+        || (homeState && homeState.questionCount)
+        || prev.totalStages || 5;
+      var completedStages = (extra && typeof extra.completedStages === 'number')
+        ? extra.completedStages
+        : (todayDone > 0 ? totalStages : (prev.completedStages || 0));
+      var payload = {
+        updatedAt: new Date().toISOString(),
+        completedStages: completedStages,
+        totalStages: totalStages,
+        weakSubjects: (extra && Array.isArray(extra.weakSubjects)) ? extra.weakSubjects : (prev.weakSubjects || []),
+        recentWrongCount: (extra && typeof extra.recentWrongCount === 'number') ? extra.recentWrongCount : (prev.recentWrongCount || 0),
+        lastSubject: (extra && extra.lastSubject) || (homeState && homeState.subject) || prev.lastSubject || '',
+        countdownDays: homeState && typeof homeState.countdownDays === 'number' ? homeState.countdownDays : (prev.countdownDays || null)
+      };
+      localStorage.setItem(SHARED_PROGRESS_KEY, JSON.stringify(payload));
+    } catch (e) {}
+  }
+
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+  function trimStr(v) { return String(v == null ? '' : v).trim(); }
+
   function show(viewId) {
-    ['view-home','view-quiz','view-result'].forEach(function (v) {
+    ['view-home', 'view-quiz', 'view-result'].forEach(function (v) {
       document.getElementById(v).classList.toggle('hidden', v !== viewId);
     });
+    document.body.classList.remove('mode-home', 'mode-quiz', 'mode-result');
+    if (viewId === 'view-quiz') document.body.classList.add('mode-quiz');
+    else if (viewId === 'view-result') document.body.classList.add('mode-result');
+    else document.body.classList.add('mode-home');
     hideError();
     window.scrollTo(0, 0);
   }
@@ -422,6 +1063,25 @@
     els['error-box'].classList.remove('hidden');
   }
   function hideError() { els['error-box'].classList.add('hidden'); }
+
+  // ---------- 輕量 CSS 彩帶慶祝（純 GPU transform/opacity，1.5s 自動回收 DOM） ----------
+  function launchConfetti() {
+    if (REDUCED_MOTION) return;
+    var layer = document.createElement('div');
+    layer.className = 'confetti-layer';
+    var colors = ['#16a34a', '#2563eb', '#f59e0b', '#ec4899', '#7c3aed', '#06b6d4'];
+    for (var i = 0; i < 18; i++) {
+      var p = document.createElement('span');
+      p.className = 'confetti-piece';
+      p.style.left = (8 + (i * 5) % 84) + 'vw';
+      p.style.background = colors[i % colors.length];
+      p.style.animationDelay = ((i % 6) * 0.06) + 's';
+      p.style.setProperty('--dx', ((i % 2 === 0 ? 1 : -1) * (16 + (i * 7) % 42)) + 'px');
+      layer.appendChild(p);
+    }
+    document.body.appendChild(layer);
+    setTimeout(function () { if (layer.parentNode) layer.parentNode.removeChild(layer); }, 1650);
+  }
 
   // ---------- 日期（本地日期，避免時區位移） ----------
   function parseDate(s) {
@@ -449,6 +1109,101 @@
     return out.length ? out : KNOWN_EXAM_DATES.slice();
   }
 
+  // ---------- 前後台題庫欄位正規化與空白列防崩潰 ----------
+  function normalizeQuestion(raw, idx) {
+    if (!raw || typeof raw !== 'object') return null;
+    var qText = trimStr(raw.question || raw.stem || raw['題目']);
+    if (!qText) return null; // 過濾後台空白列避免渲染崩潰
+    var opts = {};
+    if (raw.options && typeof raw.options === 'object' && !Array.isArray(raw.options)) {
+      ['A', 'B', 'C', 'D'].forEach(function (k) { opts[k] = trimStr(raw.options[k]); });
+    } else if (Array.isArray(raw.options)) {
+      ['A', 'B', 'C', 'D'].forEach(function (k, i) { opts[k] = trimStr(raw.options[i]); });
+    } else {
+      opts.A = trimStr(raw.optionA || raw['選項A'] || raw['選項 A']);
+      opts.B = trimStr(raw.optionB || raw['選項B'] || raw['選項 B']);
+      opts.C = trimStr(raw.optionC || raw['選項C'] || raw['選項 C']);
+      opts.D = trimStr(raw.optionD || raw['選項D'] || raw['選項 D']);
+    }
+    return {
+      id: trimStr(raw.id || raw.qid || raw['ID'] || ('Q-' + (idx + 1))),
+      subject: trimStr(raw.subject || raw['科目']),
+      topic: trimStr(raw.topic || raw.chapter || raw.node || raw['單元']),
+      question: qText,
+      options: opts,
+      answer: trimStr(raw.answer || raw.correctAnswer || raw['正確答案']),
+      explanation: trimStr(raw.explanation || raw['解析']),
+      feynman: trimStr(raw.feynman || raw.feynmanText || ''),
+      feynmanUrl: trimStr(raw.feynmanUrl || ''),
+      formula: trimStr(raw.formula || ''),
+      type1: trimStr(raw.type1 || raw['題型']),
+      audioUrl: trimStr(raw.audioUrl || ''),
+      transcript: trimStr(raw.transcript || '')
+    };
+  }
+  function normalizeQuestionList(arr) {
+    if (!Array.isArray(arr)) return [];
+    var out = [];
+    var seen = {};
+    arr.forEach(function (item, idx) {
+      var q = normalizeQuestion(item, idx);
+      if (q && !seen[q.id]) {
+        seen[q.id] = true;
+        out.push(q);
+      }
+    });
+    return out;
+  }
+
+  function applySeason() {
+    var c = SEASON.colors, root = document.documentElement.style;
+    root.setProperty('--season-bg', c.bg);
+    root.setProperty('--season-map-top', c.top);
+    root.setProperty('--season-map-bottom', c.bottom);
+    root.setProperty('--season-decor', c.decor);
+    root.setProperty('--season-path', c.path);
+    document.body.setAttribute('data-season', SEASON.key);
+    if (els['season-label']) {
+      els['season-label'].textContent = SEASON.label + '・' + SEASON.month + '月' + (SEASON.preview ? '（預覽）' : '');
+    }
+  }
+  function seasonDecorSvg(W, H) {
+    var c = SEASON.colors, out = '', i, x, y;
+    function edge(i) {
+      return { x: i % 2 ? W - 26 - (i * 13) % 22 : 16 + (i * 17) % 22, y: 24 + (i * 53) % Math.max(40, H - 48) };
+    }
+    if (SEASON.key === 'spring') {
+      for (i = 0; i < c.n; i++) {
+        var p = edge(i);
+        out += '<ellipse class="season-drift" style="animation-delay:' + (i % 5) * 0.7 + 's" cx="' + p.x +
+          '" cy="' + p.y + '" rx="5" ry="3.5" fill="' + c.decor + '" opacity=".55"/>';
+      }
+    } else if (SEASON.key === 'summer') {
+      out += '<circle cx="' + (W - 32) + '" cy="34" r="14" fill="' + c.decor2 + '" opacity=".7"/>';
+      for (i = 0; i < c.n; i++) {
+        var q = edge(i); x = q.x - 14; y = q.y;
+        out += '<path class="season-drift" style="animation-delay:' + (i % 5) * 0.7 + 's" d="M ' + x + ' ' + y +
+          ' q 7 -8 14 0 q 7 8 14 0" fill="none" stroke="' + c.decor + '" stroke-width="3" stroke-linecap="round" opacity=".4"/>';
+      }
+    } else if (SEASON.key === 'autumn') {
+      for (i = 0; i < c.n; i++) {
+        var r = edge(i);
+        out += '<polygon class="season-drift" style="animation-delay:' + (i % 5) * 0.7 + 's" points="' +
+          r.x + ',' + (r.y - 6) + ' ' + (r.x + 5) + ',' + r.y + ' ' + r.x + ',' + (r.y + 6) + ' ' +
+          (r.x - 5) + ',' + r.y + '" fill="' + c.decor + '" opacity=".5"/>';
+      }
+    } else {
+      for (i = 0; i < c.n; i++) {
+        var w = edge(i);
+        out += '<circle class="season-drift" style="animation-delay:' + (i % 5) * 0.7 + 's" cx="' + w.x +
+          '" cy="' + w.y + '" r="3.5" fill="#ffffff" stroke="' + c.decor2 + '" stroke-width="1" opacity=".88"/>';
+      }
+    }
+    return '<svg viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">' +
+      '<g class="cloud-drift" fill="#ffffff" opacity=".85"><ellipse cx="62" cy="28" rx="22" ry="9"/><ellipse cx="290" cy="24" rx="20" ry="8"/></g>' +
+      out + '</svg>';
+  }
+
   function fallbackHome() {
     var today = todayLocal();
     var key = dateKey(today);
@@ -459,7 +1214,6 @@
     if (inSprint) {
       task = { taskType: 'sprint', subject: WEEKDAY_SUBJECT[wd] || '衝刺複習', questionCount: 10, totalScore: 10, passScore: 7, passCount: 7 };
     } else if (weekend) {
-      // 週末由後台決定錯題重測或複習，關卡數以取題結果為準。
       task = { taskType: 'retest', subject: '錯題重測／複習', questionCount: null, totalScore: null, passScore: null, passCount: null };
     }
     return {
@@ -476,7 +1230,6 @@
       message: ''
     };
   }
-
   function mergeHome(d) {
     var fb = fallbackHome();
     if (!d || typeof d !== 'object') return fb;
@@ -499,54 +1252,20 @@
       message: d.message || ''
     };
   }
-
   function taskTypeLabel(t, inSprint) {
     if (inSprint || t === 'sprint') return '衝刺挑戰';
     if (t === 'retest') return '錯題重測關卡';
     if (t === 'review') return '複習關卡';
     return '今日挑戰';
   }
-
   function applyTheme(subject, sprint) {
-    // 衝刺固定紅色系。
-    var theme = sprint ? SUBJECT_THEME['衝刺複習']
-      : (SUBJECT_THEME[subject] || SUBJECT_THEME['數學']);
+    var theme = sprint ? SUBJECT_THEME['衝刺複習'] : (SUBJECT_THEME[subject] || SUBJECT_THEME['數學']);
     document.documentElement.style.setProperty('--theme', theme.main);
     document.documentElement.style.setProperty('--theme-soft', theme.soft);
     return theme;
   }
 
-  // ---------- 闖關地圖（原創角色橫向冒險路徑，CSS/SVG，不依賴外部圖片） ----------
-  // 主角即當日科學家：與人物卡同一位、同一 SVG 造型縮小版（見下方 SCIENTISTS）。
-  function todayScientist() {
-    var dayNum = Math.floor(todayLocal().getTime() / 86400000);
-    return SCIENTISTS[((dayNum % SCIENTISTS.length) + SCIENTISTS.length) % SCIENTISTS.length];
-  }
-  function todayHero() { return todayScientist(); }
-  // 科學家主角 SVG：以 (0,0) 為腳底中心，約 48 寬 × 48 高；silhouette=true 為灰色剪影。
-  function heroSvg(p, silhouette) {
-    return '<g transform="translate(-24 -48) scale(.5)"' +
-      (silhouette ? ' opacity=".45" style="filter:grayscale(1)"' : '') + '>' +
-      scientistInner(p, false, false) + '</g>';
-  }
-  function heroGroup(p, x, y, scale, silhouette, bob) {
-    return '<g transform="translate(' + x + ' ' + y + ') scale(' + scale + ')">' +
-      (bob ? '<g class="hero-bob">' + heroSvg(p, silhouette) + '</g>' : heroSvg(p, silhouette)) + '</g>';
-  }
-  // 原創城堡終點（旗幟）：以 (0,0) 為城門底中心。
-  function castleSvg() {
-    return '<rect x="-26" y="-34" width="14" height="34" fill="#cbd5e1" stroke="#94a3b8" stroke-width="2"/>' +
-      '<rect x="12" y="-34" width="14" height="34" fill="#cbd5e1" stroke="#94a3b8" stroke-width="2"/>' +
-      '<rect x="-14" y="-26" width="28" height="26" fill="#e2e8f0" stroke="#94a3b8" stroke-width="2"/>' +
-      '<polygon points="-28,-34 -19,-46 -10,-34" fill="#64748b"/><polygon points="10,-34 19,-46 28,-34" fill="#64748b"/>' +
-      '<path d="M-7 0 v-11 a7 7 0 0 1 14 0 v11 z" fill="#475569"/>' +
-      '<line x1="0" y1="-26" x2="0" y2="-52" stroke="#475569" stroke-width="3" stroke-linecap="round"/>' +
-      '<polygon points="0,-52 20,-46 0,-40" fill="#dc2626"/>';
-  }
-
-
-  // ---------- 科學家人物卡（日式插畫風原創 Q 版 SVG，每日輪替一位） ----------
-  // 人物特徵與道具皆為本頁原創繪製，不複製既有插畫；簡介不超過 30 字。
+  // ---------- 科學家原創 SVG 與每日名言 ----------
   var SCIENTISTS = [
     { name: '牛頓', field: '物理', cls: 'physics', desc: '提出萬有引力與三大運動定律', hair: 'wig', hairColor: '#a8a29e', outfit: '#7c5c3e', bg: '#fef3c7', prop: 'apple' },
     { name: '愛因斯坦', field: '物理', cls: 'physics', desc: '提出相對論，改寫時空與能量觀念', hair: 'wild', hairColor: '#f8fafc', outfit: '#475569', bg: '#dbeafe', prop: 'atom' },
@@ -558,61 +1277,6 @@
     { name: '達爾文', field: '自然', cls: 'nature', desc: '提出天擇演化論，解釋物種起源', hair: 'baldbeard', hairColor: '#f5f5f4', outfit: '#6b4f35', bg: '#fef9c3', prop: 'finch' },
     { name: '孟德爾', field: '自然', cls: 'nature', desc: '以豌豆實驗發現遺傳定律', hair: 'side', hairColor: '#292524', outfit: '#3b2f2f', bg: '#d1fae5', prop: 'pea' }
   ];
-  function scientistProp(prop) {
-    if (prop === 'apple') return '<circle cx="76" cy="74" r="8" fill="#ef4444"/><path d="M76 66 q1-5 5-6" stroke="#65a30d" stroke-width="2.5" fill="none" stroke-linecap="round"/><ellipse cx="81" cy="63" rx="4" ry="2.2" fill="#84cc16" transform="rotate(-25 81 63)"/><ellipse cx="73" cy="71" rx="2.4" ry="3.4" fill="#fca5a5"/>';
-    if (prop === 'atom') return '<g stroke="#2563eb" stroke-width="2" fill="none"><ellipse cx="76" cy="74" rx="11" ry="4.5"/><ellipse cx="76" cy="74" rx="11" ry="4.5" transform="rotate(60 76 74)"/><ellipse cx="76" cy="74" rx="11" ry="4.5" transform="rotate(120 76 74)"/></g><circle cx="76" cy="74" r="3" fill="#f59e0b"/>';
-    if (prop === 'telescope') return '<g transform="rotate(-28 76 74)"><rect x="64" y="70" width="22" height="7" rx="3" fill="#b45309"/><rect x="82" y="69" width="6" height="9" rx="2" fill="#92400e"/><rect x="61" y="71.5" width="5" height="4" rx="1.5" fill="#78350f"/></g><path d="M72 80 l-3 8 M80 80 l3 8" stroke="#57534e" stroke-width="2.5" stroke-linecap="round"/>';
-    if (prop === 'magnet') return '<path d="M68 64 v10 a8 8 0 0 0 16 0 V64" fill="none" stroke="#dc2626" stroke-width="7"/><rect x="64.5" y="61" width="7" height="7" fill="#e2e8f0"/><rect x="80.5" y="61" width="7" height="7" fill="#e2e8f0"/><path d="M62 86 q3-3 6 0 M74 88 q3-3 6 0" stroke="#f59e0b" stroke-width="2" fill="none" stroke-linecap="round"/>';
-    if (prop === 'flask') return '<path d="M73 62 h6 M74.5 62 v6 l-6 12 a3 3 0 0 0 2.7 4.5 h9.6 a3 3 0 0 0 2.7-4.5 l-6-12 v-6" fill="#e0f2fe" stroke="#7c3aed" stroke-width="2"/><path d="M70.5 78 h11 l2 4 a3 3 0 0 1-2.7 4.5 h-9.6 a3 3 0 0 1-2.7-4.5 z" fill="#a78bfa"/><circle cx="74" cy="81" r="1.6" fill="#ede9fe"/><circle cx="78.5" cy="79" r="1.2" fill="#ede9fe"/>';
-    if (prop === 'grid') return '<g><rect x="64" y="62" width="24" height="24" rx="3" fill="#ffffff" stroke="#7c3aed" stroke-width="2"/>' +
-      [0,1,2].map(function(r){ return [0,1,2].map(function(c){ var cols=['#fca5a5','#fcd34d','#86efac','#93c5fd','#c4b5fd','#f9a8d4','#67e8f9','#fda4af','#bef264']; return '<rect x="'+(66.5+c*7)+'" y="'+(64.5+r*7)+'" width="5.5" height="5.5" rx="1" fill="'+cols[r*3+c]+'"/>'; }).join(''); }).join('') + '</g>';
-    if (prop === 'finch') return '<ellipse cx="75" cy="76" rx="9" ry="7" fill="#f59e0b"/><circle cx="82" cy="69" r="5.5" fill="#fbbf24"/><polygon points="87,68 93,70 87,72" fill="#92400e"/><circle cx="83" cy="68" r="1.4" fill="#1c1917"/><path d="M68 74 q-6-4-9-1 q4 4 9 4" fill="#d97706"/><path d="M73 83 v4 M78 83 v4" stroke="#92400e" stroke-width="2" stroke-linecap="round"/>';
-    if (prop === 'pea') return '<path d="M76 88 v-16" stroke="#16a34a" stroke-width="3" stroke-linecap="round"/><path d="M76 76 q-9-1-11-9 q9 0 11 9 M76 72 q9-1 11-9 q-9 0-11 9" fill="#4ade80"/><circle cx="70" cy="84" r="4" fill="#86efac"/><circle cx="78" cy="86" r="4" fill="#4ade80"/><circle cx="84" cy="82" r="3.4" fill="#bbf7d0"/>';
-    return '';
-  }
-  function scientistInner(p, withBg, bob) {
-    var hair = '';
-    if (p.hair === 'wig') hair = '<path d="M22 44 q-3-26 26-26 q29 0 26 26 l3 26 q-8 4-11-2 l-2-24 q-16-10-32 0 l-2 24 q-3 6-11 2 z" fill="' + p.hairColor + '"/>';
-    else if (p.hair === 'wild') hair = '<path d="M24 36 l-7-9 10 2 -4-11 11 6 1-12 9 9 7-10 4 11 11-6 -3 11 10-1 -8 9 q-20-12-41 1 z" fill="' + p.hairColor + '" stroke="#cbd5e1" stroke-width="1.5"/>';
-    else if (p.hair === 'bun') hair = '<circle cx="48" cy="14" r="8" fill="' + p.hairColor + '"/><path d="M23 40 q0-24 25-24 q25 0 25 24 q-6-14-25-14 q-19 0-25 14 z" fill="' + p.hairColor + '"/>';
-    else if (p.hair === 'baldbeard') hair = '<path d="M23 38 q-2 14 4 20 l-3-20 z M73 38 q2 14-4 20 l3-20 z" fill="' + p.hairColor + '"/>';
-    else if (p.hair === 'beard') hair = '<path d="M23 38 q1-22 25-22 q24 0 25 22 q-7-13-25-13 q-18 0-25 13 z" fill="' + p.hairColor + '"/>';
-    else hair = '<path d="M23 40 q-1-24 25-24 q26 0 25 24 q-4-16-25-16 q-21 0-25 16 z" fill="' + p.hairColor + '"/>';
-    var beard = (p.hair === 'beard' || p.hair === 'baldbeard')
-      ? '<path d="M30 52 q18 26 36 0 q-2 20-18 22 q-16-2-18-22 z" fill="' + p.hairColor + '"/>' : '';
-    var mustache = p.hair === 'wild' ? '<path d="M38 56 q10 6 20 0 q-3 7-10 7 q-7 0-10-7 z" fill="#e2e8f0"/>' : '';
-    return (withBg ? '<rect width="96" height="96" fill="' + p.bg + '"/>' +
-      '<circle cx="16" cy="18" r="3" fill="#ffffff" opacity=".7"/><circle cx="84" cy="14" r="2.4" fill="#ffffff" opacity=".7"/><circle cx="88" cy="34" r="1.8" fill="#ffffff" opacity=".6"/>' : '') +
-      '<g' + (bob ? ' class="scientist-bob"' : '') + '>' +
-      '<path d="M26 96 q2-20 22-20 q20 0 22 20 z" fill="' + p.outfit + '"/>' +
-      '<path d="M42 78 h12 l-6 8 z" fill="#ffffff"/>' +
-      '<circle cx="48" cy="44" r="25" fill="#ffe3c2"/>' + hair + beard +
-      '<circle cx="39" cy="45" r="2.6" fill="#292524"/><circle cx="57" cy="45" r="2.6" fill="#292524"/>' +
-      '<circle cx="40" cy="44" r=".9" fill="#ffffff"/><circle cx="58" cy="44" r=".9" fill="#ffffff"/>' +
-      '<ellipse cx="33" cy="52" rx="4.5" ry="2.6" fill="#fda4af" opacity=".75"/><ellipse cx="63" cy="52" rx="4.5" ry="2.6" fill="#fda4af" opacity=".75"/>' +
-      (beard || mustache ? '' : '<path d="M43 54 q5 4 10 0" fill="none" stroke="#b45309" stroke-width="2.2" stroke-linecap="round"/>') +
-      mustache +
-      '</g>' + scientistProp(p.prop);
-  }
-  function scientistSvg(p) {
-    return '<svg viewBox="0 0 96 96" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="' + esc(p.name) + '人物插畫">' +
-      scientistInner(p, true, true) + '</svg>';
-  }
-  function renderScientist() {
-    var el = document.getElementById('scientist-card');
-    if (!el) return;
-    var p = todayScientist();
-    el.innerHTML = '<div class="scientist-avatar">' + scientistSvg(p) + '</div>' +
-      '<div class="scientist-info"><div class="scientist-head">' +
-      '<span class="scientist-name">' + esc(p.name) + '</span>' +
-      '<span class="scientist-field ' + p.cls + '">' + esc(p.field) + '</span></div>' +
-      '<p class="scientist-desc">' + esc(p.desc) + '</p>' +
-      '<div class="scientist-tag">今日科學家・每天認識一位</div></div>';
-    el.setAttribute('aria-label', '今日科學家：' + p.name + '，' + p.field + '領域，' + p.desc);
-  }
-
-  // 今日科學家名言：依當日主角顯示其名言（每位 3 句輪替，鼓勵激勵學生）。
-  // 名言可查證出處者直接標名；出處未完全查證者標「傳」，不捏造。繁體中文為原創翻譯。
   var SCIENTIST_QUOTES = {
     '牛頓': [
       '如果我看得比別人遠，那是因為我站在巨人的肩膀上。',
@@ -660,6 +1324,77 @@
       '不要害怕數不清的數字，規律就藏在其中。（傳）'
     ]
   };
+  function todayScientist() {
+    var dayNum = Math.floor(todayLocal().getTime() / 86400000);
+    return SCIENTISTS[((dayNum % SCIENTISTS.length) + SCIENTISTS.length) % SCIENTISTS.length];
+  }
+  function todayHero() { return todayScientist(); }
+  function scientistProp(prop) {
+    if (prop === 'apple') return '<circle cx="76" cy="74" r="8" fill="#ef4444"/><path d="M76 66 q1-5 5-6" stroke="#65a30d" stroke-width="2.5" fill="none" stroke-linecap="round"/><ellipse cx="81" cy="63" rx="4" ry="2.2" fill="#84cc16" transform="rotate(-25 81 63)"/><ellipse cx="73" cy="71" rx="2.4" ry="3.4" fill="#fca5a5"/>';
+    if (prop === 'atom') return '<g stroke="#2563eb" stroke-width="2" fill="none"><ellipse cx="76" cy="74" rx="11" ry="4.5"/><ellipse cx="76" cy="74" rx="11" ry="4.5" transform="rotate(60 76 74)"/><ellipse cx="76" cy="74" rx="11" ry="4.5" transform="rotate(120 76 74)"/></g><circle cx="76" cy="74" r="3" fill="#f59e0b"/>';
+    if (prop === 'telescope') return '<g transform="rotate(-28 76 74)"><rect x="64" y="70" width="22" height="7" rx="3" fill="#b45309"/><rect x="82" y="69" width="6" height="9" rx="2" fill="#92400e"/><rect x="61" y="71.5" width="5" height="4" rx="1.5" fill="#78350f"/></g><path d="M72 80 l-3 8 M80 80 l3 8" stroke="#57534e" stroke-width="2.5" stroke-linecap="round"/>';
+    if (prop === 'magnet') return '<path d="M68 64 v10 a8 8 0 0 0 16 0 V64" fill="none" stroke="#dc2626" stroke-width="7"/><rect x="64.5" y="61" width="7" height="7" fill="#e2e8f0"/><rect x="80.5" y="61" width="7" height="7" fill="#e2e8f0"/><path d="M62 86 q3-3 6 0 M74 88 q3-3 6 0" stroke="#f59e0b" stroke-width="2" fill="none" stroke-linecap="round"/>';
+    if (prop === 'flask') return '<path d="M73 62 h6 M74.5 62 v6 l-6 12 a3 3 0 0 0 2.7 4.5 h9.6 a3 3 0 0 0 2.7-4.5 l-6-12 v-6" fill="#e0f2fe" stroke="#7c3aed" stroke-width="2"/><path d="M70.5 78 h11 l2 4 a3 3 0 0 1-2.7 4.5 h-9.6 a3 3 0 0 1-2.7-4.5 z" fill="#a78bfa"/><circle cx="74" cy="81" r="1.6" fill="#ede9fe"/><circle cx="78.5" cy="79" r="1.2" fill="#ede9fe"/>';
+    if (prop === 'grid') return '<g><rect x="64" y="62" width="24" height="24" rx="3" fill="#ffffff" stroke="#7c3aed" stroke-width="2"/>' +
+      [0,1,2].map(function(r){ return [0,1,2].map(function(c){ var cols=['#fca5a5','#fcd34d','#86efac','#93c5fd','#c4b5fd','#f9a8d4','#67e8f9','#fda4af','#bef264']; return '<rect x="'+(66.5+c*7)+'" y="'+(64.5+r*7)+'" width="5.5" height="5.5" rx="1" fill="'+cols[r*3+c]+'"/>'; }).join(''); }).join('') + '</g>';
+    if (prop === 'finch') return '<ellipse cx="75" cy="76" rx="9" ry="7" fill="#f59e0b"/><circle cx="82" cy="69" r="5.5" fill="#fbbf24"/><polygon points="87,68 93,70 87,72" fill="#92400e"/><circle cx="83" cy="68" r="1.4" fill="#1c1917"/><path d="M68 74 q-6-4-9-1 q4 4 9 4" fill="#d97706"/><path d="M73 83 v4 M78 83 v4" stroke="#92400e" stroke-width="2" stroke-linecap="round"/>';
+    if (prop === 'pea') return '<path d="M76 88 v-16" stroke="#16a34a" stroke-width="3" stroke-linecap="round"/><path d="M76 76 q-9-1-11-9 q9 0 11 9 M76 72 q9-1 11-9 q-9 0-11 9" fill="#4ade80"/><circle cx="70" cy="84" r="4" fill="#86efac"/><circle cx="78" cy="86" r="4" fill="#4ade80"/><circle cx="84" cy="82" r="3.4" fill="#bbf7d0"/>';
+    return '';
+  }
+  function scientistInner(p, withBg, bob) {
+    var hair = '';
+    if (p.hair === 'wig') hair = '<path d="M22 44 q-3-26 26-26 q29 0 26 26 l3 26 q-8 4-11-2 l-2-24 q-16-10-32 0 l-2 24 q-3 6-11 2 z" fill="' + p.hairColor + '"/>';
+    else if (p.hair === 'wild') hair = '<path d="M24 36 l-7-9 10 2 -4-11 11 6 1-12 9 9 7-10 4 11 11-6 -3 11 10-1 -8 9 q-20-12-41 1 z" fill="' + p.hairColor + '" stroke="#cbd5e1" stroke-width="1.5"/>';
+    else if (p.hair === 'bun') hair = '<circle cx="48" cy="14" r="8" fill="' + p.hairColor + '"/><path d="M23 40 q0-24 25-24 q25 0 25 24 q-6-14-25-14 q-19 0-25 14 z" fill="' + p.hairColor + '"/>';
+    else if (p.hair === 'baldbeard') hair = '<path d="M23 38 q-2 14 4 20 l-3-20 z M73 38 q2 14-4 20 l3-20 z" fill="' + p.hairColor + '"/>';
+    else if (p.hair === 'beard') hair = '<path d="M23 38 q1-22 25-22 q24 0 25 22 q-7-13-25-13 q-18 0-25 13 z" fill="' + p.hairColor + '"/>';
+    else hair = '<path d="M23 40 q-1-24 25-24 q26 0 25 24 q-4-16-25-16 q-21 0-25 16 z" fill="' + p.hairColor + '"/>';
+    var beard = (p.hair === 'beard' || p.hair === 'baldbeard')
+      ? '<path d="M30 52 q18 26 36 0 q-2 20-18 22 q-16-2-18-22 z" fill="' + p.hairColor + '"/>' : '';
+    var mustache = p.hair === 'wild' ? '<path d="M38 56 q10 6 20 0 q-3 7-10 7 q-7 0-10-7 z" fill="#e2e8f0"/>' : '';
+    return (withBg ? '<rect width="96" height="96" fill="' + p.bg + '"/>' +
+      '<circle cx="16" cy="18" r="3" fill="#ffffff" opacity=".7"/><circle cx="84" cy="14" r="2.4" fill="#ffffff" opacity=".7"/>' : '') +
+      '<g' + (bob ? ' class="scientist-bob"' : '') + '>' +
+      '<path d="M26 96 q2-20 22-20 q20 0 22 20 z" fill="' + p.outfit + '"/>' +
+      '<path d="M42 78 h12 l-6 8 z" fill="#ffffff"/>' +
+      '<circle cx="48" cy="44" r="25" fill="#ffe3c2"/>' + hair + beard +
+      '<circle cx="39" cy="45" r="2.6" fill="#292524"/><circle cx="57" cy="45" r="2.6" fill="#292524"/>' +
+      '<circle cx="40" cy="44" r=".9" fill="#ffffff"/><circle cx="58" cy="44" r=".9" fill="#ffffff"/>' +
+      '<ellipse cx="33" cy="52" rx="4.5" ry="2.6" fill="#fda4af" opacity=".75"/><ellipse cx="63" cy="52" rx="4.5" ry="2.6" fill="#fda4af" opacity=".75"/>' +
+      (beard || mustache ? '' : '<path d="M43 54 q5 4 10 0" fill="none" stroke="#b45309" stroke-width="2.2" stroke-linecap="round"/>') +
+      mustache + '</g>' + scientistProp(p.prop);
+  }
+  function scientistSvg(p) {
+    return '<svg viewBox="0 0 96 96" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="' + esc(p.name) + '人物插畫">' +
+      scientistInner(p, true, true) + '</svg>';
+  }
+  function heroSvg(p, silhouette) {
+    return '<g transform="translate(-24 -48) scale(.5)"' +
+      (silhouette ? ' opacity=".45" style="filter:grayscale(1)"' : '') + '>' +
+      scientistInner(p, false, false) + '</g>';
+  }
+  function castleMiniSvg() {
+    return '<svg viewBox="-32 -56 64 60" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">' +
+      '<rect x="-26" y="-34" width="14" height="34" fill="#cbd5e1" stroke="#64748b" stroke-width="2"/>' +
+      '<rect x="12" y="-34" width="14" height="34" fill="#cbd5e1" stroke="#64748b" stroke-width="2"/>' +
+      '<rect x="-14" y="-26" width="28" height="26" fill="#e2e8f0" stroke="#64748b" stroke-width="2"/>' +
+      '<polygon points="-28,-34 -19,-46 -10,-34" fill="#475569"/><polygon points="10,-34 19,-46 28,-34" fill="#475569"/>' +
+      '<path d="M-7 0 v-11 a7 7 0 0 1 14 0 v11 z" fill="#334155"/>' +
+      '<line x1="0" y1="-26" x2="0" y2="-52" stroke="#334155" stroke-width="3" stroke-linecap="round"/>' +
+      '<polygon points="0,-52 22,-46 0,-40" fill="#dc2626"/></svg>';
+  }
+  function renderScientist() {
+    var el = document.getElementById('scientist-card');
+    if (!el) return;
+    var p = todayScientist();
+    el.innerHTML = '<div class="scientist-avatar">' + scientistSvg(p) + '</div>' +
+      '<div class="scientist-info"><div class="scientist-head">' +
+      '<span class="scientist-name">' + esc(p.name) + '</span>' +
+      '<span class="scientist-field ' + p.cls + '">' + esc(p.field) + '</span></div>' +
+      '<p class="scientist-desc">' + esc(p.desc) + '</p>' +
+      '<div class="scientist-tag">今日科學家・每天認識一位</div></div>';
+    el.setAttribute('aria-label', '今日科學家：' + p.name + '，' + p.field + '領域，' + p.desc);
+  }
   function renderDailyQuote() {
     var track = document.getElementById('quote-track');
     if (!track) return;
@@ -674,103 +1409,119 @@
     if (box) box.setAttribute('aria-label', '今日科學家名言：' + text);
   }
 
-  function renderMap(state, theme) {
-    var levelCount = state.questionCount == null ? 5 : state.questionCount;
+  // ---------- 純 CSS 3D 立體浮島路徑（S 型階梯、無外掛、點擊彈跳回饋） ----------
+  function showMapToast(msg) {
+    if (!els['map-toast']) return;
+    els['map-toast'].textContent = msg;
+    els['map-toast'].classList.remove('hidden');
+  }
+  function renderMap(state, activeQuizIdx) {
+    var levelCount = (quiz && quiz.questions && quiz.questions.length) || (state.questionCount == null ? 5 : state.questionCount);
     var hero = todayHero();
     var legendHero = document.getElementById('legend-hero');
     if (legendHero) legendHero.textContent = '今日主角：' + hero.name + '（目前關卡）';
+
     var nodes = [];
     var done = loadCompletions().slice(-2);
     if (done.length) {
       done.forEach(function (r) {
         var scoreText = (r.score != null && r.total != null) ? r.score + '/' + r.total + ' 分' : '已完成';
-        nodes.push({ kind: 'done', label: r.date, sub: scoreText });
+        nodes.push({ kind: 'done', label: '★ ' + r.date, sub: (r.subject ? r.subject + '・' : '') + scoreText, tip: '已完成紀錄：' + r.date + ' ' + scoreText });
       });
     } else {
-      nodes.push({ kind: 'start', label: '起點', sub: '出發' });
+      nodes.push({ kind: 'done', label: '★ 冒險起點', sub: '準備出發', tip: '從起點一步一步邁向 2027-01-14 第三次模擬考！' });
     }
-    for (var i = 1; i <= levelCount; i++) {
-      nodes.push({ kind: i === 1 ? 'current' : 'locked', num: i,
-        label: '第 ' + i + ' 關', sub: i === 1 ? hero.name + '挑戰中' : '待解鎖' });
-    }
-    nodes.push({ kind: 'flag', label: '第三次考試', sub: state.examDates[0] || '2027-01-14' });
 
-    // 橫向冒險路徑：每列最多 5 站，蛇行前進（左→右、右→左），像故事地圖逐關推進。
-    var W = 360, perRow = 5, rowH = 118, topY = 86;
-    var rows = Math.ceil(nodes.length / perRow);
-    var H = topY + (rows - 1) * rowH + 62;
-    var pts = nodes.map(function (n, idx) {
-      var row = Math.floor(idx / perRow), col = idx % perRow;
-      var frac = perRow === 1 ? 0.5 : col / (perRow - 1);
-      var x = 42 + frac * (W - 84);
-      if (row % 2 === 1) x = W - x;
-      return { x: x, y: topY + row * rowH };
-    });
-    var d = 'M ' + pts[0].x + ' ' + pts[0].y;
-    for (var j = 1; j < pts.length; j++) {
-      var prev = pts[j - 1], cur = pts[j];
-      var midX = (prev.x + cur.x) / 2;
-      d += ' C ' + midX + ' ' + prev.y + ', ' + midX + ' ' + cur.y + ', ' + cur.x + ' ' + cur.y;
+    var currentStageNum = typeof activeQuizIdx === 'number' ? (activeQuizIdx + 1) : 1;
+    for (var i = 1; i <= levelCount; i++) {
+      var qObj = quiz && quiz.questions && quiz.questions[i - 1];
+      var qRes = qObj && quiz.results && quiz.results[qObj.id];
+      if (qRes && qRes.status === 'passed') {
+        nodes.push({ kind: 'done', num: i, label: '第 ' + i + ' 關', sub: '★ 已過關', tip: '第 ' + i + ' 關已順利拿下星星！' });
+      } else if (i === currentStageNum) {
+        nodes.push({ kind: 'current', num: i, label: '第 ' + i + ' 關（進行中）', sub: hero.name + '正在這座浮島挑戰', tip: '目前所在關卡：第 ' + i + ' 關，點擊下方「開始挑戰」立即出發！' });
+      } else {
+        nodes.push({ kind: 'locked', num: i, label: '第 ' + i + ' 關', sub: '？ 待解鎖', tip: '完成前面的關卡即可解鎖第 ' + i + ' 關！' });
+      }
     }
-    var svg = '<svg viewBox="0 0 ' + W + ' ' + H + '" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">';
-    svg += seasonDecorSvg(W, H);
-    // 雲朵與山丘（原創場景）
-    svg += '<g class="cloud-drift" fill="#ffffff" opacity=".9">' +
-      '<ellipse cx="66" cy="30" rx="24" ry="10"/><ellipse cx="84" cy="24" rx="16" ry="9"/>' +
-      '<ellipse cx="282" cy="22" rx="20" ry="9"/><ellipse cx="298" cy="17" rx="13" ry="8"/></g>';
-    svg += '<ellipse cx="52" cy="' + (H - 6) + '" rx="110" ry="26" fill="' + SEASON.colors.path + '" opacity=".45"/>' +
-      '<ellipse cx="' + (W - 40) + '" cy="' + (H - 2) + '" rx="120" ry="30" fill="' + SEASON.colors.path + '" opacity=".35"/>';
-    // 路徑
-    svg += '<path d="' + d + '" fill="none" stroke="' + SEASON.colors.path + '" stroke-width="13" stroke-linecap="round"/>';
-    svg += '<path d="' + d + '" fill="none" stroke="#ffffff" stroke-width="3" stroke-dasharray="2 10" stroke-linecap="round"/>';
-    nodes.forEach(function (n, idx) {
-      var p = pts[idx];
-      // 站立平台
-      svg += '<ellipse cx="' + p.x + '" cy="' + (p.y + 3) + '" rx="24" ry="7" fill="#ffffff" opacity=".75"/>';
-      if (n.kind === 'flag') {
-        svg += '<g transform="translate(' + p.x + ' ' + (p.y + 2) + ') scale(.92)">' + castleSvg() + '</g>';
-      } else if (n.kind === 'current') {
-        svg += '<circle class="map-current-ring" cx="' + p.x + '" cy="' + (p.y - 18) + '" r="30" fill="none" stroke="' + theme.main + '" stroke-width="4"/>';
-        svg += heroGroup(hero, p.x, p.y + 2, 1.05, false, true);
-      } else if (n.kind === 'locked') {
-        svg += heroGroup(hero, p.x, p.y + 2, 0.82, true, false);
-        svg += '<circle cx="' + (p.x + 17) + '" cy="' + (p.y - 34) + '" r="10" fill="#e2e8f0" stroke="#ffffff" stroke-width="2.5"/>' +
-          '<text x="' + (p.x + 17) + '" y="' + (p.y - 29.5) + '" text-anchor="middle" font-size="13" font-weight="800" fill="#64748b">？</text>';
-      } else if (n.kind === 'done') {
-        svg += '<circle cx="' + p.x + '" cy="' + (p.y - 16) + '" r="17" fill="#16a34a" stroke="#ffffff" stroke-width="3.5"/>' +
-          '<text x="' + p.x + '" y="' + (p.y - 9.5) + '" text-anchor="middle" font-size="17" font-weight="800" fill="#ffffff">★</text>';
-      } else { // start
-        svg += '<circle cx="' + p.x + '" cy="' + (p.y - 16) + '" r="16" fill="#94a3b8" stroke="#ffffff" stroke-width="3.5"/>' +
-          '<text x="' + p.x + '" y="' + (p.y - 10.5) + '" text-anchor="middle" font-size="13" font-weight="800" fill="#ffffff">起</text>';
-      }
-      var ly = p.y + 24;
-      svg += '<text x="' + p.x + '" y="' + ly + '" text-anchor="middle" font-size="13.5" font-weight="700" fill="#1c2733" stroke="#ffffff" stroke-width="3" style="paint-order:stroke">' + esc(n.label) + '</text>';
-      if (n.sub) {
-        svg += '<text x="' + p.x + '" y="' + (ly + 16) + '" text-anchor="middle" font-size="11.5" fill="#475569" stroke="#ffffff" stroke-width="3" style="paint-order:stroke">' + esc(n.sub) + '</text>';
-      }
+    nodes.push({
+      kind: 'flag',
+      label: '⚑ 城堡・第三次考試',
+      sub: (state.examDates[0] || '2027-01-14') + '（倒數 ' + Math.max(0, state.countdownDays || 0) + ' 天）',
+      tip: '終極城堡：第三次模擬考 ' + (state.examDates.join('、'))
     });
-    svg += '</svg>';
-    els['map-wrap'].innerHTML = svg;
-    els['map-wrap'].setAttribute('aria-label',
-      '冒險地圖：今日主角' + hero.name + '站在第 1 關，沿路徑往城堡的第三次考試旗幟前進');
+
+    if (els['map-bg-decor']) {
+      els['map-bg-decor'].innerHTML = seasonDecorSvg(360, Math.max(320, nodes.length * 76));
+    }
+
+    // S 型交錯對齊（左 → 中 → 右 → 中 → 左），手機 360px 零水平捲軸
+    var alignSeq = ['align-left', 'align-center', 'align-right', 'align-center'];
+    var html = '';
+    nodes.forEach(function (n, idx) {
+      var alignCls = n.kind === 'flag' ? 'align-center' : alignSeq[idx % alignSeq.length];
+      var badgeInner = '★';
+      if (n.kind === 'current') {
+        badgeInner = '<svg viewBox="0 0 96 96" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">' + scientistInner(hero, true, true) + '</svg>';
+      } else if (n.kind === 'locked') {
+        badgeInner = '？';
+      } else if (n.kind === 'flag') {
+        badgeInner = castleMiniSvg();
+      }
+      html += '<div class="island-row ' + alignCls + '" role="listitem">' +
+        '<button type="button" class="island-node ' + n.kind + '" data-kind="' + n.kind + '" data-tip="' + esc(n.tip) + '">' +
+        '<span class="island-badge" aria-hidden="true">' + badgeInner + '</span>' +
+        '<span class="island-meta"><div class="island-title">' + esc(n.label) + '</div>' +
+        '<div class="island-sub">' + esc(n.sub) + '</div></span></button></div>';
+    });
+    els['map-wrap'].innerHTML = html;
+  }
+
+  // 點擊 3D 浮島節點觸發彈跳回饋（觸控安全，絕無 touchmove 抖動）
+  els['map-wrap'].addEventListener('click', function (ev) {
+    var node = ev.target && ev.target.closest ? ev.target.closest('.island-node') : null;
+    if (!node) return;
+    if (!REDUCED_MOTION) {
+      node.classList.remove('pop-bounce');
+      void node.offsetWidth;
+      node.classList.add('pop-bounce');
+    }
+    var tip = node.getAttribute('data-tip') || '';
+    if (tip) showMapToast(tip);
+    if (node.getAttribute('data-kind') === 'current' && !quiz && !els['btn-start'].disabled) {
+      els['btn-start'].scrollIntoView({ behavior: REDUCED_MOTION ? 'auto' : 'smooth', block: 'center' });
+    }
+  });
+
+  // 僅桌面精準游標啟用微幅 3D 傾斜視差（嚴禁於手機／平板觸控裝置監聽 touchmove/pointermove）
+  if (DESKTOP_FINE_POINTER && !REDUCED_MOTION && els['map-3d-viewport']) {
+    els['map-3d-viewport'].addEventListener('mousemove', function (e) {
+      var rect = els['map-3d-viewport'].getBoundingClientRect();
+      var x = (e.clientX - rect.left) / Math.max(1, rect.width) - 0.5;
+      var y = (e.clientY - rect.top) / Math.max(1, rect.height) - 0.5;
+      document.documentElement.style.setProperty('--ry', (x * 7).toFixed(2) + 'deg');
+      document.documentElement.style.setProperty('--rx', (-y * 5).toFixed(2) + 'deg');
+    });
+    els['map-3d-viewport'].addEventListener('mouseleave', function () {
+      document.documentElement.style.setProperty('--ry', '0deg');
+      document.documentElement.style.setProperty('--rx', '0deg');
+    });
   }
 
   function renderHome(state) {
     homeState = state;
-    // 狀態未變不重建地圖／時間軸，減少重繪。
     var key = JSON.stringify([state, loadCompletions().slice(-3)]);
     if (key === lastHomeKey) return;
     lastHomeKey = key;
-    var theme = applyTheme(state.subject, state.inSprint || state.taskType === 'sprint');
+    applyTheme(state.subject, state.inSprint || state.taskType === 'sprint');
     var first = state.examDates[0] || KNOWN_EXAM_DATES[0];
     var cd = state.countdownDays;
     els['countdown'].textContent = cd > 0 ? '距 ' + first.slice(5) + ' 還有 ' + cd + ' 天'
       : cd === 0 ? first.slice(5) + ' 就是今天' : '距 ' + first.slice(5) + ' 已過 ' + Math.abs(cd) + ' 天';
     els['exam-dates'].textContent = '第三次考試：' + state.examDates.join('、');
 
-    renderMap(state, theme);
+    renderMap(state, null);
 
-    // 本週時間軸：週日起 7 格。考試日紅（優先），其餘過去灰、今天綠、未來黃。
     var today = parseDate(state.today) || todayLocal();
     var sunday = addDays(today, -today.getDay());
     var examSet = {};
@@ -779,10 +1530,10 @@
     var html = '';
     for (var i = 0; i < 7; i++) {
       var day = addDays(sunday, i);
-      var key = dateKey(day);
+      var dk = dateKey(day);
       if (months.indexOf(day.getMonth() + 1) < 0) months.push(day.getMonth() + 1);
-      var cls = examSet[key] ? 'exam' : key < state.today ? 'past' : key === state.today ? 'today' : 'future';
-      if (examSet[key] && key === state.today) cls += ' today';
+      var cls = examSet[dk] ? 'exam' : dk < state.today ? 'past' : dk === state.today ? 'today' : 'future';
+      if (examSet[dk] && dk === state.today) cls += ' today';
       html += '<div class="day ' + cls + '"><div class="wd">週' + WEEKDAY_LABEL[day.getDay()] + '</div>' +
         '<div class="dn">' + day.getDate() + '</div><div class="md">' + (day.getMonth() + 1) + '/' + day.getDate() + '</div></div>';
     }
@@ -799,17 +1550,33 @@
     }
     els['task-line'].innerHTML = parts.join('・');
     var dailyGoal = state.questionCount == null
-      ? '今日目標：完成到期錯題關卡，往考試旗幟前進。'
+      ? '今日目標：完成到期錯題關卡，往考試城堡前進。'
       : state.questionCount > 0
-        ? '今日目標：完成 ' + state.questionCount + ' 關，收集星星往考試旗幟前進。'
+        ? '今日目標：完成 ' + state.questionCount + ' 關，收集星星往考試城堡前進。'
         : '今日目標：複習錯題，為下一關做準備。';
     els['task-note'].textContent = state.message ? dailyGoal + ' ' + state.message : dailyGoal;
     var noQuestions = state.questionCount === 0;
     els['btn-start'].disabled = noQuestions;
     els['btn-start'].textContent = noQuestions ? '今日複習' : '開始挑戰';
+    syncSharedProgress();
   }
 
-  // ---------- API ----------
+  // ---------- 後台同步 API（逾時中止 + 防重複去重 + 離線本機快取降級） ----------
+  function fetchWithTimeout(url, options, timeoutMs) {
+    var ms = timeoutMs || API_TIMEOUT_MS;
+    if (typeof AbortController === 'undefined') return fetch(url, options);
+    var ctrl = new AbortController();
+    var timer = setTimeout(function () { ctrl.abort(); }, ms);
+    var opts = Object.assign({}, options || {}, { signal: ctrl.signal });
+    return fetch(url, opts).then(function (r) {
+      clearTimeout(timer);
+      return r;
+    }, function (err) {
+      clearTimeout(timer);
+      if (err && err.name === 'AbortError') throw new Error('後台連線逾時（超過 ' + (ms / 1000) + ' 秒）');
+      throw err;
+    });
+  }
   function apiUrlWith(action, extra) {
     var base = cfg.apiUrl;
     var q = 'action=' + encodeURIComponent(action) + '&token=' + encodeURIComponent(cfg.token);
@@ -817,7 +1584,7 @@
     return base + '?' + q;
   }
   function apiGet(action, extra) {
-    return fetch(apiUrlWith(action, extra)).then(function (r) {
+    return fetchWithTimeout(apiUrlWith(action, extra), null, API_TIMEOUT_MS).then(function (r) {
       if (!r.ok) throw new Error('HTTP ' + r.status);
       return r.json();
     }).then(function (d) {
@@ -826,9 +1593,9 @@
     });
   }
   function apiPostSubmit(payload) {
-    return fetch(apiUrlWith('submit', null), {
+    return fetchWithTimeout(apiUrlWith('submit', null), {
       method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify(payload)
-    }).then(function (r) {
+    }, 15000).then(function (r) {
       if (!r.ok) throw new Error('HTTP ' + r.status);
       return r.json();
     }).then(function (d) {
@@ -841,31 +1608,52 @@
     if (dailyPromise) return dailyPromise;
     dailyPromise = apiGet('questions', { mode: 'daily', grade: cfg.grade, student: cfg.studentId })
       .then(function (d) {
+        d.questions = normalizeQuestionList(d.questions);
         dailyCache = { data: d, at: Date.now(), dateKey: dateKey(todayLocal()) };
+        saveDailyStorage(d);
+        setSyncPill('☁️ 雲端題庫已同步（' + d.questions.length + ' 題就緒）', false);
         return d;
       })
       .then(function (d) { dailyPromise = null; return d; },
-            function (err) { dailyPromise = null; throw err; });
+            function (err) {
+              dailyPromise = null;
+              var storedDaily = loadDailyStorage();
+              if (storedDaily && storedDaily.data && Array.isArray(storedDaily.data.questions) && storedDaily.data.questions.length) {
+                setSyncPill('⚡ 離線降級模式：已載入本機快取題庫（' + storedDaily.data.questions.length + ' 題）', true);
+                return storedDaily.data;
+              }
+              setSyncPill('⚠️ 後台暫時無法連線（已保留本地倒數與地圖）', true);
+              throw err;
+            });
     return dailyPromise;
   }
   function freshDaily() {
-    return dailyCache && dailyCache.dateKey === dateKey(todayLocal()) &&
-      (Date.now() - dailyCache.at) < DAILY_CACHE_MS ? dailyCache.data : null;
+    if (dailyCache && dailyCache.dateKey === dateKey(todayLocal()) && (Date.now() - dailyCache.at) < DAILY_CACHE_MS) {
+      return dailyCache.data;
+    }
+    return null;
   }
 
   function loadHome() {
     show('view-home');
-    // 先以本地日期立即顯示地圖（不白屏）；背景只打一次 daily 更新首頁並快取題目。
     renderHome(fallbackHome());
     fetchDaily().then(function (d) {
       renderHome(mergeHome(d));
     }).catch(function () {
-      // daily 失敗才退回 home；再失敗保留本地 fallback。
       apiGet('home', { grade: cfg.grade, student: cfg.studentId }).then(function (d) {
+        setSyncPill('☁️ 雲端首頁狀態已同步', false);
         renderHome(mergeHome(d));
       }).catch(function () {});
     });
   }
+
+  els['btn-stitch-top'].onclick = function () {
+    syncSharedProgress();
+    window.location.href = buildStitchUrl({
+      mode: 'companion',
+      subject: (homeState && homeState.subject) || ''
+    });
+  };
 
   els['btn-start'].onclick = function () {
     els['btn-start'].disabled = true;
@@ -873,9 +1661,8 @@
     hideError();
     var cached = freshDaily();
     (cached ? Promise.resolve(cached) : fetchDaily()).then(function (d) {
-      var questions = Array.isArray(d.questions) ? d.questions : [];
+      var questions = normalizeQuestionList(d.questions);
       if (!questions.length) {
-        // 週末可能回 0 題：顯示後台訊息並停用開始。
         els['task-note'].textContent = d.message || '今日為複習日，請複習錯題。';
         els['btn-start'].disabled = true;
         els['btn-start'].textContent = '今日複習';
@@ -891,13 +1678,19 @@
 
   // ---------- 考試：一關一題 ----------
   function startQuiz(mode, questions, subject) {
-    applyTheme(subject || (homeState && homeState.subject),
-      mode === 'sprint' || !!(homeState && homeState.inSprint));
+    applyTheme(subject || (homeState && homeState.subject), mode === 'sprint' || !!(homeState && homeState.inSprint));
     quiz = {
-      mode: mode, subject: subject, questions: questions,
-      index: 0, selected: '', phase: 'answer', // answer → feedback
-      results: {}, // qid → { answer, timeMs, marked, status: passed|retry|neutral }
-      levelShownAt: Date.now(), submitting: false, saved: false
+      requestId: 'req-' + Date.now() + '-' + Math.random().toString(36).slice(2, 8),
+      mode: mode,
+      subject: subject,
+      questions: questions,
+      index: 0,
+      selected: '',
+      phase: 'answer',
+      results: {},
+      levelShownAt: Date.now(),
+      submitting: false,
+      saved: false
     };
     show('view-quiz');
     renderLevel();
@@ -926,8 +1719,10 @@
       var r = quiz.results[q.id];
       return r && r.status === 'passed';
     }).length;
-    els['level-caption'].textContent = '今日主角：' + todayHero().name + '・目標 ' + quiz.questions.length + ' 關・目前第 ' +
+    els['level-caption'].textContent = '今日主角：' + hero.name + '・目標 ' + quiz.questions.length + ' 關・目前第 ' +
       (quiz.index + 1) + ' / ' + quiz.questions.length + ' 關・已收集 ★ × ' + stars;
+    // 平板橫式雙欄 HUD 同步更新左側 3D 地圖當前浮島
+    if (homeState) renderMap(homeState, quiz.index);
   }
 
   function renderLevel() {
@@ -939,12 +1734,12 @@
     els['feedback-box'].className = 'hidden';
     els['feedback-box'].innerHTML = '';
 
-    var html = '<section class="question"><div class="qno">第 ' + (quiz.index + 1) + ' 關</div>';
+    var html = '<section class="question"><div class="qno">第 ' + (quiz.index + 1) + ' 關' +
+      (q.subject ? '・' + esc(q.subject) : '') + (q.topic ? '（' + esc(q.topic) + '）' : '') + '</div>';
     if (q.type1 === '聽力題' || q.audioUrl || q.transcript) {
       html += '<p><strong>聽力題：請先聽一段，再作答</strong></p>';
       if (q.audioUrl) html += '<audio controls src="' + esc(q.audioUrl) + '"></audio>';
       if (q.transcript) {
-        // 先聽後答：逐字稿作答前不顯示，確認後展開。
         html += '<details class="transcript-box hidden" id="transcript-box"><summary>逐字稿（作答後展開）</summary>' +
           '<div class="transcript">' + esc(q.transcript) + '</div></details>';
         html += '<button class="big-btn secondary" type="button" id="btn-read">朗讀聽力內容</button>';
@@ -953,7 +1748,7 @@
     html += '<h2>' + esc(q.question) + '</h2>';
     ['A', 'B', 'C', 'D'].forEach(function (key) {
       html += '<button class="opt" type="button" data-opt="' + key + '" aria-pressed="false">' +
-        '<span class="key">' + key + '</span>' + esc((q.options && q.options[key]) || '') + '</button>';
+        '<span class="key">' + key + '</span><span>' + esc((q.options && q.options[key]) || '') + '</span></button>';
     });
     html += '</section>';
     els['quiz-body'].innerHTML = html;
@@ -961,11 +1756,9 @@
     quiz.optBtns = Array.prototype.slice.call(els['quiz-body'].querySelectorAll('[data-opt]'));
     quiz.optBtns.forEach(function (btn) {
       btn.onclick = function () {
-        if (quiz.phase !== 'answer') return; // 已確認的答案鎖定，不可改
+        if (quiz.phase !== 'answer') return;
         quiz.selected = btn.getAttribute('data-opt');
-        quiz.optBtns.forEach(function (b) {
-          b.setAttribute('aria-pressed', String(b === btn));
-        });
+        quiz.optBtns.forEach(function (b) { b.setAttribute('aria-pressed', String(b === btn)); });
         els['btn-action'].disabled = false;
       };
     });
@@ -974,7 +1767,6 @@
       readBtn.onclick = function () {
         try {
           var u = new SpeechSynthesisUtterance(q.transcript);
-          // 依該題科目：英文 en，其他 zh-TW。
           u.lang = (q.subject || quiz.subject) === '英文' ? 'en-US' : 'zh-TW';
           window.speechSynthesis.cancel();
           window.speechSynthesis.speak(u);
@@ -1000,7 +1792,6 @@
       }
     });
   }
-
   function showFeedback(kind, title, bodyHtml) {
     els['feedback-box'].className = 'feedback ' + kind;
     els['feedback-box'].innerHTML = '<div class="fb-title">' + esc(title) + '</div>' + bodyHtml;
@@ -1009,14 +1800,11 @@
     els['btn-action'].textContent = isLast ? '交卷看成績' : '下一關';
     els['feedback-box'].scrollIntoView({ block: 'nearest' });
   }
-
-
-  var REDUCED_MOTION = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   function hopHero() {
     var el = document.getElementById('level-hero');
     if (!el || REDUCED_MOTION) return;
     el.classList.remove('hop');
-    void el.offsetWidth; // 重啟動畫
+    void el.offsetWidth;
     el.classList.add('hop');
   }
 
@@ -1030,9 +1818,6 @@
     lockOptions(null);
     var timeMs = Date.now() - quiz.levelShownAt;
 
-    // 即時核對：GET action=check&question_id=<id>&answer=<A-D>&token=…
-    // 回 { ok, isCorrect, correctAnswer, explanation, formula }。
-    // check 尚未部署或失敗時 fallback：只顯示已作答、交卷後看解析，不假裝對錯。
     apiGet('check', { question_id: q.id, answer: answer }).then(function (d) {
       if (typeof d.isCorrect !== 'boolean') throw new Error('check 回傳格式不符');
       quiz.phase = 'feedback';
@@ -1042,12 +1827,13 @@
       if (d.explanation) body += '<div>解析：' + esc(d.explanation) + '</div>';
       if (d.formula) body += '<div>計算式：' + esc(d.formula) + '</div>';
       if (d.isCorrect) {
-        quiz.results[q.id] = { answer: answer, timeMs: timeMs, marked: false, status: 'passed' };
+        quiz.results[q.id] = { answer: answer, timeMs: timeMs, marked: false, status: 'passed', correctAnswer: d.correctAnswer, explanation: d.explanation, formula: d.formula };
         renderLevelNodes();
         hopHero();
+        launchConfetti();
         showFeedback('good', '★ 過關！' + todayHero().name + '往前跳了一步', body);
       } else {
-        quiz.results[q.id] = { answer: answer, timeMs: timeMs, marked: true, status: 'retry' };
+        quiz.results[q.id] = { answer: answer, timeMs: timeMs, marked: true, status: 'retry', correctAnswer: d.correctAnswer, explanation: d.explanation, formula: d.formula };
         renderLevelNodes();
         showFeedback('bad', '差一點，這關標記待重測',
           '<div>正確答案：<strong>' + esc(d.correctAnswer || '') + '</strong></div>' + body);
@@ -1061,6 +1847,45 @@
     });
   }
 
+  function buildOfflineResultFallback() {
+    var review = [];
+    var correctCount = 0;
+    quiz.questions.forEach(function (q) {
+      var r = quiz.results[q.id] || {};
+      var ans = r.correctAnswer || q.answer || '';
+      var isCorrect = ans ? (r.answer === ans) : (r.status === 'passed' ? true : (r.status === 'retry' ? false : null));
+      if (isCorrect === true) correctCount += 1;
+      review.push({
+        id: q.id,
+        subject: q.subject || quiz.subject || '',
+        chapter: q.topic || '',
+        topic: q.topic || '',
+        question: q.question,
+        studentAnswer: r.answer || '',
+        correctAnswer: ans,
+        isCorrect: isCorrect,
+        explanation: r.explanation || q.explanation || '',
+        formula: r.formula || q.formula || '',
+        feynman: q.feynman || '',
+        feynmanUrl: q.feynmanUrl || ''
+      });
+    });
+    var totalCount = quiz.questions.length;
+    var score = totalCount ? Math.round((correctCount / totalCount) * 100) : 0;
+    return {
+      ok: true,
+      offline: true,
+      score: score,
+      total: 100,
+      passed: score >= 80,
+      correctCount: correctCount,
+      totalCount: totalCount,
+      review: review,
+      weakness: [],
+      feynman: []
+    };
+  }
+
   function submitQuiz() {
     if (quiz.submitting) return;
     quiz.submitting = true;
@@ -1072,13 +1897,21 @@
       return { qid: q.id, answer: r.answer || '', timeMs: r.timeMs || 0, marked: !!r.marked };
     });
     var payload = {
-      action: 'submit', token: cfg.token, student_id: cfg.studentId,
-      student_name: cfg.studentName, grade: cfg.grade, subject: quiz.subject || '',
-      mode: quiz.mode, node: '', test: !!cfg.testMode, answers: answers
+      action: 'submit',
+      request_id: quiz.requestId,
+      token: cfg.token,
+      student_id: cfg.studentId,
+      student_name: cfg.studentName,
+      grade: cfg.grade,
+      subject: quiz.subject || '',
+      mode: quiz.mode,
+      node: '',
+      test: !!cfg.testMode,
+      answers: answers
     };
     apiPostSubmit(payload).then(function (d) {
       quiz.submitting = false;
-      dailyCache = null; // 已交卷，題目快取失效；下次開始重新取題
+      dailyCache = null;
       if (!quiz.saved) {
         quiz.saved = true;
         var total = d.total != null ? d.total : (d.totalScore != null ? d.totalScore : d.totalCount);
@@ -1090,6 +1923,16 @@
       renderResult(d);
     }).catch(function (err) {
       quiz.submitting = false;
+      var hasLocalGrades = quiz.questions.some(function (q) {
+        var r = quiz.results[q.id];
+        return r && (r.status === 'passed' || r.status === 'retry');
+      });
+      if (hasLocalGrades) {
+        setSyncPill('⚡ 離線結算：作答暫未回傳雲端，已先顯示本機批改與費曼翻轉卡', true);
+        showError('雲端回傳失敗（' + err.message + '），已先以本機批改顯示解析，稍後可重新挑戰。');
+        renderResult(buildOfflineResultFallback());
+        return;
+      }
       els['btn-action'].disabled = false;
       els['btn-action'].textContent = '再試一次交卷';
       showError('交卷失敗：' + err.message + '。請檢查網路後再試一次，作答尚未送出。');
@@ -1101,7 +1944,6 @@
     if (quiz.phase === 'answer') { confirmLevel(); return; }
     if (quiz.phase === 'feedback') {
       if (quiz.index < quiz.questions.length - 1) {
-        // 主角小跳躍移動到下一關後再換題；reduced-motion 時直接換題。
         var heroEl = document.getElementById('level-hero');
         var n = quiz.questions.length;
         if (heroEl && !REDUCED_MOTION) {
@@ -1109,7 +1951,7 @@
           els['btn-action'].disabled = true;
           heroEl.classList.add('hop');
           heroEl.style.left = (6 + ((quiz.index + 1) / (n - 1)) * 88) + '%';
-          setTimeout(function () { quiz.index += 1; renderLevel(); }, 680);
+          setTimeout(function () { quiz.index += 1; renderLevel(); }, 650);
         } else {
           quiz.index += 1;
           renderLevel();
@@ -1120,14 +1962,13 @@
     }
   };
 
-  // ---------- 結果（成績 → 錯題解析 → 弱點分析 → 費曼講解） ----------
+  // ---------- 結果與自適應高度 3D 翻轉記憶卡 ----------
   function badgeFor(status) {
     if (status === '精熟') return '<span class="badge good">精熟</span>';
     if (status === '基礎') return '<span class="badge mid">基礎</span>';
     if (status === '待加強') return '<span class="badge bad">待加強</span>';
     return '<span class="badge na">樣本不足</span>';
   }
-  // 僅 http(s) 連結可點；tree-node: 等內部格式只顯示名稱，不做成壞連結。
   function feynmanHtml(url, unitName) {
     var name = unitName || '單元講解';
     if (url && /^https?:\/\//i.test(url)) {
@@ -1135,7 +1976,7 @@
     }
     return esc(name);
   }
-  // 一頁圖表解析（預先生成靜態檔，點開才延遲載入；失敗退回文字解析，文字解析永遠先顯示）
+
   var CHART_MAP = [
     { key: '光與聲', src: 'charts/light-sound.html', label: '光與聲圖表解析' },
     { key: '中國史', src: 'charts/china-history.html', label: '中國史時間軸圖表' },
@@ -1225,7 +2066,6 @@
     }
     return best;
   }
-  // 策略圖表不在首頁顯示，僅在錯題解析依科目帶出（懶載入、文字先行）。
   var STRATEGY_CHART = {
     '國文': { src: 'charts/strategy-chinese-reading.html', label: '國文找原文依據策略' },
     '英文': { src: 'charts/strategy-english-reading.html', label: '英文前後句線索策略' },
@@ -1237,63 +2077,160 @@
     var subj = r.subject || (quiz && quiz.subject) || '';
     return STRATEGY_CHART[subj] || { src: 'charts/strategy-double-review.html', label: '二刷循環錯題法策略' };
   }
+
   function renderResult(d) {
     show('view-result');
+    if (d.passed) launchConfetti();
     var total = d.total != null ? d.total : (d.totalScore != null ? d.totalScore : '');
     els['result-score'].innerHTML = '<div class="score ' + (d.passed ? 'pass' : 'fail') + '">' +
       esc(String(d.score)) + (total !== '' ? ' / ' + esc(String(total)) : '') + ' 分</div>' +
-      '<p><strong>' + (d.passed ? '及格' : '未達及格線') + '</strong>・答對 ' + esc(String(d.correctCount)) +
+      '<p><strong>' + (d.passed ? '🎉 及格過關' : '💪 未達及格線，再接再厲') + '</strong>・答對 ' + esc(String(d.correctCount)) +
       ' / ' + esc(String(d.totalCount)) + ' 題' + (d.test ? '・<strong>測試作答</strong>' : '') + '</p>';
-    els['result-meta'].textContent = '紀錄已回傳' + (d.attempt_id ? '・作答編號：' + d.attempt_id : '');
+    els['result-meta'].textContent = d.offline
+      ? '⚡ 離線本機結算（待連網後可再回傳雲端）'
+      : ('紀錄已回傳' + (d.attempt_id ? '・作答編號：' + d.attempt_id : ''));
 
     var review = Array.isArray(d.review) ? d.review : [];
-    var wrong = review.filter(function (r) { return r.isCorrect === false; });
-    var right = review.filter(function (r) { return r.isCorrect === true; });
-    var other = review.filter(function (r) { return r.isCorrect !== false && r.isCorrect !== true; });
+    var wrong = review.filter(function (r) { return r && r.isCorrect === false; });
+    var right = review.filter(function (r) { return r && r.isCorrect === true; });
+    var other = review.filter(function (r) { return r && r.isCorrect !== false && r.isCorrect !== true; });
+    lastResultWrongList = wrong;
+
     var html = '';
-    if (!wrong.length) html += '<p>本卷沒有答錯的題目。</p>';
-    wrong.forEach(function (r, idx) {
-      var chart = chartFor(r.chapter);
-      html += '<div class="review-item wrong"><h3>' + esc(r.question) + '</h3>' +
-        '<p>你的答案：<strong>' + esc(r.studentAnswer || '未作答') + '</strong>　正確答案：<strong>' + esc(r.correctAnswer) + '</strong></p>' +
-        '<p>解析：' + esc(r.explanation || '') + '</p>' +
-        (r.formula ? '<p>計算式：' + esc(r.formula) + '</p>' : '') +
-        (r.feynmanUrl || r.chapter ? '<p>費曼講解：' + feynmanHtml(r.feynmanUrl, r.chapter) + '</p>' : '') +
-        (chart ? '<button class="chart-btn" type="button" data-chart-src="' + esc(chart.src) +
-          '" data-chart-label="' + esc(chart.label) + '" aria-expanded="false">看圖表解析</button>' +
-          '<div class="chart-box hidden" id="chart-box-' + idx + '"></div>' : '') +
-        (function () { var st = strategyFor(r); return '<button class="chart-btn" type="button" data-chart-src="' +
-          esc(st.src) + '" data-chart-label="' + esc(st.label) + '" aria-expanded="false">看解題策略</button>' +
-          '<div class="chart-box hidden"></div>'; })() +
-        '</div>';
-    });
-    if (right.length) html += '<p class="muted">答對 ' + right.length + ' 題。</p>';
+    if (!wrong.length) {
+      html += '<p>🌟 太棒了！本卷沒有答錯的題目，繼續收集星星往城堡前進！</p>';
+    } else {
+      html += '<div class="flip-list">';
+      wrong.forEach(function (r, idx) {
+        var subj = trimStr(r.subject || (quiz && quiz.subject) || '會考綜合');
+        var topic = trimStr(r.topic || r.chapter || '核心觀念');
+        var qText = trimStr(r.question);
+        var studentAns = trimStr(r.studentAnswer) || '未作答';
+        var correctAns = trimStr(r.correctAnswer || r.answer);
+        var expText = trimStr(r.explanation);
+        var formulaText = trimStr(r.formula);
+        var feynmanBody = trimStr(r.feynman) || expText || '試著用自己的白話說一次為什麼答案是 ' + correctAns + '，再點下方按鈕請史迪奇一步步陪你拆解！';
+        var chart = chartFor(topic);
+        var st = strategyFor(r);
+
+        html += '<article class="flip-card" data-flip-idx="' + idx + '">' +
+          '<div class="flip-inner">' +
+            // 正面：科目標籤、完整題幹、錯選與正解、翻面大按鈕
+            '<div class="flip-face flip-front">' +
+              '<div>' +
+                '<div class="flip-head">' +
+                  '<span class="subject-chip">' + esc(subj) + '</span>' +
+                  '<span class="topic-chip">' + esc(topic) + '</span>' +
+                '</div>' +
+                '<h3 class="flip-q" style="margin-top:8px">' + esc(qText) + '</h3>' +
+                '<div class="ans-strip" style="margin-top:8px">' +
+                  '<span>你的錯選：<strong style="color:#dc2626">' + esc(studentAns) + '</strong></span>' +
+                  '<span>正確答案：<strong style="color:#15803d">' + esc(correctAns) + '</strong></span>' +
+                '</div>' +
+              '</div>' +
+              '<div>' +
+                '<div class="flip-actions">' +
+                  '<button class="flip-btn" type="button" data-flip-toggle="' + idx + '">🔄 點擊翻面看費曼白話講解</button>' +
+                  (chart ? '<button class="chart-btn" type="button" data-chart-src="' + esc(chart.src) + '" data-chart-label="' + esc(chart.label) + '" aria-expanded="false">📊 看圖表解析</button><div class="chart-box hidden"></div>' : '') +
+                  '<button class="chart-btn" type="button" data-chart-src="' + esc(st.src) + '" data-chart-label="' + esc(st.label) + '" aria-expanded="false">🧭 看解題策略</button><div class="chart-box hidden"></div>' +
+                '</div>' +
+              '</div>' +
+            '</div>' +
+            // 背面：費曼白話講解重點 + 帶題找史迪奇與 Gemini 特訓按鈕
+            '<div class="flip-face flip-back">' +
+              '<div>' +
+                '<div class="flip-head">' +
+                  '<span class="subject-chip">💡 費曼白話講解</span>' +
+                  '<span class="topic-chip">' + esc(subj + '・' + topic) + '</span>' +
+                '</div>' +
+                '<div class="feynman-box" style="margin-top:8px">' +
+                  '<p style="margin:0 0 6px"><strong>核心白話拆解：</strong>' + esc(feynmanBody) + '</p>' +
+                  (formulaText ? '<p style="margin:4px 0"><strong>關鍵公式／步驟：</strong>' + esc(formulaText) + '</p>' : '') +
+                  (r.feynmanUrl ? '<p style="margin:4px 0">延伸閱讀：' + feynmanHtml(r.feynmanUrl, topic) + '</p>' : '') +
+                '</div>' +
+              '</div>' +
+              '<div class="flip-actions">' +
+                '<button class="stitch-cta-btn" type="button" data-stitch-idx="' + idx + '">🚀 帶這題去找史迪奇與 Gemini 陪我特訓</button>' +
+                '<button class="flip-btn back-toggle" type="button" data-flip-toggle="' + idx + '">↩️ 翻回題目正面</button>' +
+              '</div>' +
+            '</div>' +
+          '</div>' +
+        '</article>';
+      });
+      html += '</div>';
+    }
+    if (right.length) html += '<p class="muted" style="margin-top:10px">答對 ' + right.length + ' 題。</p>';
     if (other.length) html += '<p class="muted">未作答／待評分 ' + other.length + ' 題。</p>';
     els['result-wrong'].innerHTML = html;
 
+    var weakSubjects = [];
     var wh = '';
     if (!Array.isArray(d.weakness) || !d.weakness.length) {
       wh = '<p>樣本不足：本次無弱點判定。</p>';
     } else {
       d.weakness.forEach(function (w) {
+        if (w.status === '待加強' || w.status === '基礎') weakSubjects.push(trimStr(w.node));
         wh += '<div class="weak-row"><span>' + esc(w.node) + '（' + esc(String(w.responses)) + ' 題回應）</span>' +
           '<span>' + esc(String(w.rate)) + '% ' + badgeFor(w.status) + '</span></div>';
+      });
+    }
+    if (!weakSubjects.length && wrong.length) {
+      wrong.forEach(function (r) {
+        var label = trimStr((r.subject || (quiz && quiz.subject) || '') + (r.topic || r.chapter ? '・' + (r.topic || r.chapter) : ''));
+        if (label && weakSubjects.indexOf(label) < 0) weakSubjects.push(label);
       });
     }
     els['result-weakness'].innerHTML = wh;
 
     var fh = '';
     if (!Array.isArray(d.feynman) || !d.feynman.length) {
-      fh = '<p class="muted">本卷尚無費曼講解。</p>';
+      fh = '<p class="muted">本卷尚無額外外部費曼連結，可直接翻轉上方錯題卡或前往史迪奇陪讀室特訓。</p>';
     } else {
       d.feynman.forEach(function (f) {
         fh += '<p>' + feynmanHtml(f.url, f.chapter || f.name || f.title) + '</p>';
       });
     }
     els['result-feynman'].innerHTML = fh;
+
+    // 寫入同網域共用學習進度鍵值 jh_cap_progress_v1
+    syncSharedProgress({
+      completedStages: d.correctCount != null ? Number(d.correctCount) : right.length,
+      totalStages: d.totalCount != null ? Number(d.totalCount) : review.length,
+      weakSubjects: weakSubjects,
+      recentWrongCount: wrong.length,
+      lastSubject: (quiz && quiz.subject) || (homeState && homeState.subject) || ''
+    });
+    if (homeState) renderMap(homeState, null);
   }
-  // 圖表延遲載入：第一次點開才建立 iframe；載入失敗顯示 fallback，文字解析不受影響。
+
+  // 事件代理：翻轉卡正反面切換 + 帶題同視窗跳轉史迪奇 + 懶載入圖表解析
   els['result-wrong'].addEventListener('click', function (ev) {
+    var flipBtn = ev.target && ev.target.closest ? ev.target.closest('[data-flip-toggle]') : null;
+    if (flipBtn) {
+      var card = flipBtn.closest('.flip-card');
+      if (card) card.classList.toggle('is-flipped');
+      return;
+    }
+
+    var stitchBtn = ev.target && ev.target.closest ? ev.target.closest('[data-stitch-idx]') : null;
+    if (stitchBtn) {
+      var idx = Number(stitchBtn.getAttribute('data-stitch-idx'));
+      var item = lastResultWrongList[idx];
+      if (!item) return;
+      syncSharedProgress();
+      var targetUrl = buildStitchUrl({
+        mode: 'feynman',
+        subject: trimStr(item.subject || (quiz && quiz.subject) || '國中會考'),
+        topic: trimStr(item.topic || item.chapter || '核心觀念'),
+        q: trimStr(item.question).slice(0, 140),
+        wrong: trimStr(item.studentAnswer || '未作答'),
+        ans: trimStr(item.correctAnswer || item.answer || '')
+      });
+      // 同視窗無縫跳轉，避免手機／平板瀏覽器攔截新分頁彈窗
+      window.location.href = targetUrl;
+      return;
+    }
+
     var btn = ev.target && ev.target.closest ? ev.target.closest('.chart-btn') : null;
     if (!btn) return;
     var box = btn.nextElementSibling;
@@ -1301,7 +2238,7 @@
     var open = box.classList.toggle('hidden') === false;
     btn.setAttribute('aria-expanded', open ? 'true' : 'false');
     if (!btn.dataset.label) btn.dataset.label = btn.textContent;
-    btn.textContent = open ? '收起' : btn.dataset.label;
+    btn.textContent = open ? '收起圖表' : btn.dataset.label;
     if (!open || box.dataset.loaded) return;
     box.dataset.loaded = '1';
     var src = btn.getAttribute('data-chart-src');
@@ -1319,27 +2256,25 @@
     }
     frame.onload = function () {
       if (done) return;
-      // 同源靜態檔：載入後檢查是否為圖表頁（404 頁面標題不同視為失敗）
       try {
         var t = frame.contentDocument && frame.contentDocument.title;
         if (!t || (t.indexOf('圖表') < 0 && t.indexOf('學習策略') < 0)) { fail(); return; }
-      } catch (e) { /* 跨源時無法檢查，視為載入成功 */ }
+      } catch (e) {}
       done = true; clearTimeout(timer);
     };
     frame.onerror = fail;
     frame.src = src;
     box.appendChild(frame);
   });
+
   els['btn-back-home'].onclick = function () {
     quiz = null;
-    // 回地圖用快取狀態不重打 API；完成紀錄已變，強制重繪。
     show('view-home');
     lastHomeKey = '';
     renderHome(homeState || fallbackHome());
     els['btn-start'].disabled = !!(homeState && homeState.questionCount === 0);
     els['btn-start'].textContent = els['btn-start'].disabled ? '今日複習' : '開始挑戰';
   };
-
 
   document.addEventListener('visibilitychange', function () {
     document.body.classList.toggle('anim-paused', document.hidden);
