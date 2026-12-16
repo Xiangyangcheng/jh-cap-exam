@@ -1,5 +1,22 @@
 # jh-cap-exam 開發與維運進度 (PROGRESS.md)
 
+## 2026-12-16（第六輪）：英文題目新增「📝 逐字稿備選模式（Transcript Fallback Mode）」
+- **已更新檔案**：`index.html`（維持零外部重型 CDN、手機 `100dvh` 單屏無滑動、三層語音容錯與既有前後台通知功能）。
+- **核心升級**：
+  1. **並排切換膠囊鈕**：英文題操作列並排「🔊 朗讀 / 重聽（剩餘 2 次）」、「📝 顯示逐字稿」（點擊切換為「🙈 隱藏逐字稿」，`min-height: 44px`）與「🐢 慢速 0.8x」。
+  2. **框內安全捲動逐字稿**：透過 `formatTranscriptHtml()` 將 `Boy:` / `Girl:` / `Clerk:` / `Student:` / `Mom:` 等角色標示高亮換行呈現於 `.transcript-drawer`（`max-height: 128px; overflow-y: auto`），絕不撐爆手機畫面。
+  3. **語音失敗自動啟用**：`degradeListeningToText()` 自動開啟逐字稿備選模式並提示「📝 已自動切換為逐字稿閱讀模式，可直接閱讀英文情境作答」。
+  4. **作答紀錄與 One-by-One 費曼檢討聯動**：於草稿、交卷封包與批改紀錄寫入 `usedTranscriptFallback`（僅供學習參考、不影響計分），One-by-One 錯題卡固定呈現格式化完整英文逐字稿、費曼白話、抓關鍵字技巧、押韻口訣與「📝 逐字稿輔助」徽章。
+- **待辦**：於外層 Termux 執行檢核並推送至 GitHub Pages。
+
+## 2026-12-16（第五輪）：手機／平板英文朗讀三層語音容錯機制修復
+- **已更新檔案**：`index.html`（維持零外部重型 CDN 與手機 `100dvh` 單屏佈局）。
+- **三層語音容錯落地**：
+  1. **第一層（Web Speech API 非同步語音包等待）**：監聽 `window.speechSynthesis.onvoiceschanged` 並於播放前輪詢等待最多 `500ms`；採寬鬆比對 `lang.toLowerCase().startsWith('en')`，找不到指定 voice 時不設定 `utterance.voice` 僅設 `utterance.lang = 'en-US'` 交由系統預設引擎發聲，附無聲卡住守衛。
+  2. **第二層（線上標準美式語音備援）**：無 `speechSynthesis` 或觸發 `utterance.onerror` 時，改用原生 `new Audio()` 分段播放輕量 TTS 語音串流（支援 `0.8x` 與 `1.0x` `playbackRate`），結束或切題時自動 `pause()` 並清空 `src` 釋放資源（改採 ES5 斷句避免舊版 iOS Safari 正則報錯）。
+  3. **第三層（無聲環境／沙盒自動降級展開題幹）**：前兩層皆失敗時，自動展開隱藏的英文題幹與逐字稿，顯示「🔇 目前瀏覽器限制語音播放，已自動顯示英文題目供閱讀作答（建議使用 Chrome 瀏覽器開啟以啟用英聽語音）」。
+- **待辦**：於外層 Termux 執行檢核與推送至 GitHub Pages。
+
 ## 2026-12-16（第四輪）：國二學期段考動態推進 ＋ 情境化題庫與英文語音聽力 ＋ One-by-One 三層費曼解析 ＋ Q 版問問史迪奇
 - **已更新檔案**：`index.html`（零外部重型 CDN，維持手機 `100dvh` 單屏無滑動、平板橫式 45%/55% 雙欄 HUD、草稿暫存、交卷即時通知＋離線佇列與 21:00 監控）。
 - **四大核心升級落地**：

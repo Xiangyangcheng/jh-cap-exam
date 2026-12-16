@@ -412,22 +412,60 @@
     margin: 6px 0 10px;
   }
   .listening-title { font-size: 13.5px; font-weight: 800; color: #1d4ed8; margin: 0 0 6px; }
-  .listen-btn-row { display: flex; flex-wrap: wrap; gap: 8px; }
+  .listen-btn-row { display: flex; flex-wrap: wrap; gap: 6px; }
   .listen-btn {
-    flex: 1 1 130px;
+    flex: 1 1 120px;
     min-height: 44px;
     border: none;
-    border-radius: 10px;
+    border-radius: 999px;
     background: #2563eb;
     color: #fff;
-    font-size: 13.5px;
+    font-size: 13px;
     font-weight: 800;
     padding: 8px 10px;
     cursor: pointer;
+    white-space: nowrap;
   }
-  .listen-btn.slow { background: #0f766e; }
-  .listen-btn:disabled { background: #cbd5e1; color: #64748b; cursor: default; }
-  .listen-hidden-note { margin: 6px 0 0; font-size: 12px; color: #475569; }
+  .listen-btn.slow { flex: 0 1 auto; background: #0f766e; padding: 8px 12px; }
+  .listen-btn.transcript-toggle {
+    flex: 1 1 118px;
+    background: #fff;
+    color: #1d4ed8;
+    border: 1.5px solid #2563eb;
+  }
+  .listen-btn.transcript-toggle.active {
+    background: #dbeafe;
+    color: #1e3a8a;
+    border-color: #1d4ed8;
+  }
+  .listen-btn:disabled { background: #cbd5e1; color: #64748b; border-color: #cbd5e1; cursor: default; }
+  .listen-hidden-note { margin: 6px 0 0; font-size: 12px; color: #475569; line-height: 1.4; }
+  .transcript-drawer {
+    margin-top: 7px;
+    max-height: 128px;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    background: #fff;
+    border: 1px solid #bfdbfe;
+    border-radius: 10px;
+    padding: 8px 10px;
+    font-size: 13.5px;
+    line-height: 1.55;
+    color: #1e293b;
+  }
+  .transcript-line { margin: 2px 0; }
+  .speaker-tag { font-weight: 800; color: #1d4ed8; margin-right: 4px; }
+  .transcript-ref-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: #e0f2fe;
+    color: #0369a1;
+    font-size: 11px;
+    font-weight: 700;
+  }
   .obo-bar {
     display: flex;
     align-items: center;
@@ -1363,7 +1401,43 @@
   function closeExamModal() {
     if (els['exam-modal-backdrop']) els['exam-modal-backdrop'].classList.add('hidden');
   }
+  var activeAudio = null;
+  var speechSeq = 0;
+  var cachedVoices = [];
+
+  function refreshSpeechVoices() {
+    try {
+      if (typeof window !== 'undefined' && window.speechSynthesis && typeof window.speechSynthesis.getVoices === 'function') {
+        var list = window.speechSynthesis.getVoices();
+        if (Array.isArray(list) && list.length) cachedVoices = list;
+      }
+    } catch (e) {}
+    return cachedVoices;
+  }
+  try {
+    if (typeof window !== 'undefined' && window.speechSynthesis) {
+      refreshSpeechVoices();
+      if ('onvoiceschanged' in window.speechSynthesis) {
+        window.speechSynthesis.onvoiceschanged = refreshSpeechVoices;
+      }
+    }
+  } catch (e) {}
+
+  function releaseActiveAudio() {
+    if (!activeAudio) return;
+    try {
+      activeAudio.onended = null;
+      activeAudio.onerror = null;
+      activeAudio.pause();
+      activeAudio.removeAttribute('src');
+      activeAudio.src = '';
+    } catch (e) {}
+    activeAudio = null;
+  }
+
   function stopSpeech() {
+    speechSeq += 1;
+    releaseActiveAudio();
     try {
       if (typeof window !== 'undefined' && window.speechSynthesis) {
         window.speechSynthesis.cancel();
@@ -1434,6 +1508,7 @@
         index: quiz.index,
         selected: quiz.selected || '',
         results: quiz.results || {},
+        transcriptUsed: quiz.transcriptUsed || {},
         questions: quiz.questions,
         inProgress: typeof inProgressFlag === 'boolean' ? inProgressFlag : true,
         updatedAt: tp.iso
@@ -2902,6 +2977,7 @@
       selected: draft.selected || '',
       phase: 'answer',
       results: (draft.results && typeof draft.results === 'object') ? draft.results : {},
+      transcriptUsed: (draft.transcriptUsed && typeof draft.transcriptUsed === 'object') ? draft.transcriptUsed : {},
       levelShownAt: Date.now(),
       submitting: false,
       saved: false
@@ -2979,6 +3055,7 @@
       selected: '',
       phase: 'answer',
       results: {},
+      transcriptUsed: {},
       levelShownAt: Date.now(),
       submitting: false,
       saved: false
@@ -3016,21 +3093,281 @@
     if (homeState) renderMap(homeState, quiz.index);
   }
 
-  function speakText(text, lang, rate) {
-    stopSpeech();
-    if (!text) return false;
-    try {
-      if (typeof window === 'undefined' || !window.speechSynthesis || typeof SpeechSynthesisUtterance === 'undefined') {
-        return false;
+  // ---------- 三層英文語音朗讀容錯引擎（Web Speech 非同步等待 -> Audio TTS 備援 -> 降級展開題幹） ----------
+  function waitForSpeechVoices(maxWaitMs) {
+    var limit = maxWaitMs || 500;
+    return new Promise(function (resolve) {
+      var list = refreshSpeechVoices();
+      if (list.length) { resolve(list); return; }
+      if (typeof window === 'undefined' || !window.speechSynthesis) { resolve([]); return; }
+      var done = false;
+      var started = Date.now();
+      var pollTimer = null;
+      function finish(v) {
+        if (done) return;
+        done = true;
+        if (pollTimer) clearInterval(pollTimer);
+        resolve(Array.isArray(v) ? v : []);
       }
-      var u = new SpeechSynthesisUtterance(text);
-      u.lang = lang || 'en-US';
-      u.rate = rate || 0.95;
-      window.speechSynthesis.speak(u);
-      return true;
-    } catch (e) {
-      return false;
+      var prevHandler = window.speechSynthesis.onvoiceschanged;
+      window.speechSynthesis.onvoiceschanged = function () {
+        var v = refreshSpeechVoices();
+        if (typeof prevHandler === 'function') { try { prevHandler(); } catch (e) {} }
+        if (v.length) finish(v);
+      };
+      pollTimer = setInterval(function () {
+        var v = refreshSpeechVoices();
+        if (v.length || (Date.now() - started) >= limit) {
+          finish(v);
+        }
+      }, 50);
+    });
+  }
+
+  function pickRelaxedVoice(voices, lang) {
+    if (!Array.isArray(voices) || !voices.length) return null;
+    var target = String(lang || 'en-US').toLowerCase();
+    var prefix = target.split('-')[0] || 'en';
+    var exact = null;
+    var loose = null;
+    for (var i = 0; i < voices.length; i++) {
+      var v = voices[i];
+      var vl = String((v && v.lang) || '').toLowerCase();
+      if (!vl) continue;
+      if (vl === target || vl.replace('_', '-') === target) { exact = v; break; }
+      if (!loose && vl.indexOf(prefix) === 0) loose = v;
     }
+    return exact || loose;
+  }
+
+  function splitTtsChunks(text, maxLen) {
+    var limit = maxLen || 170;
+    var clean = String(text || '').replace(/\s+/g, ' ').trim();
+    if (!clean) return [];
+    if (clean.length <= limit) return [clean];
+    var parts = clean.replace(/([.!?。！？])\s+/g, '$1\n').split('\n');
+    var chunks = [];
+    var buf = '';
+    parts.forEach(function (part) {
+      if ((buf + ' ' + part).trim().length <= limit) {
+        buf = (buf ? buf + ' ' : '') + part;
+      } else {
+        if (buf) chunks.push(buf);
+        if (part.length <= limit) {
+          buf = part;
+        } else {
+          var words = part.split(' ');
+          var sub = '';
+          words.forEach(function (w) {
+            if ((sub + ' ' + w).trim().length <= limit) sub = (sub ? sub + ' ' : '') + w;
+            else { if (sub) chunks.push(sub); sub = w; }
+          });
+          buf = sub;
+        }
+      }
+    });
+    if (buf) chunks.push(buf);
+    return chunks;
+  }
+
+  // 第一層：Web Speech API（等待語音包最多 500ms；找不到 voice 僅設 lang='en-US' 交由系統預設引擎）
+  function playWebSpeechLayer1(text, lang, rate, mySeq) {
+    return new Promise(function (resolve, reject) {
+      if (typeof window === 'undefined' || !window.speechSynthesis || typeof SpeechSynthesisUtterance === 'undefined') {
+        reject(new Error('NO_WEB_SPEECH'));
+        return;
+      }
+      waitForSpeechVoices(500).then(function (voices) {
+        if (mySeq !== speechSeq) { resolve('CANCELED'); return; }
+        try {
+          var u = new SpeechSynthesisUtterance(text);
+          u.lang = lang || 'en-US';
+          u.rate = rate || 1.0;
+          var matched = pickRelaxedVoice(voices, u.lang);
+          if (matched) u.voice = matched;
+          var settled = false;
+          var started = false;
+          var startGuard = setTimeout(function () {
+            if (!settled && !started && mySeq === speechSeq) {
+              if (!window.speechSynthesis.speaking) {
+                settled = true;
+                try { window.speechSynthesis.cancel(); } catch (e) {}
+                reject(new Error('WEB_SPEECH_SILENT_STALL'));
+              }
+            }
+          }, 1400);
+          u.onstart = function () {
+            started = true;
+            clearTimeout(startGuard);
+          };
+          u.onend = function () {
+            clearTimeout(startGuard);
+            if (!settled) { settled = true; resolve('WEB_SPEECH_OK'); }
+          };
+          u.onerror = function (ev) {
+            clearTimeout(startGuard);
+            if (settled) return;
+            settled = true;
+            var errCode = ev && ev.error ? String(ev.error) : 'SPEECH_ERR';
+            if (mySeq !== speechSeq || errCode === 'canceled' || errCode === 'interrupted') {
+              resolve('CANCELED');
+            } else {
+              reject(new Error(errCode));
+            }
+          };
+          window.speechSynthesis.speak(u);
+        } catch (err) {
+          reject(err);
+        }
+      });
+    });
+  }
+
+  // 第二層：輕量線上標準美式語音備援（原生 new Audio()，支援 0.8x / 1.0x playbackRate，播畢釋放）
+  function playAudioTtsLayer2(text, lang, rate, mySeq) {
+    return new Promise(function (resolve, reject) {
+      if (typeof Audio === 'undefined') { reject(new Error('NO_AUDIO')); return; }
+      if (typeof navigator !== 'undefined' && navigator.onLine === false) { reject(new Error('OFFLINE')); return; }
+      var chunks = splitTtsChunks(text, 170);
+      if (!chunks.length) { reject(new Error('EMPTY_TEXT')); return; }
+      var tl = String(lang || 'en-US').toLowerCase().indexOf('en') === 0 ? 'en-US' : 'zh-TW';
+      var playRate = (rate === 0.8 || rate === 1.0) ? rate : (rate < 0.9 ? 0.8 : 1.0);
+      var idx = 0;
+
+      function playNext() {
+        if (mySeq !== speechSeq) { releaseActiveAudio(); resolve('CANCELED'); return; }
+        if (idx >= chunks.length) { releaseActiveAudio(); resolve('AUDIO_TTS_OK'); return; }
+        releaseActiveAudio();
+        var chunk = chunks[idx++];
+        var url = 'https://translate.google.com/translate_tts?ie=UTF-8&client=tw-ob&tl=' +
+          encodeURIComponent(tl) + '&q=' + encodeURIComponent(chunk);
+        try {
+          var audio = new Audio();
+          audio.preload = 'auto';
+          audio.src = url;
+          audio.playbackRate = playRate;
+          activeAudio = audio;
+          var chunkDone = false;
+          var loadTimer = setTimeout(function () {
+            if (!chunkDone) {
+              chunkDone = true;
+              releaseActiveAudio();
+              reject(new Error('AUDIO_TTS_TIMEOUT'));
+            }
+          }, 5500);
+          audio.onplaying = function () { clearTimeout(loadTimer); };
+          audio.onended = function () {
+            clearTimeout(loadTimer);
+            if (chunkDone) return;
+            chunkDone = true;
+            releaseActiveAudio();
+            playNext();
+          };
+          audio.onerror = function () {
+            clearTimeout(loadTimer);
+            if (chunkDone) return;
+            chunkDone = true;
+            releaseActiveAudio();
+            reject(new Error('AUDIO_TTS_ERROR'));
+          };
+          var p = audio.play();
+          if (p && typeof p.catch === 'function') {
+            p.catch(function (playErr) {
+              clearTimeout(loadTimer);
+              if (chunkDone) return;
+              chunkDone = true;
+              releaseActiveAudio();
+              reject(playErr || new Error('AUDIO_PLAY_BLOCKED'));
+            });
+          }
+        } catch (err) {
+          releaseActiveAudio();
+          reject(err);
+        }
+      }
+      playNext();
+    });
+  }
+
+  function formatTranscriptHtml(rawText) {
+    var text = trimStr(rawText);
+    if (!text) return '';
+    // 確保每個對話角色（Boy: / Girl: / Clerk: / Student: / Mom: 等）獨立換行顯示
+    var normalized = text.replace(/\s+([A-Z][a-zA-Z]{1,14}:)/g, '\n$1');
+    var lines = normalized.split(/\r?\n/);
+    return lines.map(function (line) {
+      var trimmed = trimStr(line);
+      if (!trimmed) return '';
+      var m = /^([A-Z][a-zA-Z0-9\s]{0,16}:)\s*(.*)$/.exec(trimmed);
+      if (m) {
+        return '<div class="transcript-line"><span class="speaker-tag">' + esc(m[1]) + '</span>' + esc(m[2]) + '</div>';
+      }
+      return '<div class="transcript-line">' + esc(trimmed) + '</div>';
+    }).join('');
+  }
+
+  function setTranscriptModeVisible(visible, autoSwitched) {
+    var q = quiz && quiz.questions && quiz.questions[quiz.index];
+    if (visible && q && quiz) {
+      if (!quiz.transcriptUsed) quiz.transcriptUsed = {};
+      quiz.transcriptUsed[q.id] = true;
+      saveDraft(true);
+    }
+    var box = document.getElementById('transcript-box');
+    if (box) box.classList.toggle('hidden', !visible);
+    var rev = document.getElementById('eng-question-reveal');
+    if (rev) rev.classList.toggle('hidden', !visible);
+    var heading = document.getElementById('eng-question-heading');
+    if (heading) heading.classList.toggle('hidden', !!visible);
+    var toggleBtn = document.getElementById('btn-toggle-transcript');
+    if (toggleBtn) {
+      toggleBtn.textContent = visible ? '🙈 隱藏逐字稿' : '📝 顯示逐字稿';
+      toggleBtn.classList.toggle('active', !!visible);
+      toggleBtn.setAttribute('aria-expanded', visible ? 'true' : 'false');
+    }
+    var note = document.getElementById('listen-hidden-note');
+    if (note) {
+      if (autoSwitched) {
+        note.textContent = '📝 已自動切換為逐字稿閱讀模式，可直接閱讀英文情境作答';
+        note.style.color = '#1d4ed8';
+        note.style.fontWeight = '700';
+      } else if (visible) {
+        note.textContent = '📝 逐字稿備選模式已開啟（僅供學習輔助，不影響計分）。';
+        note.style.color = '#1d4ed8';
+        note.style.fontWeight = '700';
+      } else {
+        note.textContent = '🔒 聽力模式中；隨時可點「📝 顯示逐字稿」切換閱讀備選。';
+        note.style.color = '#475569';
+        note.style.fontWeight = '400';
+      }
+    }
+  }
+
+  // 第三層：語音失敗或無 TTS 引擎時，自動啟用「📝 逐字稿備選模式」並展開英文逐字稿與題幹
+  function degradeListeningToText() {
+    setTranscriptModeVisible(true, true);
+  }
+
+  function speakText(text, lang, rate, opts) {
+    stopSpeech();
+    var mySeq = speechSeq;
+    var options = opts || {};
+    var targetLang = lang || 'en-US';
+    var targetRate = rate || 1.0;
+    if (!text) return Promise.resolve('EMPTY');
+
+    return playWebSpeechLayer1(text, targetLang, targetRate, mySeq).catch(function () {
+      if (mySeq !== speechSeq) return 'CANCELED';
+      return playAudioTtsLayer2(text, targetLang, targetRate, mySeq);
+    }).catch(function (err) {
+      if (mySeq !== speechSeq) return 'CANCELED';
+      if (typeof options.onAllFailed === 'function') {
+        options.onAllFailed(err);
+      } else {
+        degradeListeningToText();
+      }
+      return 'DEGRADED';
+    });
   }
 
   function renderLevel() {
@@ -3046,7 +3383,6 @@
     els['feedback-box'].innerHTML = '';
 
     var isEngListening = !!(q.listeningFirst || q.subject === '英文' || q.type1 === '聽力題' || q.audioUrl || q.transcript);
-    var speechSupported = typeof window !== 'undefined' && !!window.speechSynthesis && typeof SpeechSynthesisUtterance !== 'undefined';
     var speakSource = q.audioText || q.transcript || q.question;
 
     var html = '<section class="question"><div class="qno">第 ' + (quiz.index + 1) + ' 關' +
@@ -3055,22 +3391,25 @@
       html += '<div class="scenario-box"><strong>🌏 生活情境：</strong>' + esc(q.scenario) + '</div>';
     }
     if (isEngListening) {
+      var prevUsedTranscript = !!(quiz.transcriptUsed && quiz.transcriptUsed[q.id]);
       html += '<div class="listening-panel">' +
-        '<p class="listening-title">🎧 英文聽力優先出題（先聽生活對話，再選出正確答案）</p>';
+        '<p class="listening-title">🎧 英文聽力優先出題（可隨時切換逐字稿備選閱讀）</p>';
       if (q.audioUrl) html += '<audio controls src="' + esc(q.audioUrl) + '"></audio>';
       html += '<div class="listen-btn-row">' +
-        '<button class="listen-btn" type="button" id="btn-read">🔊 重聽朗讀（剩餘 2 次）</button>' +
+        '<button class="listen-btn" type="button" id="btn-read">🔊 朗讀 / 重聽（剩餘 2 次）</button>' +
+        '<button class="listen-btn transcript-toggle' + (prevUsedTranscript ? ' active' : '') + '" type="button" id="btn-toggle-transcript" aria-expanded="' + (prevUsedTranscript ? 'true' : 'false') + '">' +
+          (prevUsedTranscript ? '🙈 隱藏逐字稿' : '📝 顯示逐字稿') + '</button>' +
         '<button class="listen-btn slow" type="button" id="btn-read-slow">🐢 慢速 0.8x</button>' +
       '</div>';
       html += '<p class="listen-hidden-note" id="listen-hidden-note">' +
-        (speechSupported ? '🔒 為訓練真實聽力，英文對話逐字稿將於作答後解鎖顯示。' : '⚠️ 此瀏覽器不支援語音朗讀，已直接顯示英文題幹供閱讀。') +
+        (prevUsedTranscript ? '📝 逐字稿備選模式已開啟（僅供學習輔助，不影響計分）。' : '🔒 聽力模式中；隨時可點「📝 顯示逐字稿」切換閱讀備選。') +
         '</p>';
-      html += '<details class="transcript-box ' + (speechSupported ? 'hidden' : '') + '" id="transcript-box"><summary>📜 英文對話逐字稿（作答後展開）</summary>' +
-        '<div class="transcript">' + esc(speakSource) + '</div></details>';
+      html += '<div class="transcript-drawer' + (prevUsedTranscript ? '' : ' hidden') + '" id="transcript-box" aria-label="英文生活對話逐字稿">' +
+        formatTranscriptHtml(speakSource) + '</div>';
       html += '</div>';
-      if (q.subject === '英文' && speechSupported) {
-        html += '<h2 id="eng-question-heading" class="muted" style="font-size:14.5px;color:#0f172a">🎧 請依語音內容作答（點擊上方按鈕可重聽）</h2>';
-        html += '<div id="eng-question-reveal" class="hidden" style="margin:6px 0;font-weight:800;font-size:15px">' + esc(q.question) + '</div>';
+      if (q.subject === '英文') {
+        html += '<h2 id="eng-question-heading" class="muted' + (prevUsedTranscript ? ' hidden' : '') + '" style="font-size:14.5px;color:#0f172a">🎧 請依語音內容作答（或點「📝 顯示逐字稿」閱讀）</h2>';
+        html += '<div id="eng-question-reveal" class="' + (prevUsedTranscript ? '' : 'hidden') + '" style="margin:6px 0;font-weight:800;font-size:15px">' + esc(q.question) + '</div>';
       } else {
         html += '<h2>' + esc(q.question) + '</h2>';
       }
@@ -3097,16 +3436,24 @@
     });
     var readBtn = document.getElementById('btn-read');
     var slowBtn = document.getElementById('btn-read-slow');
+    var toggleTranscriptBtn = document.getElementById('btn-toggle-transcript');
+    if (toggleTranscriptBtn) {
+      toggleTranscriptBtn.onclick = function () {
+        var box = document.getElementById('transcript-box');
+        var willShow = box ? box.classList.contains('hidden') : true;
+        setTranscriptModeVisible(willShow, false);
+      };
+    }
     function updateReplayBtns() {
       if (!readBtn) return;
       if (quiz.phase === 'answer') {
         readBtn.textContent = quiz.replaysLeft > 0
-          ? ('🔊 重聽朗讀（剩餘 ' + quiz.replaysLeft + ' 次）')
+          ? ('🔊 朗讀 / 重聽（剩餘 ' + quiz.replaysLeft + ' 次）')
           : '🔇 重聽次數已用完';
         readBtn.disabled = quiz.replaysLeft <= 0;
         if (slowBtn) slowBtn.disabled = quiz.replaysLeft <= 0;
       } else {
-        readBtn.textContent = '🔊 檢討重聽（0.95x）';
+        readBtn.textContent = '🔊 檢討重聽 1.0x';
         readBtn.disabled = false;
         if (slowBtn) slowBtn.disabled = false;
       }
@@ -3115,33 +3462,21 @@
       var langCode = (q.subject || quiz.subject) === '英文' ? 'en-US' : 'zh-TW';
       var fullSpeak = (q.audioText && q.question && q.audioText !== q.question)
         ? (q.audioText + ' ... Question: ' + q.question) : speakSource;
-      readBtn.onclick = function () {
+      function triggerSpeakWithRate(rateVal) {
         if (quiz.phase === 'answer') {
           if (quiz.replaysLeft <= 0) return;
           quiz.replaysLeft -= 1;
           updateReplayBtns();
         }
-        if (!speakText(fullSpeak, langCode, 0.95)) {
-          showError('此裝置不支援語音朗讀，已為您展開文字逐字稿。');
-          revealTranscript();
-        }
-      };
-      if (slowBtn) {
-        slowBtn.onclick = function () {
-          if (quiz.phase === 'answer') {
-            if (quiz.replaysLeft <= 0) return;
-            quiz.replaysLeft -= 1;
-            updateReplayBtns();
-          }
-          if (!speakText(fullSpeak, langCode, 0.8)) {
-            showError('此裝置不支援語音朗讀，已為您展開文字逐字稿。');
-            revealTranscript();
-          }
-        };
+        speakText(fullSpeak, langCode, rateVal, { onAllFailed: degradeListeningToText });
       }
-      // 英文聽力題進入關卡自動朗讀一次（0.95x，不扣減重聽 2 次額度）
-      if (q.subject === '英文' && speechSupported) {
-        speakText(fullSpeak, 'en-US', 0.95);
+      readBtn.onclick = function () { triggerSpeakWithRate(1.0); };
+      if (slowBtn) {
+        slowBtn.onclick = function () { triggerSpeakWithRate(0.8); };
+      }
+      // 英文聽力題進入關卡嘗試自動朗讀（若瀏覽器阻擋自動播放則立即降級或提示手動點擊）
+      if (q.subject === '英文') {
+        speakText(fullSpeak, 'en-US', 1.0, { onAllFailed: degradeListeningToText });
       }
     }
     els['btn-action'].disabled = !quiz.selected;
@@ -3152,12 +3487,20 @@
 
   function revealTranscript() {
     var box = document.getElementById('transcript-box');
-    if (box) { box.classList.remove('hidden'); box.open = true; }
+    if (box) box.classList.remove('hidden');
     var rev = document.getElementById('eng-question-reveal');
     if (rev) rev.classList.remove('hidden');
+    var heading = document.getElementById('eng-question-heading');
+    if (heading) heading.classList.add('hidden');
+    var toggleBtn = document.getElementById('btn-toggle-transcript');
+    if (toggleBtn) {
+      toggleBtn.textContent = '🙈 隱藏逐字稿';
+      toggleBtn.classList.add('active');
+      toggleBtn.setAttribute('aria-expanded', 'true');
+    }
     var readBtn = document.getElementById('btn-read');
     var slowBtn = document.getElementById('btn-read-slow');
-    if (readBtn) { readBtn.disabled = false; readBtn.textContent = '🔊 檢討重聽（0.95x）'; }
+    if (readBtn) { readBtn.disabled = false; readBtn.textContent = '🔊 檢討重聽 1.0x'; }
     if (slowBtn) slowBtn.disabled = false;
   }
   function lockOptions(check) {
@@ -3341,6 +3684,7 @@
         mnemonic: enriched.mnemonic,
         audioText: trimStr(q.audioText || q.transcript),
         transcript: trimStr(q.transcript || q.audioText),
+        usedTranscriptFallback: !!(quizState.transcriptUsed && quizState.transcriptUsed[q.id]),
         feynmanUrl: trimStr(srv.feynmanUrl || q.feynmanUrl)
       };
       review.push(rec);
@@ -3359,7 +3703,8 @@
           topic: rec.topic,
           question: rec.question.slice(0, 140),
           studentAnswer: rec.studentAnswer || '未作答',
-          correctAnswer: rec.correctAnswer
+          correctAnswer: rec.correctAnswer,
+          usedTranscriptFallback: rec.usedTranscriptFallback
         });
       }
     });
@@ -3438,7 +3783,8 @@
         qid: q.id,
         answer: normalizeAnswerKey(r.answer, q.options),
         timeMs: r.timeMs || 0,
-        marked: !!r.marked
+        marked: !!r.marked,
+        usedTranscriptFallback: !!(quiz.transcriptUsed && quiz.transcriptUsed[q.id])
       };
     });
     var submitPayload = {
@@ -3705,8 +4051,10 @@
             '<div class="flip-head">' +
               '<span class="subject-chip">' + esc(subj) + '</span>' +
               '<span class="topic-chip">' + esc(topic) + '</span>' +
+              (r.usedTranscriptFallback ? '<span class="transcript-ref-badge">📝 逐字稿輔助</span>' : '') +
             '</div>' +
             (scenarioText ? '<div class="scenario-box" style="margin-top:8px"><strong>🌏 情境：</strong>' + esc(scenarioText) + '</div>' : '') +
+            (isEng && transcriptText ? '<div class="transcript-drawer" style="margin-top:6px">' + formatTranscriptHtml(transcriptText) + '</div>' : '') +
             '<h3 class="flip-q" style="margin-top:6px">' + esc(qText) + '</h3>' +
             '<div class="ans-strip" style="margin-top:8px">' +
               '<span>你的錯選：<strong style="color:#dc2626">' + esc(studentAns) + '</strong></span>' +
@@ -3729,8 +4077,8 @@
               '<span class="layer-label">① 費曼白話講解（避開陷阱）</span>' +
               '<div>' + esc(enriched.feynman) + '</div>' +
               (formulaText ? '<div style="margin-top:4px"><strong>關鍵式：</strong>' + esc(formulaText) + '</div>' : '') +
-              (isEng && transcriptText ? '<div style="margin-top:6px;padding-top:6px;border-top:1px dashed #93c5fd"><strong>📜 英文完整逐字稿：</strong><br>' + esc(transcriptText) +
-                '<div style="margin-top:6px"><button type="button" class="quiz-mini-btn" data-eng-replay="0.95">🔊 重聽 0.95x</button> <button type="button" class="quiz-mini-btn" data-eng-replay="0.8">🐢 慢速 0.8x</button></div></div>' : '') +
+              (isEng && transcriptText ? '<div style="margin-top:6px;padding-top:6px;border-top:1px dashed #93c5fd"><strong>📜 英文完整逐字稿：</strong><div class="transcript-drawer" style="margin-top:4px">' + formatTranscriptHtml(transcriptText) + '</div>' +
+                '<div style="margin-top:6px"><button type="button" class="quiz-mini-btn" data-eng-replay="1.0">🔊 重聽 1.0x</button> <button type="button" class="quiz-mini-btn" data-eng-replay="0.8">🐢 慢速 0.8x</button></div></div>' : '') +
             '</div>' +
             '<div class="feynman-layer tip">' +
               '<span class="layer-label">② 考場秒殺技巧（💡 答題技巧）</span>' +
@@ -3834,8 +4182,12 @@
     if (replayBtn) {
       var curWrong = lastResultWrongList[currentWrongIdx];
       if (curWrong) {
-        var rRate = Number(replayBtn.getAttribute('data-eng-replay')) || 0.95;
-        speakText(curWrong.transcript || curWrong.audioText || curWrong.question, 'en-US', rRate);
+        var rRate = Number(replayBtn.getAttribute('data-eng-replay')) || 1.0;
+        speakText(curWrong.transcript || curWrong.audioText || curWrong.question, 'en-US', rRate, {
+          onAllFailed: function () {
+            showError('🔇 目前瀏覽器限制語音播放，請直接閱讀上方英文逐字稿（建議使用 Chrome 瀏覽器開啟以啟用英聽語音）。');
+          }
+        });
       }
       return;
     }
