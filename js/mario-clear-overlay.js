@@ -695,7 +695,9 @@
       milestonePoints: state.milestonePoints
     };
     state.onComplete = null;
-    if (typeof cb === 'function') {
+    var shouldNotifyComplete = (state.lastCloseReason === 'timeout' ||
+      state.lastCloseReason === 'skip' || state.lastCloseReason === 'manual');
+    if (shouldNotifyComplete && typeof cb === 'function') {
       try { cb(info); } catch (e) {}
     }
   }
@@ -820,7 +822,10 @@
     }
     if (!opts.showcase && global.MarioEvolution) {
       var prog = global.MarioEvolution.getProgress();
-      opts.showcase = global.MarioEvolution.resolveClearShowcase(Math.max(1, prog.points), []);
+      opts.showcase = global.MarioEvolution.resolveClearShowcase(
+        Math.max(1, prog.points),
+        prog.triggeredMilestones || []
+      );
     }
     var shown = show(opts);
     return {
@@ -858,6 +863,7 @@
   try {
     if (typeof global !== 'undefined' && typeof global.addEventListener === 'function') {
       global.addEventListener('pagehide', function () { close('pagehide'); });
+      global.addEventListener('beforeunload', function () { close('beforeunload'); });
     }
   } catch (e) {}
 

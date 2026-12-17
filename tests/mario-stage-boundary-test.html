@@ -19,8 +19,8 @@
   .item { padding: 10px 12px; border-radius: 10px; font-size: 13px; line-height: 1.5; border: 1px solid #334155; background: #1e293b; }
   .item.pass { border-color: #22c55e; background: #052e16; color: #dcfce7; }
   .item.fail { border-color: #ef4444; background: #450a0a; color: #fee2e2; }
-  .frame-box { margin-top: 14px; border: 2px solid #334155; border-radius: 12px; overflow: auto; background: #020617; padding: 8px; display: flex; justify-content: center; }
-  iframe { display: block; width: 100%; height: 640px; border: none; background: #fff; border-radius: 8px; }
+  .frame-box { margin-top: 14px; border: 2px solid #334155; border-radius: 12px; overflow: auto; background: #020617; padding: 8px; display: flex; justify-content: flex-start; }
+  iframe { display: block; flex: 0 0 auto; width: 100%; height: 640px; border: none; background: #fff; border-radius: 8px; }
 </style>
 </head>
 <body>
@@ -103,22 +103,43 @@
     }
 
     var tAllStart = Date.now();
-    var win = frame.contentWindow;
-    var doc = frame.contentDocument;
-    var runtimeErrors = [];
-    var consoleErrors = [];
-
-    win.addEventListener('error', function (ev) { runtimeErrors.push(ev.message || 'error'); });
-    win.addEventListener('unhandledrejection', function (ev) { runtimeErrors.push(String(ev.reason || 'rejection')); });
-    var origConsoleError = win.console && win.console.error ? win.console.error.bind(win.console) : null;
-    if (origConsoleError) {
-      win.console.error = function () {
-        consoleErrors.push(Array.prototype.slice.call(arguments).join(' '));
-        return origConsoleError.apply(win.console, arguments);
-      };
+    var win = null;
+    var doc = null;
+    try {
+      for (var w = 0; w < 30; w++) {
+        win = frame.contentWindow;
+        doc = frame.contentDocument;
+        if (win && doc && doc.readyState === 'complete' && win.__JH_CAP_APP__ && win.MarioEvolution) break;
+        await wait(120);
+      }
+    } catch (secErr) {
+      record('INIT', false, '同源環境檢查', '偵測到跨來源限制（請勿直接以 file:// 開啟，請於 Termux 執行 python3 -m http.server 8080 後用 http://127.0.0.1:8080/tests/mario-stage-boundary-test.html 開啟）。');
+      summaryPill.className = 'summary-pill err';
+      summaryPill.textContent = '❌ 請以本機 HTTP 伺服器開啟';
+      runBtn.disabled = false;
+      return;
     }
 
-    await wait(450);
+    var runtimeErrors = [];
+    var consoleErrors = [];
+    if (!win.__TEST_ERR_HOOKED__) {
+      win.__TEST_ERR_HOOKED__ = true;
+      win.__TEST_RT_ERRS__ = runtimeErrors;
+      win.__TEST_CON_ERRS__ = consoleErrors;
+      win.addEventListener('error', function (ev) { win.__TEST_RT_ERRS__.push(ev.message || 'error'); });
+      win.addEventListener('unhandledrejection', function (ev) { win.__TEST_RT_ERRS__.push(String(ev.reason || 'rejection')); });
+      if (win.console && win.console.error) {
+        var origConsoleError = win.console.error.bind(win.console);
+        win.console.error = function () {
+          win.__TEST_CON_ERRS__.push(Array.prototype.slice.call(arguments).join(' '));
+          return origConsoleError.apply(win.console, arguments);
+        };
+      }
+    } else {
+      win.__TEST_RT_ERRS__ = runtimeErrors;
+      win.__TEST_CON_ERRS__ = consoleErrors;
+    }
+
     if (!win.__JH_CAP_APP__ || !win.MarioEvolution || !win.MarioClearOverlay || !win.MarioStage3D) {
       record('INIT', false, '模組載入檢查', '缺少 __JH_CAP_APP__ / MarioEvolution / MarioClearOverlay / MarioStage3D。');
       runBtn.disabled = false;
@@ -145,8 +166,9 @@
       'shouldTrigger=' + cond80 + ', visible=' + st80.visible + ', points=' + prog80.points +
       ', eraIndex=' + prog80.eraIndex + ', activeTimers=' + st80.activeTimerCount);
 
-    // TC-02：連續第 1~4 關 100 分（5/5）→ 點數依序 1,2,3,4 且尚未啟動銀河畫面
+    // TC-02：連續第 1~4 關 100 分（5/5）→ 點數依序 1,2,3,4、對應非銀河演進史且尚未啟動銀河畫面
     var seqPts = [];
+    var seqEraKeys = [];
     var anyGalaxyEarly = false;
     var allSkipCleaned = true;
     for (var i = 1; i <= 4; i++) {
@@ -155,6 +177,7 @@
       var progI = win.MarioEvolution.getProgress();
       var stI = win.MarioClearOverlay.getState();
       seqPts.push(progI.points);
+      seqEraKeys.push(stI.eraKey);
       if (stI.isMilestone || stI.eraKey === 'galaxy1' || stI.eraKey === 'galaxy2') {
         anyGalaxyEarly = true;
       }
@@ -166,9 +189,13 @@
         allSkipCleaned = false;
       }
     }
-    var pass02 = JSON.stringify(seqPts) === '[1,2,3,4]' && !anyGalaxyEarly && allSkipCleaned;
+    var expectedPrelude = ['sm64', 'sunshine', 'land3d', 'world3d'];
+    var pass02 = JSON.stringify(seqPts) === '[1,2,3,4]' &&
+      JSON.stringify(seqEraKeys) === JSON.stringify(expectedPrelude) &&
+      !anyGalaxyEarly && allSkipCleaned;
     record('TC-02', pass02, '連續第 1~4 關（100 分）點數依序為 1,2,3,4 且未啟動銀河畫面',
-      '點數序列=' + JSON.stringify(seqPts) + ', 提早啟動銀河=' + anyGalaxyEarly + ', 跳過後資源全清=' + allSkipCleaned);
+      '點數序列=' + JSON.stringify(seqPts) + ', 世代序列=' + JSON.stringify(seqEraKeys) +
+      ', 提早啟動銀河=' + anyGalaxyEarly + ', 跳過後資源全清=' + allSkipCleaned);
 
     // TC-03A & TC-03B：第 5 關 100 分 → 立即啟動《超級瑪利歐銀河》並真實等待 10 秒準時關閉釋放
     var t5Start = Date.now();
@@ -271,11 +298,12 @@
       var vp = viewports[v];
       frame.style.width = vp.w + 'px';
       frame.style.height = vp.h + 'px';
-      await wait(140);
+      await wait(150);
+      var widthMatched = Math.abs(win.innerWidth - vp.w) <= 2;
       var noHorizOverflow = doc.documentElement.scrollWidth <= win.innerWidth + 1;
       var rewardBarVisible = !!doc.getElementById('galaxy-reward-bar');
-      if (!noHorizOverflow || !rewardBarVisible) vpOk = false;
-      vpNotes.push(vp.label + ':' + (noHorizOverflow ? 'OK' : 'OVERFLOW'));
+      if (!widthMatched || !noHorizOverflow || !rewardBarVisible) vpOk = false;
+      vpNotes.push(vp.label + '(實測' + win.innerWidth + 'px):' + (widthMatched && noHorizOverflow ? 'OK' : 'FAIL'));
     }
     frame.style.width = '100%';
     frame.style.height = '640px';

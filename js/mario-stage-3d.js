@@ -760,12 +760,20 @@
     // 先立即呈現零延遲 CSS 3D + 像素風 SVG，避免空白閃爍
     renderCss3DFallback(hostEl, state.nodes, state.onNodeClick);
 
-    if (opts.forceCss3D || !shouldUseWebGL(state.gfxTier)) {
+    // 雙向 WebGL Context <= 1 互斥：若過關覆蓋層正佔用 WebGL，強制維持 CSS 3D
+    var overlayBusy = !!(global.MarioClearOverlay &&
+      typeof global.MarioClearOverlay.getState === 'function' &&
+      global.MarioClearOverlay.getState().activeWebGLContexts > 0);
+    if (opts.forceCss3D || overlayBusy || !shouldUseWebGL(state.gfxTier)) {
       return { mode: 'css3d', activeWebGLContexts: 0 };
     }
 
     loadThreeAsync().then(function (THREE) {
       if (myToken !== state.mountToken || !state.hostEl) return;
+      if (global.MarioClearOverlay && typeof global.MarioClearOverlay.getState === 'function' &&
+          global.MarioClearOverlay.getState().activeWebGLContexts > 0) {
+        return;
+      }
       if (!THREE) return; // 維持無縫 CSS 3D 降級
       var ok = buildWebGLScene(THREE, state.hostEl, state.nodes, state.onNodeClick, state.gfxTier);
       if (!ok) {

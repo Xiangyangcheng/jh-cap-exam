@@ -8,7 +8,7 @@
 
 ## 一、下次接案啟動必做動作
 1. 優先讀取本專案根目錄之 `AGENTS.md`（專案核心鐵律）與本檔 `handoff.md`。
-2. 唯讀檢查目前未提交變更與檔案現況後，依「輕量級 Swarm 設計 → 變更前先確認 → 單線寫入 → 測試驗證 → 人工確認後 Git 推送」流程推進。
+2. 唯讀檢查目前未提交變更與檔案現況後，依「輕量委派（最多 2～3 個純唯讀子任務）→ 變更前確認 → 主 Agent 單線寫入 → 獨立審查關卡 → 使用者確認後單行 Git 推送 → 收工更新本檔」流程推進。
 
 ---
 
@@ -31,8 +31,21 @@
   - 8 大世代演進史（1996～2021）與選項 A 集點雙銀河里程碑（5 點《銀河 1》、10 點《銀河 2》）。
   - 路線圖單行集點進度條 `#galaxy-reward-bar` 與對應 Web Audio 年代感／空間管弦樂短旋律。
   - `tests/mario-stage-boundary-test.html` 完整 TC-01～TC-07 斷言套件。
-  - `AGENTS.md` 與 `handoff.md` 建立完成。
-- **待使用者於 Termux 本機人工驗證與推送**（因前次對話終端機受限於 `bash: permission denied`，尚未執行實機瀏覽器測試與 Git 推送）：
+  - `AGENTS.md` 與 `handoff.md` 建立完成並已固化「小米平板 8 輕量協作三原則」與「雙端協作七步鐵律（本地 AI ＋ 雲端 AI 通用）」。
+  - **獨立審查缺陷已全數修補**：`pagehide`/`beforeunload`/`reset` 不再誤觸 `onComplete` 重建 WebGL；補上 `MarioStage3D` 雙向 WebGL `<= 1` 互斥；`playEraClear` 新增 `clearAudioSeq` 消除跳過延遲出聲競態；`tryShowForResult` 補傳 `triggeredMilestones`；`.mc-dialog` 支援極短橫屏安全捲動；手機 `< 768px` `.map-stage-board` 精準對齊；測試頁修正 1280px `iframe` 寬度壓縮、`file://` 提示與 TC-02 世代序列斷言。
+- **待使用者於小米平板 8 瀏覽器實機驗證與推送**（因前次對話終端機受限於 `bash: permission denied`，尚未執行實機瀏覽器測試與 Git 推送）：
   1. 本機啟動測試伺服器：`cd ~/jh-cap-exam && python3 -m http.server 8080`
-  2. 開啟 `http://127.0.0.1:8080/tests/mario-stage-boundary-test.html` 執行全部 7 組邊界斷言確認全數 PASS，並檢查手機／小米平板 8／4GB RAM 筆電版面。
+  2. 以平板瀏覽器開啟 `http://127.0.0.1:8080/tests/mario-stage-boundary-test.html` 執行 TC-01～TC-07 確認全數 PASS，並實機檢視 `http://127.0.0.1:8080/` 觸控與流暢度。
   3. 確認無誤後執行單行 Git 提交與推送。
+
+---
+
+## 四、跨裝置接手與平板日常提醒
+1. **「收工」自動交接**：每次任務告一段落或使用者說「收工」時，立即將最新進度、未提交狀態與下一步精簡回寫本檔（`handoff.md`），確保小米平板 8 與 4GB RAM 筆電無縫切換接手。
+2. **平板 Termux 輕量原則**：維持單一 AGY 主視窗，避免同時開啟兩個以上 AGY 視窗或執行重度打包；視覺與 10 秒過關畫面請直接用平板瀏覽器實機預覽驗證觸控與流暢度。
+
+
+---
+
+## 五、規則升級紀錄
+- **2026-12-17**：於 `AGENTS.md` 第 6 節追加「雙端協作七步鐵律（本地 AI ＋ 雲端 AI 通用）」（保留原第 1～5 節零刪除），統一本地 AGY／CLI 與雲端 AI 跨裝置接力流程。

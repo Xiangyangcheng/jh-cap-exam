@@ -867,7 +867,8 @@
     width: 100%;
     max-width: 520px;
     max-height: 94dvh;
-    overflow: hidden;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
     background: linear-gradient(180deg, #1d4ed8 0%, #1e3a8a 100%);
     border: 3px solid #facc15;
     border-radius: 16px;
@@ -1336,8 +1337,8 @@
       justify-content: center;
     }
     body.mode-home .map-stage-board {
-      width: 100%;
-      height: auto;
+      width: auto;
+      height: 100%;
       max-width: 100%;
       max-height: 100%;
       aspect-ratio: 360 / 196;
@@ -2663,8 +2664,10 @@
     }
     var clearAudioTimers = [];
     var clearActiveOscs = [];
+    var clearAudioSeq = 0;
 
     function stopClearAudio() {
+      clearAudioSeq += 1;
       while (clearAudioTimers.length) {
         clearTimeout(clearAudioTimers.pop());
       }
@@ -2830,11 +2833,13 @@
         triggerSilentFeedback(null);
         return false;
       }
+      var mySeq = ++clearAudioSeq;
       if (c.state === 'running') {
         dispatchEraClear(eraKey);
         return true;
       }
       ensureAudioReady().then(function (ok) {
+        if (mySeq !== clearAudioSeq) return; // 已跳過或關閉，絕不延遲出聲
         if (ok) dispatchEraClear(eraKey);
         else triggerSilentFeedback(null);
       });
