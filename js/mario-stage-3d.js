@@ -216,6 +216,10 @@
     });
   }
 
+  function normalizeObjectType(raw) {
+    return (raw === 'castle' || raw === 'star' || raw === 'normal') ? raw : 'normal';
+  }
+
   function renderCss3DFallback(hostEl, nodes, onNodeClick) {
     if (!hostEl) return;
     state.mode = 'css3d';
@@ -223,7 +227,7 @@
     (nodes || []).forEach(function (n, idx) {
       var leftPct = ((n.x / VIEW_W) * 100).toFixed(3);
       var topPct = ((n.y / VIEW_H) * 100).toFixed(3);
-      var type = n.objectType || 'normal';
+      var type = normalizeObjectType(n.objectType);
       var variant = n.locked ? 'locked' : (n.current ? 'current' : 'ready');
       var svgMarkup = type === 'castle'
         ? pixelBrickCastleSvg()
@@ -252,6 +256,40 @@
   }
 
   // ---------- Three.js 程式化紋理與低面數幾何產生器（零外部 GLB） ----------
+  function createToonGradientMap(THREE) {
+    if (!THREE || typeof THREE.DataTexture !== 'function') return null;
+    try {
+      var data = new Uint8Array([
+        96, 96, 96, 255,
+        184, 184, 184, 255,
+        255, 255, 255, 255
+      ]);
+      var tex = new THREE.DataTexture(data, 3, 1, THREE.RGBAFormat);
+      tex.magFilter = THREE.NearestFilter;
+      tex.minFilter = THREE.NearestFilter;
+      tex.generateMipmaps = false;
+      tex.needsUpdate = true;
+      state.sharedTextures.push(tex);
+      return tex;
+    } catch (e) {
+      return null;
+    }
+  }
+
+  function makeCartoonMat(THREE, opts, toonGrad) {
+    var cfg = Object.assign({}, opts || {});
+    if (toonGrad && typeof THREE.MeshToonMaterial === 'function') {
+      cfg.gradientMap = toonGrad;
+      delete cfg.roughness;
+      delete cfg.metalness;
+      return new THREE.MeshToonMaterial(cfg);
+    }
+    delete cfg.roughness;
+    delete cfg.metalness;
+    cfg.flatShading = true;
+    return new THREE.MeshLambertMaterial(cfg);
+  }
+
   function createQuestionTexture(THREE, locked) {
     var c = document.createElement('canvas');
     c.width = 64;
@@ -323,17 +361,15 @@
     return tex;
   }
 
-  function createQuestionBlockMesh(THREE, locked, isCurrent) {
+  function createQuestionBlockMesh(THREE, locked, isCurrent, toonGrad) {
     var group = new THREE.Group();
     var tex = createQuestionTexture(THREE, locked);
     var geom = new THREE.BoxGeometry(19, 19, 19);
-    var mat = new THREE.MeshStandardMaterial({
+    var mat = makeCartoonMat(THREE, {
       map: tex,
-      roughness: locked ? 0.65 : 0.35,
-      metalness: locked ? 0.1 : 0.2,
       emissive: isCurrent ? 0xb45309 : 0x000000,
       emissiveIntensity: isCurrent ? 0.28 : 0
-    });
+    }, toonGrad);
     var cube = new THREE.Mesh(geom, mat);
     group.add(cube);
 
@@ -348,14 +384,14 @@
     return group;
   }
 
-  function createBrickCastleMesh(THREE) {
+  function createBrickCastleMesh(THREE, toonGrad) {
     var group = new THREE.Group();
     var brickTex = createBrickTexture(THREE);
-    var brickMat = new THREE.MeshStandardMaterial({ map: brickTex, roughness: 0.6, metalness: 0.08 });
-    var darkMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.8 });
-    var poleMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, metalness: 0.6, roughness: 0.3 });
-    var goldMat = new THREE.MeshStandardMaterial({ color: 0xfacc15, metalness: 0.75, roughness: 0.25 });
-    var flagMat = new THREE.MeshStandardMaterial({ color: 0xef4444, roughness: 0.45, side: THREE.DoubleSide });
+    var brickMat = makeCartoonMat(THREE, { map: brickTex }, toonGrad);
+    var darkMat = makeCartoonMat(THREE, { color: 0x0f172a }, toonGrad);
+    var poleMat = makeCartoonMat(THREE, { color: 0xe2e8f0 }, toonGrad);
+    var goldMat = makeCartoonMat(THREE, { color: 0xfacc15, emissive: 0x92400e, emissiveIntensity: 0.22 }, toonGrad);
+    var flagMat = makeCartoonMat(THREE, { color: 0xef4444, side: THREE.DoubleSide }, toonGrad);
 
     // 主城牆
     var base = new THREE.Mesh(new THREE.BoxGeometry(24, 15, 18), brickMat);
@@ -403,20 +439,16 @@
     return group;
   }
 
-  function createStarTrophyMesh(THREE) {
+  function createStarTrophyMesh(THREE, toonGrad) {
     var group = new THREE.Group();
-    var goldMat = new THREE.MeshStandardMaterial({
+    var goldMat = makeCartoonMat(THREE, {
       color: 0xffd700,
-      metalness: 0.78,
-      roughness: 0.22,
-      emissive: 0x78350f,
-      emissiveIntensity: 0.28
-    });
-    var pedMat = new THREE.MeshStandardMaterial({
-      color: 0xb45309,
-      metalness: 0.45,
-      roughness: 0.42
-    });
+      emissive: 0x92400e,
+      emissiveIntensity: 0.3
+    }, toonGrad);
+    var pedMat = makeCartoonMat(THREE, {
+      color: 0xd97706
+    }, toonGrad);
     var eyeMat = new THREE.MeshBasicMaterial({ color: 0x0f172a });
 
     // 獎盃圓形底座與支架（低面數）
@@ -509,22 +541,23 @@
     camera.position.set(0, 0, 100);
     camera.lookAt(0, 0, 0);
 
-    // 柔和雙光源（無即時陰影貼圖，維持低記憶體）
-    var hemi = new THREE.HemisphereLight(0xfffbeb, 0x312e81, 1.15);
+    // 均勻明亮玩具日光三點打光（無即時陰影貼圖，維持低記憶體）
+    var hemi = new THREE.HemisphereLight(0xffffff, 0x2563eb, 1.32);
     scene.add(hemi);
-    var keyLight = new THREE.DirectionalLight(0xffffff, 1.1);
-    keyLight.position.set(120, 160, 140);
+    var keyLight = new THREE.DirectionalLight(0xfffef0, 1.15);
+    keyLight.position.set(120, 170, 140);
     scene.add(keyLight);
-    var rimLight = new THREE.DirectionalLight(0xfde68a, 0.42);
-    rimLight.position.set(-100, -80, 90);
+    var rimLight = new THREE.DirectionalLight(0xfde047, 0.5);
+    rimLight.position.set(-100, -70, 95);
     scene.add(rimLight);
 
+    var toonGrad = createToonGradientMap(THREE);
     var entries = [];
     (nodes || []).forEach(function (n, idx) {
-      var type = n.objectType || 'normal';
+      var type = normalizeObjectType(n.objectType);
       var meshGroup = type === 'castle'
-        ? createBrickCastleMesh(THREE)
-        : (type === 'star' ? createStarTrophyMesh(THREE) : createQuestionBlockMesh(THREE, !!n.locked, !!n.current));
+        ? createBrickCastleMesh(THREE, toonGrad)
+        : (type === 'star' ? createStarTrophyMesh(THREE, toonGrad) : createQuestionBlockMesh(THREE, !!n.locked, !!n.current, toonGrad));
 
       meshGroup.position.set(n.x, -n.y, 0);
       meshGroup.rotation.x = type === 'castle' ? 0.24 : 0.28;
@@ -629,15 +662,17 @@
           g.position.y = e.baseY + (e.current ? Math.sin(tSec * 3.1 + e.phase) * 2.4 : 0);
         }
 
-        // 點擊彈跳回饋（拋物線頂磚塊＋縮放彈性）
+        // 點擊彈跳回饋（卡通 Squash & Stretch 彈性頂磚塊）
         if (e.bounceT > 0) {
-          e.bounceT = Math.max(0, e.bounceT - dt * 2.4);
+          e.bounceT = Math.max(0, e.bounceT - dt * 2.5);
           var p = 1 - e.bounceT;
-          var hop = Math.sin(p * Math.PI) * 11;
-          var sc = 1 + Math.sin(p * Math.PI) * 0.18;
+          var hop = Math.sin(p * Math.PI) * 11.5;
+          var stretch = Math.sin(p * Math.PI * 2) * 0.16;
+          var sy = 1 + Math.max(-0.14, stretch);
+          var sxz = 1 - stretch * 0.55;
           g.position.y += hop;
-          g.scale.set(sc, sc, sc);
-          g.rotation.y += dt * 4.2;
+          g.scale.set(sxz, sy, sxz);
+          g.rotation.y += dt * 4.5;
         } else {
           g.scale.set(1, 1, 1);
         }
@@ -720,9 +755,11 @@
   }
 
   function bounceNode(idx) {
+    var safeIdx = Math.floor(Number(idx));
+    if (!isFinite(safeIdx) || safeIdx < 0) return;
     if (state.mode === 'webgl') {
       for (var i = 0; i < state.entries.length; i++) {
-        if (state.entries[i].idx === idx) {
+        if (state.entries[i].idx === safeIdx) {
           state.entries[i].bounceT = 1.0;
           break;
         }
@@ -730,7 +767,7 @@
       return;
     }
     if (state.hostEl) {
-      var btn = state.hostEl.querySelector('[data-stage3d-idx="' + idx + '"]');
+      var btn = state.hostEl.querySelector('[data-stage3d-idx="' + safeIdx + '"]');
       if (btn && !isReducedMotion() && state.gfxTier !== 'off') {
         btn.classList.remove('stage-3d-bounce');
         try { void btn.offsetWidth; } catch (e) {}
@@ -760,11 +797,14 @@
     // 先立即呈現零延遲 CSS 3D + 像素風 SVG，避免空白閃爍
     renderCss3DFallback(hostEl, state.nodes, state.onNodeClick);
 
-    // 雙向 WebGL Context <= 1 互斥：若過關覆蓋層正佔用 WebGL，強制維持 CSS 3D
+    // 雙向 WebGL Context <= 1 互斥：若過關覆蓋層或期末影片劇院正使用硬體解碼／WebGL，強制維持 CSS 3D
     var overlayBusy = !!(global.MarioClearOverlay &&
       typeof global.MarioClearOverlay.getState === 'function' &&
       global.MarioClearOverlay.getState().activeWebGLContexts > 0);
-    if (opts.forceCss3D || overlayBusy || !shouldUseWebGL(state.gfxTier)) {
+    var epicBusy = !!(global.EpicClearOverlay &&
+      typeof global.EpicClearOverlay.getState === 'function' &&
+      global.EpicClearOverlay.getState().active);
+    if (opts.forceCss3D || overlayBusy || epicBusy || !shouldUseWebGL(state.gfxTier)) {
       return { mode: 'css3d', activeWebGLContexts: 0 };
     }
 
@@ -772,6 +812,10 @@
       if (myToken !== state.mountToken || !state.hostEl) return;
       if (global.MarioClearOverlay && typeof global.MarioClearOverlay.getState === 'function' &&
           global.MarioClearOverlay.getState().activeWebGLContexts > 0) {
+        return;
+      }
+      if (global.EpicClearOverlay && typeof global.EpicClearOverlay.getState === 'function' &&
+          global.EpicClearOverlay.getState().active) {
         return;
       }
       if (!THREE) return; // 維持無縫 CSS 3D 降級
@@ -807,7 +851,10 @@
       activeWebGLContexts: state.activeWebGLContexts,
       disposedCount: state.disposedCount,
       rafActive: state.rafId != null,
-      nodeCount: state.nodes.length
+      nodeCount: state.nodes.length,
+      stylePreset: 'toy-daylight',
+      shadowMapEnabled: false,
+      maxPixelRatio: 1.5
     };
   }
 

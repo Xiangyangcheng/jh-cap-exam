@@ -25,10 +25,10 @@
 </head>
 <body>
 <div class="wrap">
-  <h1>🧪 jh-cap-exam 邊界測試：8 世代演進史 ＋ 5/10 點銀河里程碑 ＋ 10 秒資源清零</h1>
-  <p>實測項目：TC-01（80 分不觸發且點數/世代不動）、TC-02（1~4 關累點 1→4 未開銀河）、TC-03（第 5 關《銀河》真實 10 秒關閉釋放與重試防重複）、TC-04（第 6~10 關至第 10 關《銀河 2》真實 10 秒關閉釋放）、TC-05（8 世代純函式第 1~9 與 17 關循環）、TC-06（手機 360px/平板/桌面零跑版與 WebGL 釋放）、TC-07（零主控台報錯）。</p>
+  <h1>🧪 jh-cap-exam 邊界測試：8 世代視覺配方 ＋ 雙銀河里程碑 ＋ 期末彩蛋防崩潰</h1>
+  <p>實測項目：TC-01（80 分不觸發）、TC-02（1~4 關累點 1→4 未開銀河）、TC-03（第 5 關《銀河》真實 10 秒關閉釋放與去重）、TC-04（第 6~10 關至第 10 關《銀河 2》真實 10 秒關閉釋放）、TC-05（8 世代第 1~9/17 關循環）、TC-06（手機/平板/筆電無跑版與 WebGL 釋放）、TC-08（cpp-3d-styles 視覺配方、影音零預載與 BGM 預設停用）、TC-09A~09H（期末彩蛋環境快篩、缺檔無縫 fallback、Slow 3G 逾時、10 秒收尾、visibilitychange 切背景雙釋放、手機直式與平板/筆電橫向比例、播放中跳過與返圖清理、音訊靜音鈕/autoplay 被擋/onerror 靜默降級）、TC-07（全程零報錯與零 BGM 404 總稽核）。</p>
   <div class="bar">
-    <button id="btn-run" type="button">▶ 開始執行全部邊界斷言（含兩次真實 10 秒，約 24 秒）</button>
+    <button id="btn-run" type="button">▶ 開始執行全部邊界斷言（含兩次真實 10 秒，約 26 秒）</button>
     <span id="summary-pill" class="summary-pill">待執行</span>
   </div>
   <div id="log" class="log"></div>
@@ -83,12 +83,14 @@
       wrongQuestions: wrongQuestions,
       weakness: [],
       feynman: [],
-      test: true
+      test: true,
+      _skipEpic: true
     };
   }
 
   async function runAllTests() {
     runBtn.disabled = true;
+    try {
     logEl.innerHTML = '';
     summaryPill.className = 'summary-pill';
     summaryPill.textContent = '執行中…';
@@ -98,7 +100,11 @@
       cases.push({ id: id, ok: !!ok, title: title, detail: detail });
       var div = document.createElement('div');
       div.className = 'item ' + (ok ? 'pass' : 'fail');
-      div.innerHTML = '<strong>' + (ok ? '✅ PASS [' : '❌ FAIL [') + id + '] ' + title + '</strong><br>' + detail;
+      var strong = document.createElement('strong');
+      strong.textContent = (ok ? '✅ PASS [' : '❌ FAIL [') + id + '] ' + title;
+      div.appendChild(strong);
+      div.appendChild(document.createElement('br'));
+      div.appendChild(document.createTextNode(String(detail || '')));
       logEl.appendChild(div);
     }
 
@@ -140,8 +146,8 @@
       win.__TEST_CON_ERRS__ = consoleErrors;
     }
 
-    if (!win.__JH_CAP_APP__ || !win.MarioEvolution || !win.MarioClearOverlay || !win.MarioStage3D) {
-      record('INIT', false, '模組載入檢查', '缺少 __JH_CAP_APP__ / MarioEvolution / MarioClearOverlay / MarioStage3D。');
+    if (!win.__JH_CAP_APP__ || !win.MarioEvolution || !win.MarioClearOverlay || !win.MarioStage3D || !win.EpicClearOverlay || !win.EpicAudioController || typeof win.triggerFinalExamEpicClear !== 'function') {
+      record('INIT', false, '模組載入檢查', '缺少 __JH_CAP_APP__ / MarioEvolution / MarioClearOverlay / MarioStage3D / EpicClearOverlay / EpicAudioController。');
       runBtn.disabled = false;
       return;
     }
@@ -294,19 +300,22 @@
     ];
     var vpNotes = [];
     var vpOk = true;
-    for (var v = 0; v < viewports.length; v++) {
-      var vp = viewports[v];
-      frame.style.width = vp.w + 'px';
-      frame.style.height = vp.h + 'px';
-      await wait(150);
-      var widthMatched = Math.abs(win.innerWidth - vp.w) <= 2;
-      var noHorizOverflow = doc.documentElement.scrollWidth <= win.innerWidth + 1;
-      var rewardBarVisible = !!doc.getElementById('galaxy-reward-bar');
-      if (!widthMatched || !noHorizOverflow || !rewardBarVisible) vpOk = false;
-      vpNotes.push(vp.label + '(實測' + win.innerWidth + 'px):' + (widthMatched && noHorizOverflow ? 'OK' : 'FAIL'));
+    try {
+      for (var v = 0; v < viewports.length; v++) {
+        var vp = viewports[v];
+        frame.style.width = vp.w + 'px';
+        frame.style.height = vp.h + 'px';
+        await wait(150);
+        var widthMatched = Math.abs(win.innerWidth - vp.w) <= 2;
+        var noHorizOverflow = doc.documentElement.scrollWidth <= win.innerWidth + 1;
+        var rewardBarVisible = !!doc.getElementById('galaxy-reward-bar');
+        if (!widthMatched || !noHorizOverflow || !rewardBarVisible) vpOk = false;
+        vpNotes.push(vp.label + '(實測' + win.innerWidth + 'px):' + (widthMatched && noHorizOverflow ? 'OK' : 'FAIL'));
+      }
+    } finally {
+      frame.style.width = '100%';
+      frame.style.height = '640px';
     }
-    frame.style.width = '100%';
-    frame.style.height = '640px';
     win.__JH_CAP_APP__.show('view-quiz');
     await wait(100);
     var stageQuizStats = win.MarioStage3D.getStats();
@@ -314,10 +323,476 @@
     record('TC-06', pass06, '手機／平板／筆電無跑版與切頁 WebGL 釋放檢查',
       vpNotes.join('｜') + '；切至測驗頁 WebGL=' + stageQuizStats.activeWebGLContexts + ', rAF=' + stageQuizStats.rafActive);
 
-    // TC-07：全程主控台零報錯總稽核
-    var pass07 = runtimeErrors.length === 0 && consoleErrors.length === 0;
-    record('TC-07', pass07, '全程執行零執行期與主控台報錯',
-      'runtimeErrors=' + runtimeErrors.length + ', consoleErrors=' + consoleErrors.length);
+    // TC-08：cpp-3d-styles 8 世代視覺配方與低記憶體資源紅線 + 劇院層初始零預載檢查
+    var erasAll = win.MarioEvolution.ERAS || [];
+    var allRecipesOk = erasAll.length === 8;
+    var maxTrisSeen = 0;
+    for (var rIdx = 0; rIdx < erasAll.length; rIdx++) {
+      var rec = win.MarioClearOverlay.getVisualRecipe(erasAll[rIdx]);
+      if (!rec || !rec.preset || !rec.cameraMode || !Array.isArray(rec.particlePalette) || rec.particlePalette.length < 2) {
+        allRecipesOk = false;
+      }
+      if (rec && rec.estimatedTriangles > maxTrisSeen) maxTrisSeen = rec.estimatedTriangles;
+    }
+    var g1Rec = win.MarioClearOverlay.getVisualRecipe('galaxy1');
+    var g2Rec = win.MarioClearOverlay.getVisualRecipe('galaxy2');
+    var epicOverlayEl = doc.getElementById('epic-clear-overlay');
+    var epicVideoEl = doc.getElementById('epic-clear-video');
+    var epicAudioEl = doc.getElementById('epic-clear-audio');
+    var audioCfg08 = win.EpicAudioController.getConfig();
+    var zeroPreloadOk = !!(epicOverlayEl && epicOverlayEl.classList.contains('hidden') && epicOverlayEl.hasAttribute('hidden') &&
+      epicVideoEl && !epicVideoEl.getAttribute('src') && epicVideoEl.querySelectorAll('source').length === 0 &&
+      epicVideoEl.getAttribute('preload') === 'none' &&
+      epicAudioEl && !epicAudioEl.getAttribute('src') && epicAudioEl.getAttribute('preload') === 'none' &&
+      audioCfg08 && audioCfg08.enableBgm === false);
+    var pass08 = allRecipesOk && maxTrisSeen > 0 && maxTrisSeen < 250 &&
+      win.MarioClearOverlay.PARTICLE_COUNT <= 18 && win.MarioClearOverlay.DURATION_MS === 10000 &&
+      win.MarioClearOverlay.MAX_PIXEL_RATIO <= 1.5 && win.MarioStage3D.getStats().shadowMapEnabled === false &&
+      g1Rec.cameraMode === 'slow-orbit-pullout' && g2Rec.cameraMode === 'sprint-flyby' && zeroPreloadOk;
+    record('TC-08', pass08, 'cpp-3d-styles 視覺配方、面數/粒子紅線、影音零預載與 BGM 預設停用驗證',
+      '8世代配方=' + allRecipesOk + ', maxTris=' + maxTrisSeen + '(<250), points=' + win.MarioClearOverlay.PARTICLE_COUNT +
+      '(<=18), duration=' + win.MarioClearOverlay.DURATION_MS + ', 零預載=' + zeroPreloadOk + ', enableBgm=' + (audioCfg08 && audioCfg08.enableBgm));
+
+    // TC-09A：期末大關彩蛋環境快篩（saveData / reduced-motion / content: / offline）
+    var envCases = [
+      { name: 'saveData', env: { saveData: true, reducedMotion: false, protocol: 'https:', onLine: true } },
+      { name: 'reduced-motion', env: { saveData: false, reducedMotion: true, protocol: 'https:', onLine: true } },
+      { name: 'content:', env: { saveData: false, reducedMotion: false, protocol: 'content:', onLine: true } },
+      { name: 'offline', env: { saveData: false, reducedMotion: false, protocol: 'https:', onLine: false } }
+    ];
+    var envAllFallback = true;
+    var envNotes = [];
+    for (var ec = 0; ec < envCases.length; ec++) {
+      var fbCalled = false;
+      var stopCalled = false;
+      var retEnv = win.triggerFinalExamEpicClear({
+        titleText: '期末大破關！',
+        envOverride: envCases[ec].env,
+        stopWebGLFn: function () { stopCalled = true; },
+        fallbackFn: function () { fbCalled = true; }
+      });
+      var audioEnvCheck = win.EpicAudioController.shouldAllowExternalAudio(envCases[ec].env);
+      var okEnv = retEnv && retEnv.usedFallback === true && fbCalled === true && stopCalled === false &&
+        epicVideoEl.querySelectorAll('source').length === 0 && !epicAudioEl.getAttribute('src') &&
+        audioEnvCheck && audioEnvCheck.allowed === false;
+      if (!okEnv) envAllFallback = false;
+      envNotes.push(envCases[ec].name + ':' + (okEnv ? 'OK' : 'FAIL'));
+    }
+    record('TC-09A', envAllFallback, '期末彩蛋與音訊環境快篩（saveData / reduced-motion / content: / offline）直接退回輕量動畫且不載入影音',
+      envNotes.join('｜'));
+
+    // TC-09B：影片檔尚未放入 assets/ 時無縫觸發 fallbackFn 且播前必呼叫 stopWebGLFn、零 Console 報錯
+    var stopCount09B = 0;
+    var fbCount09B = 0;
+    win.triggerFinalExamEpicClear({
+      titleText: '期末大破關！',
+      envOverride: { saveData: false, reducedMotion: false, protocol: 'http:', onLine: true },
+      sources: [
+        { src: './assets/__missing_tc09b__.webm', type: 'video/webm' },
+        { src: './assets/__missing_tc09b__.mp4', type: 'video/mp4' }
+      ],
+      loadTimeoutMs: 450,
+      stopWebGLFn: function () { stopCount09B += 1; },
+      fallbackFn: function () {
+        fbCount09B += 1;
+        win.MarioClearOverlay.show({
+          overlayEl: doc.getElementById('mario-clear-overlay'),
+          gfxTier: 'lite',
+          durationMs: 1200,
+          stageLabel: '期末大關缺檔備援'
+        });
+      }
+    });
+    await wait(620);
+    var stEpic09B = win.EpicClearOverlay.getState();
+    var stFallback09B = win.MarioClearOverlay.getState();
+    var pass09B = stopCount09B === 1 && fbCount09B === 1 && stEpic09B.active === false &&
+      epicOverlayEl.classList.contains('hidden') && epicVideoEl.querySelectorAll('source').length === 0 &&
+      stFallback09B.visible === true && (stFallback09B.renderMode === 'css3d' || stFallback09B.renderMode === 'static');
+    win.MarioClearOverlay.close('reset');
+    await wait(60);
+    record('TC-09B', pass09B, '缺少影片檔（./assets/victory-clear.{webm,mp4}）無縫退回 CSS 3D/SVG 且零報錯',
+      'stopWebGL=' + stopCount09B + ', fallbackCalled=' + fbCount09B + ', epicActive=' + stEpic09B.active +
+      ', fallbackMode=' + stFallback09B.renderMode);
+
+    // 建立可控假 <video> 與假 <audio> 元素供 TC-09C~09H 精準驗證
+    function createStubVideo(targetDoc) {
+      var el = targetDoc.createElement('div');
+      el.paused = false;
+      el._loadCalls = 0;
+      el._pauseCalls = 0;
+      el.pause = function () { el.paused = true; el._pauseCalls += 1; };
+      el.load = function () { el._loadCalls += 1; };
+      el.play = function () { el.paused = false; return Promise.resolve(); };
+      return el;
+    }
+
+    function createStubAudio(targetDoc, opts) {
+      var o = opts || {};
+      var el = targetDoc.createElement('div');
+      el.paused = true;
+      el.currentTime = 0;
+      el.muted = false;
+      el.volume = 1;
+      el.loop = false;
+      el.preload = 'none';
+      el._loadCalls = 0;
+      el._pauseCalls = 0;
+      el._playCalls = 0;
+      el.pause = function () { el.paused = true; el._pauseCalls += 1; };
+      el.load = function () { el._loadCalls += 1; };
+      el.play = function () {
+        el._playCalls += 1;
+        if (o.rejectPlay) {
+          return Promise.reject(new Error('NotAllowedError'));
+        }
+        if (o.triggerError) {
+          setTimeout(function () { if (typeof el.onerror === 'function') el.onerror(); }, 15);
+          return new Promise(function () {});
+        }
+        if (o.neverPlay) {
+          return new Promise(function () {});
+        }
+        el.paused = false;
+        el.currentTime = 1.2;
+        if (typeof el.onplaying === 'function') el.onplaying();
+        return Promise.resolve();
+      };
+      return el;
+    }
+
+    var savedMuteBeforeEpic = win.EpicAudioController.isMuted();
+    try {
+      win.EpicAudioController.setMuted(false, { audioEngine: win.MarioAudioEngine });
+
+      // TC-09C：Slow 3G 載入逾時（預設 3000ms，以 320ms 驗證永不 canplay 時強制退回與清計時器）
+      var stubSlow = createStubVideo(doc);
+      var stubSlowAudio = createStubAudio(doc);
+      var fbSlow = false;
+      win.triggerFinalExamEpicClear({
+        titleText: '期末大破關！',
+        envOverride: { saveData: false, reducedMotion: false, protocol: 'http:', onLine: true },
+        videoEl: stubSlow,
+        audioEl: stubSlowAudio,
+        loadTimeoutMs: 320,
+        maxDurationMs: 2000,
+        stopWebGLFn: function () {},
+        fallbackFn: function () { fbSlow = true; }
+      });
+      var slowLoadsAfterStart = stubSlow._loadCalls;
+      await wait(440);
+      var stSlow = win.EpicClearOverlay.getState();
+      var stAudioSlow = win.EpicAudioController.getState();
+      var pass09C = win.EpicClearOverlay.LOAD_TIMEOUT_MS === 3000 && fbSlow === true &&
+        stSlow.active === false && stSlow.activeTimerCount === 0 && stSlow.rafActive === false &&
+        stubSlow.paused === true && stubSlow._pauseCalls >= 1 && stubSlow.querySelectorAll('source').length === 0 &&
+        !stubSlow.getAttribute('src') && stubSlow.getAttribute('preload') === 'none' && stubSlow._loadCalls > slowLoadsAfterStart &&
+        stAudioSlow.active === false && stAudioSlow.activeTimerCount === 0 && !stubSlowAudio.getAttribute('src');
+      record('TC-09C', pass09C, 'Slow 3G 載入逾時（3 秒規範）自動中止影片與音訊並無縫退回 fallbackFn',
+        'defaultLoadTimeout=' + win.EpicClearOverlay.LOAD_TIMEOUT_MS + 'ms, fbSlow=' + fbSlow +
+        ', timers=' + stSlow.activeTimerCount + ', sources=' + stubSlow.querySelectorAll('source').length +
+        ', loadCalls=' + slowLoadsAfterStart + '->' + stubSlow._loadCalls + ', audioActive=' + stAudioSlow.active);
+
+      // TC-09D：10 秒強制收尾（驗證常數 10000ms 且播放途中逾時自動收尾與影音雙資源清零）
+      var stubCap = createStubVideo(doc);
+      var stubCapAudio = createStubAudio(doc);
+      var capCompleted = false;
+      var fbCap = false;
+      win.triggerFinalExamEpicClear({
+        titleText: '期末大破關！',
+        envOverride: { saveData: false, reducedMotion: false, protocol: 'http:', onLine: true },
+        videoEl: stubCap,
+        audioEl: stubCapAudio,
+        loadTimeoutMs: 300,
+        maxDurationMs: 420,
+        stopWebGLFn: function () {},
+        fallbackFn: function () { fbCap = true; },
+        onComplete: function () { capCompleted = true; }
+      });
+      if (typeof stubCap.oncanplay === 'function') stubCap.oncanplay();
+      await wait(540);
+      var stCap = win.EpicClearOverlay.getState();
+      var stAudioCap = win.EpicAudioController.getState();
+      var pass09D = win.EpicClearOverlay.MAX_DURATION_MS === 10000 && capCompleted === true && fbCap === false &&
+        stCap.active === false && stCap.lastCloseReason === 'timeout' && stCap.activeTimerCount === 0 &&
+        stCap.rafActive === false && stubCap.querySelectorAll('source').length === 0 && !stubCap.getAttribute('src') &&
+        stAudioCap.active === false && stubCapAudio.paused === true && stubCapAudio.currentTime === 0 &&
+        !stubCapAudio.getAttribute('src') && stubCapAudio._loadCalls >= 1;
+      record('TC-09D', pass09D, '10 秒強制收尾防卡死與影音雙清理驗證',
+        'defaultMaxDuration=' + win.EpicClearOverlay.MAX_DURATION_MS + 'ms, reason=' + stCap.lastCloseReason +
+        ', onComplete=' + capCompleted + ', audioPaused=' + stubCapAudio.paused + ', audioLoads=' + stubCapAudio._loadCalls);
+
+      // TC-09E：播放途中切背景（visibilitychange hidden）再切回，無殘留遮罩、計時器與影音解碼緩衝
+      var stubVis = createStubVideo(doc);
+      var stubVisAudio = createStubAudio(doc);
+      var visPass = false;
+      var visDetail = '';
+      try {
+        win.triggerFinalExamEpicClear({
+          titleText: '期末大破關！',
+          envOverride: { saveData: false, reducedMotion: false, protocol: 'http:', onLine: true },
+          videoEl: stubVis,
+          audioEl: stubVisAudio,
+          loadTimeoutMs: 1500,
+          maxDurationMs: 5000,
+          stopWebGLFn: function () {},
+          fallbackFn: function () {}
+        });
+        if (typeof stubVis.oncanplay === 'function') stubVis.oncanplay();
+        await wait(60);
+        var visLoadsBefore = stubVis._loadCalls;
+        var visPausesBefore = stubVis._pauseCalls;
+        var visAudioLoadsBefore = stubVisAudio._loadCalls;
+        Object.defineProperty(doc, 'hidden', { configurable: true, get: function () { return true; } });
+        Object.defineProperty(doc, 'visibilityState', { configurable: true, get: function () { return 'hidden'; } });
+        doc.dispatchEvent(new win.Event('visibilitychange'));
+        await wait(60);
+        // 再切回前景確認無殘留遮罩且不自動續播
+        Object.defineProperty(doc, 'hidden', { configurable: true, get: function () { return false; } });
+        Object.defineProperty(doc, 'visibilityState', { configurable: true, get: function () { return 'visible'; } });
+        doc.dispatchEvent(new win.Event('visibilitychange'));
+        await wait(60);
+        var stVis = win.EpicClearOverlay.getState();
+        var stAudioVis = win.EpicAudioController.getState();
+        visPass = stVis.active === false && stVis.lastCloseReason === 'visibilitychange' &&
+          stVis.activeTimerCount === 0 && stVis.rafActive === false &&
+          epicOverlayEl.classList.contains('hidden') && epicOverlayEl.hasAttribute('hidden') &&
+          stubVis.paused === true && stubVis._pauseCalls > visPausesBefore && stubVis._loadCalls > visLoadsBefore &&
+          stubVis.querySelectorAll('source').length === 0 && !stubVis.getAttribute('src') &&
+          stAudioVis.active === false && stubVisAudio.paused === true && stubVisAudio.currentTime === 0 &&
+          !stubVisAudio.getAttribute('src') && stubVisAudio._loadCalls > visAudioLoadsBefore &&
+          stubVisAudio._playCalls === 1;
+        visDetail = 'reason=' + stVis.lastCloseReason + ', overlayHidden=' + epicOverlayEl.classList.contains('hidden') +
+          ', vPaused=' + stubVis.paused + ', aPaused=' + stubVisAudio.paused + ', aPlays=' + stubVisAudio._playCalls +
+          ', aLoads=' + visAudioLoadsBefore + '->' + stubVisAudio._loadCalls + ', timers=' + stVis.activeTimerCount;
+      } finally {
+        try { delete doc.hidden; } catch (e) {}
+        try { delete doc.visibilityState; } catch (e) {}
+      }
+      record('TC-09E', visPass, '播放途中切背景再切回（visibilitychange）立刻清理遮罩與釋放影音雙緩衝', visDetail);
+
+      // TC-09F：情境 1 — 手機直式 + 平板直/橫式 + 筆電橫式顯示比例（object-fit: contain + 深藍紫星空背景 + 禁 backdrop-filter + 44px 熱區）
+      var stubLayout = createStubVideo(doc);
+      var stubLayoutAudio = createStubAudio(doc);
+      var layoutViewports = [
+        { label: '手機直式360x640', w: 360, h: 640 },
+        { label: '平板直式768x1024', w: 768, h: 1024 },
+        { label: '平板橫式1024x768', w: 1024, h: 768 },
+        { label: '筆電橫式1280x720', w: 1280, h: 720 }
+      ];
+      var pass09F = true;
+      var layoutNotes = [];
+      var noBackdropBlur = false;
+      var hasStarryBg = false;
+      try {
+        win.triggerFinalExamEpicClear({
+          titleText: '期末大破關！',
+          envOverride: { saveData: false, reducedMotion: false, protocol: 'http:', onLine: true },
+          videoEl: stubLayout,
+          audioEl: stubLayoutAudio,
+          loadTimeoutMs: 2500,
+          maxDurationMs: 8000,
+          stopWebGLFn: function () {},
+          fallbackFn: function () {}
+        });
+        if (typeof stubLayout.oncanplay === 'function') stubLayout.oncanplay();
+        var realVideoStyle = win.getComputedStyle(epicVideoEl);
+        var overlayStyle = win.getComputedStyle(epicOverlayEl);
+        var titleCardEl = epicOverlayEl.querySelector('.epic-title-card');
+        var titleCardStyle = titleCardEl ? win.getComputedStyle(titleCardEl) : null;
+        var skipBtn09F = doc.getElementById('btn-epic-clear-skip');
+        var audioBtn09F = doc.getElementById('btn-epic-audio-toggle');
+        var isOffTier = doc.body.getAttribute('data-gfx-tier') === 'off';
+        noBackdropBlur = (!overlayStyle.backdropFilter || overlayStyle.backdropFilter === 'none') &&
+          (!titleCardStyle || !titleCardStyle.backdropFilter || titleCardStyle.backdropFilter === 'none');
+        hasStarryBg = isOffTier
+          ? (overlayStyle.backgroundImage === 'none' && !!overlayStyle.backgroundColor && overlayStyle.backgroundColor !== 'rgba(0, 0, 0, 0)')
+          : !!(overlayStyle.backgroundImage && overlayStyle.backgroundImage.indexOf('radial-gradient') !== -1);
+        var containOk = realVideoStyle.objectFit === 'contain';
+        if (!containOk || !noBackdropBlur || !hasStarryBg) pass09F = false;
+        for (var li = 0; li < layoutViewports.length; li++) {
+          frame.style.width = layoutViewports[li].w + 'px';
+          frame.style.height = layoutViewports[li].h + 'px';
+          await wait(80);
+          var wMatched = Math.abs(win.innerWidth - layoutViewports[li].w) <= 2;
+          var noXOverflow = doc.documentElement.scrollWidth <= win.innerWidth + 1;
+          var skipRect = skipBtn09F ? skipBtn09F.getBoundingClientRect() : null;
+          var audioRect = audioBtn09F ? audioBtn09F.getBoundingClientRect() : null;
+          var btnsOk = !!(skipRect && audioRect &&
+            skipRect.width >= 44 && skipRect.height >= 44 && skipRect.right <= win.innerWidth + 1 &&
+            audioRect.width >= 44 && audioRect.height >= 44 && audioRect.left >= 0 && audioRect.right <= skipRect.left + 1);
+          if (!wMatched || !noXOverflow || !btnsOk) pass09F = false;
+          layoutNotes.push(layoutViewports[li].label + ':' + (wMatched && noXOverflow && btnsOk ? 'OK' : 'FAIL'));
+        }
+      } finally {
+        win.EpicClearOverlay.close('tc09f-done');
+        frame.style.width = '100%';
+        frame.style.height = '640px';
+        await wait(60);
+      }
+      record('TC-09F', pass09F, '手機直式與平板／筆電橫向顯示比例（object-fit: contain、深藍紫星空、禁 blur、>=44px 熱區）',
+        'objectFit=' + win.getComputedStyle(epicVideoEl).objectFit + ', noBlur=' + noBackdropBlur +
+        ', bgOk=' + hasStarryBg + '｜' + layoutNotes.join('｜'));
+
+      // TC-09G：情境 2 — 播放途中按下「跳過」＋返回關卡地圖事件徹底釋放影音資源
+      var stubSkipV = createStubVideo(doc);
+      var stubSkipA = createStubAudio(doc);
+      var skipCompleteCount = 0;
+      win.triggerFinalExamEpicClear({
+        titleText: '期末大破關！',
+        envOverride: { saveData: false, reducedMotion: false, protocol: 'http:', onLine: true },
+        videoEl: stubSkipV,
+        audioEl: stubSkipA,
+        loadTimeoutMs: 2000,
+        maxDurationMs: 8000,
+        stopWebGLFn: function () {},
+        fallbackFn: function () {},
+        onComplete: function () { skipCompleteCount += 1; }
+      });
+      if (typeof stubSkipV.oncanplay === 'function') stubSkipV.oncanplay();
+      await wait(50);
+      var skipLoadsBefore = stubSkipV._loadCalls;
+      var skipAudioLoadsBefore = stubSkipA._loadCalls;
+      var skipBtnEl09G = doc.getElementById('btn-epic-clear-skip');
+      if (skipBtnEl09G) skipBtnEl09G.click();
+      await wait(60);
+      var stSkipV = win.EpicClearOverlay.getState();
+      var stSkipA = win.EpicAudioController.getState();
+      // 再測返回關卡地圖（show('view-home')）強制停音並釋放
+      var stubMapA = createStubAudio(doc);
+      win.EpicAudioController.playVictoryFanfare({
+        audioEngine: win.MarioAudioEngine,
+        audioEl: stubMapA,
+        envOverride: { saveData: false, reducedMotion: false, protocol: 'http:', onLine: true }
+      });
+      await wait(30);
+      var mapLoadsBefore = stubMapA._loadCalls;
+      win.__JH_CAP_APP__.show('view-home');
+      await wait(40);
+      var stMapA = win.EpicAudioController.getState();
+      var pass09G = stSkipV.active === false && stSkipV.lastCloseReason === 'skip' && skipCompleteCount === 1 &&
+        stSkipV.activeTimerCount === 0 && stSkipV.rafActive === false &&
+        epicOverlayEl.classList.contains('hidden') && epicOverlayEl.hasAttribute('hidden') &&
+        stubSkipV.paused === true && stubSkipV.querySelectorAll('source').length === 0 && !stubSkipV.getAttribute('src') &&
+        stubSkipV._loadCalls > skipLoadsBefore &&
+        stSkipA.active === false && stubSkipA.paused === true && stubSkipA.currentTime === 0 &&
+        !stubSkipA.getAttribute('src') && stubSkipA._loadCalls > skipAudioLoadsBefore &&
+        stMapA.active === false && stMapA.lastStopReason === 'return-to-map' &&
+        stubMapA.paused === true && stubMapA.currentTime === 0 && !stubMapA.getAttribute('src') && stubMapA._loadCalls > mapLoadsBefore;
+      record('TC-09G', pass09G, '播放途中按下「跳過」與返回關卡地圖事件立即停止並釋放影音資源',
+        'skipReason=' + stSkipV.lastCloseReason + ', onComplete=' + skipCompleteCount +
+        ', skipAudioCleared=' + (!stubSkipA.getAttribute('src') && stubSkipA.paused) +
+        ', mapStopReason=' + stMapA.lastStopReason);
+
+      // TC-09H：音訊控制防呆（ENABLE_BGM_45S=false 零請求、Slow 3G 音訊逾時、autoplay 被擋／onerror 靜默降級、靜音鈕即時切換）
+      var pass09H = false;
+      var detail09H = '';
+      // 1) 預設停用 BGM 絕不發出載入
+      var stubBgmOff = createStubAudio(doc);
+      var bgmOffRes = win.EpicAudioController.playBgmIfEnabled({ audioEl: stubBgmOff });
+      var bgmOffOk = win.EpicAudioController.ENABLE_BGM_45S === false &&
+        bgmOffRes && bgmOffRes.started === false && bgmOffRes.reason === 'bgm-disabled' &&
+        !stubBgmOff.getAttribute('src') && stubBgmOff._playCalls === 0;
+
+      // 2) Slow 3G 音訊載入逾時（預設 3000ms，以 120ms 驗證永不播放時釋放 <audio> 並降級 Web Audio）
+      var stubAudioTimeout = createStubAudio(doc, { neverPlay: true });
+      var timeoutFbReason = '';
+      win.EpicAudioController.playVictoryFanfare({
+        audioEngine: win.MarioAudioEngine,
+        audioEl: stubAudioTimeout,
+        loadTimeoutMs: 120,
+        envOverride: { saveData: false, reducedMotion: false, protocol: 'http:', onLine: true },
+        onFallback: function (info) { timeoutFbReason = info && info.reason || ''; }
+      });
+      await wait(190);
+      var stAudioTo = win.EpicAudioController.getState();
+      var audioTimeoutOk = win.EpicAudioController.DEFAULT_LOAD_TIMEOUT_MS === 3000 &&
+        timeoutFbReason === 'load-timeout' && stAudioTo.mode === 'webaudio' && stAudioTo.activeTimerCount === 0 &&
+        !stubAudioTimeout.getAttribute('src') && stubAudioTimeout.paused === true;
+
+      // 3) autoplay 被擋（NotAllowedError）→ 零未捕捉例外、釋放 <audio>、降級 Web Audio
+      var stubBlockedA = createStubAudio(doc, { rejectPlay: true });
+      var blockedFbReason = '';
+      win.EpicAudioController.playVictoryFanfare({
+        audioEngine: win.MarioAudioEngine,
+        audioEl: stubBlockedA,
+        envOverride: { saveData: false, reducedMotion: false, protocol: 'http:', onLine: true },
+        onFallback: function (info) { blockedFbReason = info && info.reason || ''; }
+      });
+      await wait(60);
+      var stBlocked = win.EpicAudioController.getState();
+      var blockedOk = blockedFbReason === 'autoplay-blocked' && stBlocked.mode === 'webaudio' &&
+        !stubBlockedA.getAttribute('src') && stubBlockedA.paused === true;
+
+      // 4) MP3 onerror → 零報錯、釋放 <audio>、降級 Web Audio
+      var stubErrA = createStubAudio(doc, { triggerError: true });
+      var errFbReason = '';
+      win.EpicAudioController.playVictoryFanfare({
+        audioEngine: win.MarioAudioEngine,
+        audioEl: stubErrA,
+        envOverride: { saveData: false, reducedMotion: false, protocol: 'http:', onLine: true },
+        onFallback: function (info) { errFbReason = info && info.reason || ''; }
+      });
+      await wait(60);
+      var stErr = win.EpicAudioController.getState();
+      var errOk = errFbReason === 'audio-error' && stErr.mode === 'webaudio' &&
+        !stubErrA.getAttribute('src') && stubErrA.paused === true;
+
+      // 5) 劇院內「靜音／開啟音效」按鈕切換（不中斷影片）
+      var stubToggleV = createStubVideo(doc);
+      var stubToggleA = createStubAudio(doc);
+      var toggleOk = false;
+      try {
+        win.triggerFinalExamEpicClear({
+          titleText: '期末大破關！',
+          envOverride: { saveData: false, reducedMotion: false, protocol: 'http:', onLine: true },
+          videoEl: stubToggleV,
+          audioEl: stubToggleA,
+          loadTimeoutMs: 2000,
+          maxDurationMs: 8000,
+          stopWebGLFn: function () {},
+          fallbackFn: function () {}
+        });
+        if (typeof stubToggleV.oncanplay === 'function') stubToggleV.oncanplay();
+        await wait(40);
+        var audioToggleBtn = doc.getElementById('btn-epic-audio-toggle');
+        var pressedBefore = audioToggleBtn ? audioToggleBtn.getAttribute('aria-pressed') : '';
+        if (audioToggleBtn) audioToggleBtn.click();
+        await wait(30);
+        var pressedAfterMute = audioToggleBtn ? audioToggleBtn.getAttribute('aria-pressed') : '';
+        var mutedAudioCleared = stubToggleA.paused === true && !stubToggleA.getAttribute('src') && win.EpicClearOverlay.getState().active === true;
+        if (audioToggleBtn) audioToggleBtn.click();
+        await wait(30);
+        var pressedAfterUnmute = audioToggleBtn ? audioToggleBtn.getAttribute('aria-pressed') : '';
+        var unmutedReplayed = stubToggleA._playCalls >= 2;
+        toggleOk = pressedBefore === 'false' && pressedAfterMute === 'true' && mutedAudioCleared &&
+          pressedAfterUnmute === 'false' && unmutedReplayed;
+      } finally {
+        win.EpicClearOverlay.close('tc09h-done');
+      }
+
+      pass09H = bgmOffOk && audioTimeoutOk && blockedOk && errOk && toggleOk;
+      detail09H = 'bgmOff=' + bgmOffOk + ', audioTimeout=' + audioTimeoutOk +
+        ', autoplayFallback=' + blockedOk + ', onerrorFallback=' + errOk + ', muteToggle=' + toggleOk;
+      record('TC-09H', pass09H, '音訊控制防呆（ENABLE_BGM_45S 停用、Slow 3G 音訊逾時、autoplay/onerror 降級、靜音鈕切換）', detail09H);
+    } finally {
+      win.EpicClearOverlay.close('test-cleanup');
+      win.EpicAudioController.stop('test-cleanup');
+      win.EpicAudioController.setMuted(savedMuteBeforeEpic, { audioEngine: win.MarioAudioEngine });
+    }
+
+    // TC-07：全程主控台零報錯與零 victory-bgm-45s.mp3 404 請求總稽核
+    var bgmRequests = [];
+    try {
+      if (win.performance && typeof win.performance.getEntriesByType === 'function') {
+        bgmRequests = win.performance.getEntriesByType('resource').filter(function (e) {
+          return e && typeof e.name === 'string' && e.name.indexOf('victory-bgm-45s.mp3') !== -1;
+        });
+      }
+    } catch (e) {}
+    var pass07 = runtimeErrors.length === 0 && consoleErrors.length === 0 && bgmRequests.length === 0;
+    record('TC-07', pass07, '全程執行零執行期／主控台報錯且零 victory-bgm-45s.mp3 多餘請求',
+      'runtimeErrors=' + runtimeErrors.length + ', consoleErrors=' + consoleErrors.length + ', bgm404Requests=' + bgmRequests.length);
 
     var passedCount = cases.filter(function (c) { return c.ok; }).length;
     var failedCount = cases.length - passedCount;
@@ -334,7 +809,15 @@
     summaryPill.textContent = failedCount === 0
       ? ('✅ 全部通過 ' + passedCount + ' / ' + cases.length)
       : ('❌ 失敗 ' + failedCount + ' 項（通過 ' + passedCount + '/' + cases.length + '）');
-    runBtn.disabled = false;
+    } catch (err) {
+      summaryPill.className = 'summary-pill err';
+      summaryPill.textContent = '❌ 測試中途例外：' + (err && err.message ? err.message : String(err));
+      record('EXCEPTION', false, '測試執行過程發生未預期例外', String(err && err.stack || err));
+    } finally {
+      frame.style.width = '100%';
+      frame.style.height = '640px';
+      runBtn.disabled = false;
+    }
   }
 
   runBtn.addEventListener('click', runAllTests);

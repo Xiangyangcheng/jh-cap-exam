@@ -1001,6 +1001,178 @@
     box-shadow: 0 0 0 2px rgba(250, 204, 21, .65), 0 20px 48px rgba(0, 0, 0, .65);
   }
 
+  /* 期末大關 Google Flow 影片彩蛋劇院層（禁 backdrop-filter、零預載、純 GPU transform/opacity） */
+  .epic-clear-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 280;
+    background-color: #0b0e2d;
+    background-image:
+      radial-gradient(1.5px 1.5px at 14% 22%, rgba(254, 240, 138, 0.9) 50%, transparent 100%),
+      radial-gradient(1.5px 1.5px at 84% 18%, rgba(224, 242, 254, 0.9) 50%, transparent 100%),
+      radial-gradient(2px 2px at 22% 76%, rgba(196, 181, 253, 0.85) 50%, transparent 100%),
+      radial-gradient(1.5px 1.5px at 78% 82%, rgba(254, 240, 138, 0.85) 50%, transparent 100%),
+      radial-gradient(1px 1px at 66% 36%, rgba(255, 255, 255, 0.8) 50%, transparent 100%),
+      radial-gradient(1px 1px at 32% 40%, rgba(255, 255, 255, 0.75) 50%, transparent 100%),
+      radial-gradient(circle at 50% 24%, #312e81 0%, #1e1b4b 48%, #070b1e 100%);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    opacity: 0;
+    transition: opacity .28s ease;
+  }
+  body[data-gfx-tier="off"] .epic-clear-overlay {
+    background-image: none;
+    background-color: #131136;
+  }
+  .epic-clear-overlay.is-visible {
+    opacity: 1;
+  }
+  .epic-clear-overlay.hidden {
+    display: none;
+  }
+  .epic-video-el {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    display: block;
+    background: transparent;
+  }
+  .epic-topbar {
+    position: absolute;
+    top: max(12px, env(safe-area-inset-top));
+    left: 12px;
+    right: 12px;
+    z-index: 3;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .epic-top-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-shrink: 0;
+  }
+  .epic-countdown-box {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 10px;
+    border-radius: 999px;
+    background: rgba(0, 0, 0, 0.45);
+    color: #fef08a;
+    font-size: 12px;
+    font-weight: 800;
+    min-width: 0;
+  }
+  .epic-progress-track {
+    width: 72px;
+    height: 6px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.22);
+    overflow: hidden;
+  }
+  .epic-progress-fill {
+    height: 100%;
+    width: 100%;
+    background: #facc15;
+    transform-origin: left center;
+  }
+  .epic-audio-btn,
+  .epic-skip-btn {
+    min-height: 44px;
+    padding: 8px 12px;
+    border-radius: 999px;
+    border: 1.5px solid rgba(255, 255, 255, 0.45);
+    background: rgba(0, 0, 0, 0.45);
+    color: #ffffff;
+    font-size: 13px;
+    font-weight: 800;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .epic-audio-btn {
+    min-width: 44px;
+  }
+  .epic-audio-btn.is-muted {
+    border-color: rgba(250, 204, 21, 0.7);
+    color: #fef08a;
+  }
+  .epic-skip-btn {
+    min-width: 72px;
+  }
+  @media (max-width: 420px) {
+    .epic-topbar {
+      left: 8px;
+      right: 8px;
+      gap: 6px;
+    }
+    .epic-top-actions {
+      gap: 6px;
+    }
+    .epic-countdown-box {
+      padding: 6px 8px;
+      gap: 6px;
+      font-size: 11px;
+    }
+    .epic-progress-track {
+      width: 42px;
+    }
+    .epic-audio-btn,
+    .epic-skip-btn {
+      padding: 8px 10px;
+      font-size: 12px;
+    }
+    .epic-skip-btn {
+      min-width: 64px;
+    }
+  }
+  .epic-title-card {
+    position: relative;
+    z-index: 2;
+    padding: 14px 26px;
+    border-radius: 16px;
+    background: rgba(6, 10, 28, 0.78);
+    border: 1.5px solid rgba(250, 204, 21, 0.88);
+    text-align: center;
+    width: min(92vw, 440px);
+    opacity: 0;
+    transform: translateY(18px) scale(0.94);
+    transition: transform .42s cubic-bezier(.22, 1, .36, 1), opacity .36s ease;
+  }
+  .epic-clear-overlay.is-visible .epic-title-card {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+  .epic-title-badge {
+    font-size: 12px;
+    font-weight: 800;
+    letter-spacing: 1px;
+    color: #fde047;
+    margin-bottom: 4px;
+  }
+  .epic-title-text {
+    font-size: clamp(22px, 6vw, 32px);
+    font-weight: 900;
+    color: #ffffff;
+    line-height: 1.25;
+  }
+  .epic-title-sub {
+    margin-top: 6px;
+    font-size: 12.5px;
+    font-weight: 700;
+    color: #e0f2fe;
+  }
+  .epic-preview-btn {
+    margin-top: 6px;
+    min-height: 36px;
+  }
+
   /* 路線圖集點與銀河里程碑單行緊湊進度條（不撐破手機 100dvh 單屏） */
   .galaxy-reward-bar {
     display: flex;
@@ -1622,9 +1794,31 @@
 
 <div id="mario-clear-overlay" class="mario-clear-overlay hidden" aria-live="polite"></div>
 
+<div id="epic-clear-overlay" class="epic-clear-overlay hidden" hidden role="dialog" aria-modal="true" aria-labelledby="epic-clear-title">
+  <video id="epic-clear-video" class="epic-video-el" muted playsinline webkit-playsinline preload="none"></video>
+  <audio id="epic-clear-audio" preload="none" aria-hidden="true"></audio>
+  <div class="epic-topbar">
+    <div class="epic-countdown-box" aria-label="期末彩蛋倒數">
+      <span>⏱ <strong id="epic-timer-text">10.0s</strong></span>
+      <div class="epic-progress-track"><div class="epic-progress-fill" id="epic-progress-fill"></div></div>
+    </div>
+    <div class="epic-top-actions">
+      <button type="button" class="epic-audio-btn" id="btn-epic-audio-toggle" aria-pressed="false" aria-label="靜音期末破關音效">🔊 靜音</button>
+      <button type="button" class="epic-skip-btn" id="btn-epic-clear-skip" aria-label="跳過期末彩蛋並返回">跳過 ⏭</button>
+    </div>
+  </div>
+  <div class="epic-title-card">
+    <div class="epic-title-badge">🔥 FINAL BOSS CLEAR 🔥</div>
+    <div class="epic-title-text" id="epic-clear-title">期末大破關！</div>
+    <div class="epic-title-sub">瑪利歐擊敗惡龍・學期最終制霸</div>
+  </div>
+</div>
+
 <script src="js/mario-evolution-data.js"></script>
 <script src="js/mario-stage-3d.js"></script>
 <script src="js/mario-clear-overlay.js"></script>
+<script src="js/epic-audio-controller.js"></script>
+<script src="js/epic-clear-overlay.js"></script>
 <script>
 (function () {
   'use strict';
@@ -1853,6 +2047,9 @@
       inSprint: countdownDays >= 1 && countdownDays <= 5
     };
   }
+  function isFinalExamMilestone(ms) {
+    return !!(ms && /-final$/i.test(String(ms.id || '')));
+  }
   function renderExamModal() {
     var info = getActiveExamMilestone(new Date());
     if (els['modal-active-label']) {
@@ -1869,9 +2066,13 @@
         if (m.id === info.active.id) { cls += ' active'; tag = '🎯 進行中'; }
         else if (m.date < info.todayStr) { cls += ' past'; tag = '✅ 已完成'; }
         else { tag = '⏳ 即將到來'; }
+        var previewBtn = isFinalExamMilestone(m)
+          ? '<div><button type="button" class="quiz-mini-btn epic-preview-btn" data-epic-preview="1" data-milestone-name="' + esc(m.name) + '">🎬 預覽期末大破關彩蛋</button></div>'
+          : '';
         return '<div class="' + cls + '">' +
           '<div class="milestone-top"><span>' + esc(m.name) + '</span><span>' + esc(m.date) + (m.overridden ? '（自訂）' : '') + ' ' + tag + '</span></div>' +
           '<div class="milestone-scope">範圍：' + esc(m.scope) + '</div>' +
+          previewBtn +
         '</div>';
       }).join('');
     }
@@ -2097,16 +2298,19 @@
           return '<span class="tier-badge' + (isDone ? ' done' : '') + '">' + (isDone ? '✅ ' : '⬜ ') + esc(TIER_META[t].label) + '</span>';
         }).join('') +
       '</div>' +
-      '<div class="muted">今日累計作答 <strong>' + todayRec.totalQuestions + '</strong> 題・答對 <strong>' + todayRec.totalCorrect + '</strong> 題・今日平均分 <strong>' + safeAvg(todayRec.scoreSum, todayRec.attempts) + '</strong> 分</div>' +
+      '<div class="muted">今日累計作答 <strong>' + (Number(todayRec.totalQuestions) || 0) + '</strong> 題・答對 <strong>' + (Number(todayRec.totalCorrect) || 0) + '</strong> 題・今日平均分 <strong>' + safeAvg(Number(todayRec.scoreSum) || 0, Number(todayRec.attempts) || 0) + '</strong> 分</div>' +
     '</div>';
 
     html += '<div class="stats-section-title">📚 各科目累計掌握度</div>';
     CORE_SUBJECTS.forEach(function (s) {
       var sb = snap.subjectStats[s];
+      var sTotal = Number(sb.totalQuestions) || 0;
+      var sAvg = Number(sb.avgScore) || 0;
+      var sAcc = Math.max(0, Math.min(100, Number(sb.accuracyRate) || 0));
       var color = (SUBJECT_THEME[s] && SUBJECT_THEME[s].main) || '#175cd3';
       html += '<div class="stat-bar-row">' +
-        '<div class="stat-bar-meta"><span>' + esc(s) + '（' + sb.totalQuestions + ' 題・均分 ' + sb.avgScore + '）</span><span>答對率 ' + sb.accuracyRate + '%</span></div>' +
-        '<div class="stat-bar-track"><div class="stat-bar-fill" style="width:' + sb.accuracyRate + '%;background:' + color + '"></div></div>' +
+        '<div class="stat-bar-meta"><span>' + esc(s) + '（' + sTotal + ' 題・均分 ' + sAvg + '）</span><span>答對率 ' + sAcc + '%</span></div>' +
+        '<div class="stat-bar-track"><div class="stat-bar-fill" style="width:' + sAcc + '%;background:' + color + '"></div></div>' +
       '</div>';
     });
 
@@ -2114,9 +2318,11 @@
     var tierColors = { base: '#2563eb', easy: '#16a34a', medium: '#d97706', hard: '#7c3aed' };
     ['base', 'easy', 'medium', 'hard'].forEach(function (t) {
       var tb = snap.tierStats[t];
+      var tTotal = Number(tb.totalQuestions) || 0;
+      var tAcc = Math.max(0, Math.min(100, Number(tb.accuracyRate) || 0));
       html += '<div class="stat-bar-row">' +
-        '<div class="stat-bar-meta"><span>' + esc(tb.label) + '（累計 ' + tb.totalQuestions + ' 題）</span><span>正確率 ' + tb.accuracyRate + '%</span></div>' +
-        '<div class="stat-bar-track"><div class="stat-bar-fill" style="width:' + tb.accuracyRate + '%;background:' + tierColors[t] + '"></div></div>' +
+        '<div class="stat-bar-meta"><span>' + esc(tb.label) + '（累計 ' + tTotal + ' 題）</span><span>正確率 ' + tAcc + '%</span></div>' +
+        '<div class="stat-bar-track"><div class="stat-bar-fill" style="width:' + tAcc + '%;background:' + tierColors[t] + '"></div></div>' +
       '</div>';
     });
     els['stats-modal-body'].innerHTML = html;
@@ -2510,6 +2716,9 @@
 
   function show(viewId) {
     stopSpeech();
+    if (viewId === 'view-home' && window.EpicAudioController && typeof window.EpicAudioController.stop === 'function') {
+      window.EpicAudioController.stop('return-to-map');
+    }
     if (viewId !== 'view-home' && window.MarioStage3D && typeof window.MarioStage3D.dispose === 'function') {
       window.MarioStage3D.dispose();
     }
@@ -2799,6 +3008,20 @@
           ['sine', 1318.51, 1318.51, 0.14, 0.065, 0, 740],
           ['sine', 1975.53, 1975.53, 0.34, 0.060, 0, 900]
         ]);
+      } else if (eraKey === 'epicFinal') {
+        // 期末大破關（瑪利歐打倒惡龍）：英雄銅管＋勝利凱旋短旋律（Web Audio 合成、零外部音軌）
+        scheduleEraSequence([
+          ['sawtooth', 392.00, 392.00, 0.16, 0.070, 2200, 0],
+          ['triangle', 196.00, 196.00, 0.22, 0.068, 0,    0],
+          ['sawtooth', 523.25, 523.25, 0.18, 0.072, 2200, 180],
+          ['sawtooth', 659.25, 659.25, 0.20, 0.072, 2300, 380],
+          ['sawtooth', 783.99, 783.99, 0.30, 0.074, 2400, 620],
+          ['sine',     1046.50,1046.50,0.16, 0.060, 0,    960],
+          ['sawtooth', 987.77, 987.77, 0.20, 0.070, 2300, 1140],
+          ['sawtooth', 1046.50,1046.50,0.62, 0.075, 2400, 1380],
+          ['triangle', 523.25, 523.25, 0.62, 0.066, 0,    1380],
+          ['sine',     1567.98,1567.98,0.48, 0.048, 0,    1520]
+        ]);
       } else if (eraKey === 'odyssey' || eraKey === 'bowsers_fury') {
         // 2017/2021 Switch：現代交響鐘琴＋力量之月輝煌終止
         scheduleEraSequence([
@@ -2924,15 +3147,23 @@
       els['btn-mario-audio'].classList.toggle('audio-on', !muted);
       els['btn-mario-audio'].classList.toggle('audio-off', muted);
     }
-    function toggleMute() {
-      var next = !loadMuted();
+    function setMuted(flag, silent) {
+      var next = !!flag;
       saveMuted(next);
       updateButton();
-      if (!next) {
-        ensureAudioReady().then(function (ok) { if (ok) play('coin'); else safeVibrate(12); });
-      } else {
+      if (next) {
         stopClearAudio();
-        safeVibrate(12);
+        if (!silent) safeVibrate(12);
+      } else if (!silent) {
+        ensureAudioReady().then(function (ok) { if (ok) play('coin'); else safeVibrate(12); });
+      }
+      return next;
+    }
+    function toggleMute() {
+      var next = !loadMuted();
+      setMuted(next, false);
+      if (next && window.EpicAudioController && typeof window.EpicAudioController.stop === 'function') {
+        window.EpicAudioController.stop('mute-toggle');
       }
     }
     // 全域 { passive: true } 首次與切頁喚醒監聽器（手指觸控／觸控筆／外接鍵盤／切回分頁）
@@ -2958,6 +3189,8 @@
       play: play,
       playEraClear: playEraClear,
       stopClearAudio: stopClearAudio,
+      isMuted: loadMuted,
+      setMuted: setMuted,
       toggleMute: toggleMute,
       updateButton: updateButton
     };
@@ -4032,9 +4265,12 @@
     els['map-wrap'].innerHTML = svg;
     els['map-wrap'].setAttribute('aria-label', '瑪利歐銀河電影版 S 型 3D 闖關地圖：目標 ' + activeMs.name);
 
-    // 僅在首頁可見時掛載單一 WebGL（或自動降級 CSS 3D 像素風 SVG），避免背景洩漏
+    // 僅在首頁可見且未播放期末劇院影片時掛載單一 WebGL（或自動降級 CSS 3D 像素風 SVG），避免背景洩漏
     if (has3DEngine) {
-      if (document.body.classList.contains('mode-home')) {
+      var epicOverlayActive = !!(window.EpicClearOverlay &&
+        typeof window.EpicClearOverlay.getState === 'function' &&
+        window.EpicClearOverlay.getState().active);
+      if (document.body.classList.contains('mode-home') && !epicOverlayActive) {
         var stage3DNodes = nodes.map(function (n, idx) {
           return {
             x: pts[idx].x,
@@ -4731,7 +4967,9 @@
       var prevUsedTranscript = !!(quiz.transcriptUsed && quiz.transcriptUsed[q.id]);
       html += '<div class="listening-panel">' +
         '<p class="listening-title">🎧 英文聽力優先出題（可隨時切換逐字稿備選閱讀）</p>';
-      if (q.audioUrl) html += '<audio controls src="' + esc(q.audioUrl) + '"></audio>';
+      if (q.audioUrl && /^https?:\/\//i.test(String(q.audioUrl).trim())) {
+        html += '<audio controls src="' + esc(String(q.audioUrl).trim()) + '"></audio>';
+      }
       html += '<div class="listen-btn-row">' +
         '<button class="listen-btn" type="button" id="btn-read">🔊 朗讀 / 重聽（剩餘 2 次）</button>' +
         '<button class="listen-btn transcript-toggle' + (prevUsedTranscript ? ' active' : '') + '" type="button" id="btn-toggle-transcript" aria-expanded="' + (prevUsedTranscript ? 'true' : 'false') + '">' +
@@ -5566,8 +5804,76 @@
     });
     if (homeState) renderMap(homeState, null);
 
+    // 期末大關結算彩蛋輔助：播前必停 WebGL，環境受限或缺檔時無縫退回輕量 CSS 3D/SVG 過關動畫
+    var stopAllWebGLForEpic = function () {
+      if (window.MarioStage3D && typeof window.MarioStage3D.dispose === 'function') {
+        window.MarioStage3D.dispose();
+      }
+      if (window.MarioClearOverlay && typeof window.MarioClearOverlay.close === 'function') {
+        window.MarioClearOverlay.close('epic-override');
+      }
+    };
+
+    var activeMsInfo = getActiveExamMilestone(new Date());
+    var isFinalExamWindow = isFinalExamMilestone(activeMsInfo.active) &&
+      activeMsInfo.countdownDays >= 0 && activeMsInfo.countdownDays <= 5;
+    var todayDoneArr = Array.isArray(doneList) ? doneList : [];
+    var shouldRunFinalEpic = !d._skipEpic && typeof window.triggerFinalExamEpicClear === 'function' && (
+      d.isFinalExamBoss === true ||
+      (isPerfect100 && isFinalExamWindow && (activeTier === 'hard' || todayDoneArr.length >= 4))
+    );
+
     // 嚴格條件：僅 score === 100 且 5/5 全對才計入集點並觸發對應世代／銀河里程碑 10 秒畫面
-    if (isPerfect100 && window.MarioClearOverlay) {
+    if (shouldRunFinalEpic) {
+      var epicReward = null;
+      if (isPerfect100) {
+        epicReward = d.perfectReward || null;
+        if (!epicReward && window.MarioEvolution && typeof window.MarioEvolution.recordPerfectClear === 'function') {
+          epicReward = window.MarioEvolution.recordPerfectClear(d, getTaipeiNow().iso);
+          d.perfectReward = epicReward;
+        }
+        renderGalaxyRewardBar();
+      }
+      if (d.isFinalExamBoss === true || !epicReward || epicReward.awarded) {
+        var epicShowcase = (epicReward && epicReward.showcase) || (window.MarioEvolution ? {
+          era: window.MarioEvolution.getEvolutionByStage(8),
+          isMilestone: true,
+          milestonePoints: null,
+          headline: '期末大破關・學期最終制霸！',
+          milestoneBadge: '🔥 期末大破關！',
+          audioKey: 'epicFinal'
+        } : null);
+        var finishEpicToHome = function () {
+          quiz = null;
+          show('view-home');
+          lastHomeKey = '';
+          renderHome(homeState || fallbackHome());
+          updateStartBtnForDraft();
+          showMapToast('🔥 期末大破關！學期最終關卡完美制霸！', '', '');
+        };
+        window.triggerFinalExamEpicClear({
+          titleText: d.epicTitleText || '期末大破關！',
+          audioEngine: MarioAudioEngine,
+          stopWebGLFn: stopAllWebGLForEpic,
+          onComplete: finishEpicToHome,
+          fallbackFn: function () {
+            if (window.MarioClearOverlay && typeof window.MarioClearOverlay.show === 'function') {
+              window.MarioClearOverlay.show({
+                overlayEl: document.getElementById('mario-clear-overlay'),
+                audioEngine: MarioAudioEngine,
+                gfxTier: 'lite',
+                showcase: epicShowcase,
+                stageLabel: '期末大關結算',
+                nextStageLabel: '已自動切換輕量動畫，恭喜完成學期大破關！',
+                onComplete: finishEpicToHome
+              });
+            } else {
+              finishEpicToHome();
+            }
+          }
+        });
+      }
+    } else if (isPerfect100 && window.MarioClearOverlay) {
       var reward = d.perfectReward || null;
       if (!reward && window.MarioEvolution && typeof window.MarioEvolution.recordPerfectClear === 'function') {
         reward = window.MarioEvolution.recordPerfectClear(d, getTaipeiNow().iso);
@@ -5731,6 +6037,16 @@
     if (!document.hidden) {
       flushOutbox();
       checkOverdue2100();
+      // 若先前在首頁預覽期末彩蛋時切分頁導致 WebGL 已釋放，回前景時無縫補掛 3D／CSS 3D 地圖層
+      try {
+        var epicRunning = !!(window.EpicClearOverlay && typeof window.EpicClearOverlay.getState === 'function' && window.EpicClearOverlay.getState().active);
+        var clearRunning = !!(window.MarioClearOverlay && typeof window.MarioClearOverlay.getState === 'function' && window.MarioClearOverlay.getState().visible);
+        if (document.body.classList.contains('mode-home') && homeState && !epicRunning && !clearRunning &&
+            window.MarioStage3D && typeof window.MarioStage3D.getStats === 'function' &&
+            window.MarioStage3D.getStats().mode === 'idle') {
+          renderMap(homeState, null);
+        }
+      } catch (e) {}
     }
   });
 
@@ -5817,6 +6133,62 @@
     };
   }
 
+  function launchEpicPreview(customOpts) {
+    if (typeof window.triggerFinalExamEpicClear !== 'function') return { started: false, usedFallback: true, reason: 'unavailable' };
+    var opts = customOpts || {};
+    var fallbackEra = window.MarioEvolution ? window.MarioEvolution.getEvolutionByStage(8) : null;
+    var backToHome = function () {
+      if (homeState) {
+        show('view-home');
+        lastHomeKey = '';
+        renderHome(homeState || fallbackHome());
+      }
+      showMapToast('🔥 期末大破關彩蛋檢視完畢！', '', '');
+    };
+    return window.triggerFinalExamEpicClear(Object.assign({
+      titleText: opts.titleText || '期末大破關！',
+      audioEngine: MarioAudioEngine,
+      stopWebGLFn: function () {
+        if (window.MarioStage3D && typeof window.MarioStage3D.dispose === 'function') {
+          window.MarioStage3D.dispose();
+        }
+        if (window.MarioClearOverlay && typeof window.MarioClearOverlay.close === 'function') {
+          window.MarioClearOverlay.close('epic-override');
+        }
+      },
+      onComplete: opts.onComplete || backToHome,
+      fallbackFn: opts.fallbackFn || function () {
+        if (window.MarioClearOverlay && typeof window.MarioClearOverlay.show === 'function') {
+          window.MarioClearOverlay.show({
+            overlayEl: document.getElementById('mario-clear-overlay'),
+            audioEngine: MarioAudioEngine,
+            gfxTier: 'lite',
+            showcase: {
+              era: fallbackEra,
+              isMilestone: true,
+              milestonePoints: null,
+              headline: '期末大破關・輕量動畫備援',
+              milestoneBadge: '🔥 期末大破關！',
+              audioKey: 'epicFinal'
+            },
+            stageLabel: '期末大關結算',
+            nextStageLabel: '影片未就緒或省流模式，已無縫啟用 CSS 3D／SVG 動畫！',
+            onComplete: opts.onComplete || backToHome
+          });
+        }
+      }
+    }, opts));
+  }
+
+  if (els['milestone-list']) {
+    els['milestone-list'].addEventListener('click', function (ev) {
+      var btn = ev.target && ev.target.closest ? ev.target.closest('[data-epic-preview]') : null;
+      if (!btn) return;
+      closeExamModal();
+      launchEpicPreview({ titleText: '期末大破關！' });
+    });
+  }
+
   applyGraphicsTier();
   MarioAudioEngine.updateButton();
   applySeason();
@@ -5831,12 +6203,26 @@
     checkOverdue2100();
   }, 60000);
 
+  try {
+    if (window.location && /(?:^\?|&)epic=1(?:&|$)/.test(window.location.search || '')) {
+      setTimeout(function () { launchEpicPreview({ titleText: '期末大破關！' }); }, 350);
+    }
+  } catch (e) {}
+
   // 供步驟四邊界驗證與自動化測試使用之安全掛鉤
   window.__JH_CAP_APP__ = {
     renderResult: renderResult,
     show: show,
+    isFinalExamMilestone: isFinalExamMilestone,
+    triggerEpicClear: launchEpicPreview,
     getHomeState: function () { return homeState; },
     resetTestState: function () {
+      if (window.EpicClearOverlay && typeof window.EpicClearOverlay.close === 'function') {
+        window.EpicClearOverlay.close('reset');
+      }
+      if (window.EpicAudioController && typeof window.EpicAudioController.stop === 'function') {
+        window.EpicAudioController.stop('reset');
+      }
       if (window.MarioClearOverlay && typeof window.MarioClearOverlay.close === 'function') {
         window.MarioClearOverlay.close('reset');
       }
