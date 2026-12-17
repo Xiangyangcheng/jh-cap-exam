@@ -1833,12 +1833,22 @@
   </div>
 </div>
 
-<script src="js/exam-sync-guard.js"></script>
-<script src="js/mario-evolution-data.js"></script>
-<script src="js/mario-stage-3d.js"></script>
-<script src="js/mario-clear-overlay.js"></script>
-<script src="js/epic-audio-controller.js"></script>
-<script src="js/epic-clear-overlay.js"></script>
+<script>
+window.JH_FEATURE_FLAGS = Object.assign({
+  safetyNet: true,
+  autoUpdateNotice: true,
+  idleDeferral: true,
+  assetVersion: '20261217.2'
+}, window.JH_FEATURE_FLAGS || {});
+</script>
+<script src="js/exam-sync-guard.js?v=20261217.2"></script>
+<script src="js/app-safety-net.js?v=20261217.2"></script>
+<script src="js/mario-evolution-data.js?v=20261217.2"></script>
+<script src="js/mario-stage-3d.js?v=20261217.2"></script>
+<script src="js/mario-clear-overlay.js?v=20261217.2"></script>
+<script src="js/epic-audio-controller.js?v=20261217.2"></script>
+<script src="js/epic-clear-overlay.js?v=20261217.2"></script>
+<script src="js/app-updater.js?v=20261217.2"></script>
 <script>
 (function () {
   'use strict';
@@ -2755,6 +2765,9 @@
     stopSpeech();
     if (viewId === 'view-home' && window.EpicAudioController && typeof window.EpicAudioController.stop === 'function') {
       window.EpicAudioController.stop('return-to-map');
+    }
+    if (viewId === 'view-home' && window.AppUpdater && typeof window.AppUpdater.flushPendingBanner === 'function') {
+      try { window.AppUpdater.flushPendingBanner(); } catch (e) {}
     }
     if (viewId !== 'view-home' && window.MarioStage3D && typeof window.MarioStage3D.dispose === 'function') {
       window.MarioStage3D.dispose();
@@ -6051,6 +6064,8 @@
       delete box.dataset.loaded;
       return;
     }
+    var assetVer = (window.JH_FEATURE_FLAGS && window.JH_FEATURE_FLAGS.assetVersion) ? String(window.JH_FEATURE_FLAGS.assetVersion) : '';
+    var versionedSrc = assetVer ? Guard.appendQueryParams(src, { v: assetVer }) : src;
     var frame = document.createElement('iframe');
     frame.title = label;
     frame.loading = 'lazy';
@@ -6059,7 +6074,7 @@
     function fail() {
       if (done) return; done = true; clearTimeout(timer);
       box.innerHTML = '<p class="chart-fallback">圖表載入失敗，請先看上方文字解析，或<a href="' +
-        esc(src) + '" target="_blank" rel="noopener">在新分頁開啟圖表</a>。</p>';
+        esc(versionedSrc) + '" target="_blank" rel="noopener">在新分頁開啟圖表</a>。</p>';
       delete box.dataset.loaded;
     }
     frame.onload = function () {
@@ -6071,7 +6086,7 @@
       done = true; clearTimeout(timer);
     };
     frame.onerror = fail;
-    frame.src = src;
+    frame.src = versionedSrc;
     box.appendChild(frame);
   });
 
@@ -6367,9 +6382,23 @@
   renderScientist();
   renderDailyQuote();
   loadHome();
-  flushOutbox();
-  checkMidnightRollover();
-  checkOverdue2100();
+
+  function runIdleDeferred(fn) {
+    var useIdle = !(window.JH_FEATURE_FLAGS && window.JH_FEATURE_FLAGS.idleDeferral === false);
+    if (!useIdle) { fn(); return; }
+    try {
+      if (typeof window.requestIdleCallback === 'function') {
+        window.requestIdleCallback(function () { try { fn(); } catch (e) {} }, { timeout: 1500 });
+        return;
+      }
+    } catch (e) {}
+    setTimeout(function () { try { fn(); } catch (e) {} }, 200);
+  }
+  runIdleDeferred(function () {
+    flushOutbox();
+    checkMidnightRollover();
+    checkOverdue2100();
+  });
   setInterval(function () {
     checkMidnightRollover();
     checkOverdue2100();
@@ -6396,6 +6425,19 @@
     loadWrongBank: Guard.loadWrongBank,
     openDiagModal: openDiagModal,
     closeDiagModal: closeDiagModal,
+    isQuizBusy: function () {
+      return !!(isSubmitting || (quiz && document.body.classList.contains('mode-quiz')));
+    },
+    enterSafeMode: function () {
+      try {
+        saveGfxPref('off');
+        applyGraphicsTier();
+        if (window.MarioStage3D && typeof window.MarioStage3D.dispose === 'function') {
+          window.MarioStage3D.dispose();
+        }
+        if (homeState && document.body.classList.contains('mode-home')) renderMap(homeState, null);
+      } catch (e) {}
+    },
     getHomeState: function () { return homeState; },
     resetTestState: function () {
       if (window.EpicClearOverlay && typeof window.EpicClearOverlay.close === 'function') {
@@ -6417,6 +6459,18 @@
       renderGalaxyRewardBar();
     }
   };
+
+  // 獨立外掛安全初始化（任何外掛缺檔或內部異常皆靜默退回原流程，絕不白屏或阻斷交卷）
+  try {
+    if (window.AppSafetyNet && typeof window.AppSafetyNet.init === 'function') {
+      window.AppSafetyNet.init();
+    }
+  } catch (e) {}
+  try {
+    if (window.AppUpdater && typeof window.AppUpdater.init === 'function') {
+      window.AppUpdater.init();
+    }
+  } catch (e) {}
 })();
 </script>
 </body>
