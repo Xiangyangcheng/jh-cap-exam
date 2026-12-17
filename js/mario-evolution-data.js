@@ -433,10 +433,17 @@
     }
     var subs = [];
     if (Array.isArray(raw.processedSubmissionIds)) {
-      raw.processedSubmissionIds.forEach(function (id) {
-        var s = String(id || '').trim();
-        if (s && subs.indexOf(s) < 0) subs.push(s);
-      });
+      // 先裁切尾端再以雜湊表 O(N) 去重，避免異常超大陣列造成 O(N^2) 卡頓
+      var tailWindow = raw.processedSubmissionIds.slice(-MAX_TRACKED_SUBMISSIONS * 4);
+      var seenSub = {};
+      for (var sIdx = tailWindow.length - 1; sIdx >= 0 && subs.length < MAX_TRACKED_SUBMISSIONS; sIdx--) {
+        var s = String(tailWindow[sIdx] != null ? tailWindow[sIdx] : '').trim();
+        if (s && !seenSub[s]) {
+          seenSub[s] = true;
+          subs.push(s);
+        }
+      }
+      subs.reverse();
     }
     var lastKey = (typeof raw.lastEraKey === 'string' && VALID_ERA_KEYS.indexOf(raw.lastEraKey) >= 0)
       ? raw.lastEraKey

@@ -136,6 +136,7 @@
     color: #065f46;
     border: 1px solid #a7f3d0;
     white-space: nowrap;
+    cursor: pointer;
   }
   .sync-pill.offline {
     background: #fffbeb;
@@ -403,6 +404,7 @@
     font-size: 13px;
     line-height: 1.5;
     color: #334155;
+    white-space: pre-wrap;
   }
   .listening-panel {
     background: #eff6ff;
@@ -512,6 +514,7 @@
     margin-top: 7px;
     font-size: 13px;
     line-height: 1.55;
+    white-space: pre-wrap;
   }
   .feynman-layer.plain { background: #eff6ff; border: 1px solid #bfdbfe; color: #1e3a8a; }
   .feynman-layer.tip { background: #fefce8; border: 1px solid #fde047; color: #713f12; }
@@ -1347,7 +1350,7 @@
   .level-node.done-neutral { background: var(--theme); color: #fff; }
   .level-caption { font-size: 14px; font-weight: 700; margin: 0 0 8px; line-height: 1.45; }
   .question { background: #fff; border: 1px solid #dfe8df; border-radius: 14px; padding: 14px; margin-bottom: 10px; min-width: 0; }
-  .question h2 { font-size: 16.5px; line-height: 1.65; margin: 0 0 8px; overflow-wrap: anywhere; }
+  .question h2 { font-size: 16.5px; line-height: 1.65; margin: 0 0 8px; overflow-wrap: anywhere; white-space: pre-wrap; }
   .qno { font-size: 13px; color: var(--theme); font-weight: 800; margin-bottom: 5px; }
   .opt {
     display: flex;
@@ -1369,6 +1372,7 @@
   }
   .opt[aria-pressed="true"] { border-color: var(--theme); background: var(--theme-soft); box-shadow: 0 0 0 2px var(--theme-soft) inset; }
   .opt .key { flex: 0 0 26px; width: 26px; height: 26px; line-height: 26px; text-align: center; border-radius: 50%; background: #e2e8f0; font-weight: 800; }
+  .opt span:last-child { white-space: pre-wrap; }
   .opt[aria-pressed="true"] .key { background: var(--theme); color: #fff; }
   .opt:disabled { cursor: default; opacity: .88; }
   .opt.correct { border-color: #16a34a; background: #dcfce7; }
@@ -1376,7 +1380,7 @@
   .opt.wrong { border-color: #dc2626; background: #fee2e2; }
   .opt.wrong .key { background: #dc2626; color: #fff; }
 
-  .feedback { border-radius: 12px; padding: 12px 14px; margin: 10px 0; font-size: 14.5px; line-height: 1.6; overflow-wrap: anywhere; }
+  .feedback { border-radius: 12px; padding: 12px 14px; margin: 10px 0; font-size: 14.5px; line-height: 1.6; overflow-wrap: anywhere; white-space: pre-wrap; }
   .feedback.good { background: #dcfce7; border: 1.5px solid #16a34a; animation: feedback-pop .45s ease-out; }
   @keyframes feedback-pop { 0% { transform: translateY(8px) scale(.98); opacity: .45; } 65% { transform: translateY(-2px) scale(1.01); } 100% { transform: none; opacity: 1; } }
   .feedback.bad { background: #fef3c7; border: 1.5px solid #f59e0b; }
@@ -1412,7 +1416,12 @@
   .flip-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
   .subject-chip { display: inline-flex; align-items: center; padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 800; background: var(--theme); color: #fff; }
   .topic-chip { display: inline-flex; align-items: center; padding: 3px 10px; border-radius: 999px; font-size: 11.5px; font-weight: 700; background: #fff; color: #334155; border: 1px solid #cbd5e1; }
-  .flip-q { font-size: 15px; font-weight: 800; line-height: 1.6; margin: 0; color: #0f172a; }
+  .flip-q { font-size: 15px; font-weight: 800; line-height: 1.6; margin: 0; color: #0f172a; white-space: pre-wrap; }
+  .diag-kv { display: flex; justify-content: space-between; gap: 8px; padding: 5px 0; border-bottom: 1px solid #e2e8f0; font-size: 12.5px; }
+  .diag-log-item { padding: 6px 8px; margin-top: 6px; border-radius: 8px; background: #f8fafc; border: 1px solid #cbd5e1; font-size: 11.8px; line-height: 1.45; overflow-wrap: anywhere; }
+  .diag-wrong-item { padding: 8px 10px; margin-top: 7px; border-radius: 10px; background: #fffafa; border: 1px solid #fecaca; font-size: 12.5px; line-height: 1.5; white-space: pre-wrap; }
+  .diag-actions { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; }
+  .diag-actions .quiz-mini-btn { min-height: 44px; padding: 8px 12px; }
   .ans-strip { display: flex; flex-wrap: wrap; gap: 8px; padding: 8px 10px; border-radius: 10px; background: rgba(255, 255, 255, .88); border: 1px solid #fecaca; font-size: 13.5px; }
   .feynman-box { background: rgba(255, 255, 255, .94); border-radius: 10px; padding: 10px 12px; border-left: 4px solid #0284c7; font-size: 14px; line-height: 1.65; color: #0f172a; }
   .flip-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
@@ -1657,7 +1666,7 @@
       </div>
       <div class="countdown-subrow">
         <div class="exam-dates" id="exam-dates">國二學期段考載入中…</div>
-        <div class="sync-pill" id="sync-pill" role="status">☁️ 同步中…</div>
+        <div class="sync-pill" id="sync-pill" role="button" tabindex="0" aria-label="檢視連線診斷與離線錯題本" title="點擊開啟同步診斷與本地錯題本">☁️ 同步中…</div>
       </div>
       <div class="overdue-banner hidden" id="overdue-banner" role="alert">⏰ 已超過 21:00，請盡快完成今日國二段考挑戰！</div>
     </div>
@@ -1792,6 +1801,16 @@
   </div>
 </div>
 
+<div id="diag-modal-backdrop" class="exam-modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="diag-modal-title">
+  <div class="exam-modal">
+    <div class="exam-modal-head">
+      <h2 id="diag-modal-title">🩺 同步診斷與本地錯題本</h2>
+      <button type="button" class="modal-close-btn" id="btn-close-diag-modal" aria-label="關閉診斷彈窗">✕</button>
+    </div>
+    <div id="diag-modal-body"></div>
+  </div>
+</div>
+
 <div id="mario-clear-overlay" class="mario-clear-overlay hidden" aria-live="polite"></div>
 
 <div id="epic-clear-overlay" class="epic-clear-overlay hidden" hidden role="dialog" aria-modal="true" aria-labelledby="epic-clear-title">
@@ -1814,6 +1833,7 @@
   </div>
 </div>
 
+<script src="js/exam-sync-guard.js"></script>
 <script src="js/mario-evolution-data.js"></script>
 <script src="js/mario-stage-3d.js"></script>
 <script src="js/mario-clear-overlay.js"></script>
@@ -1822,6 +1842,8 @@
 <script>
 (function () {
   'use strict';
+  var Guard = window.ExamSyncGuard;
+  var store = Guard.ResilientStorage;
   var CONFIG_KEY = 'jh-cap-config-v1';
   var COMPLETIONS_KEY = 'jh-cap-completions-v1';
   var DAILY_STORAGE_KEY = 'jh-cap-daily-cache-v1';
@@ -1871,7 +1893,7 @@
   var DEFAULT_CONFIG = {
     apiUrl: 'https://script.google.com/macros/s/AKfycbzDrotwhJLhs7uo0TDzkMX-HPL-Wiu1sFbd98eVsvlmHw1mjIJvj2M2whtFXin2j7hP/exec',
     webhookUrl: '',
-    token: 'a21cc383573293c7810dc547',
+    token: '',
     studentName: '考生',
     grade: '八'
   };
@@ -1941,16 +1963,28 @@
   var qsParams = (typeof URLSearchParams !== 'undefined') ? new URLSearchParams(window.location.search || '') : null;
   var qsWebhook = qsParams ? String(qsParams.get('webhook') || '').trim() : '';
   var qsStudent = qsParams ? String(qsParams.get('student') || '').trim() : '';
+  var qsToken = qsParams ? String(qsParams.get('token') || '').trim() : '';
+  var validQsWebhook = qsWebhook ? Guard.validateGasExecUrl(qsWebhook) : { ok: false, url: '' };
+  var validStoredWebhook = stored.webhookUrl ? Guard.validateGasExecUrl(stored.webhookUrl) : { ok: false, url: '' };
   var cfg = {
     apiUrl: DEFAULT_CONFIG.apiUrl,
-    webhookUrl: /^https?:\/\//i.test(qsWebhook) ? qsWebhook : (stored.webhookUrl || DEFAULT_CONFIG.webhookUrl || ''),
-    token: DEFAULT_CONFIG.token,
-    studentName: qsStudent || stored.studentName || DEFAULT_CONFIG.studentName,
+    webhookUrl: validQsWebhook.ok ? validQsWebhook.url : (validStoredWebhook.ok ? validStoredWebhook.url : DEFAULT_CONFIG.webhookUrl),
+    token: qsToken || (stored.token ? String(stored.token).trim() : '') || DEFAULT_CONFIG.token,
+    studentName: Guard.safeSlice(Guard.trimText(qsStudent || stored.studentName || DEFAULT_CONFIG.studentName), 40) || '考生',
     grade: DEFAULT_CONFIG.grade,
     studentId: stored.studentId || ('stu-' + Math.random().toString(36).slice(2, 10)),
     testMode: /[?&]test=1(?:&|$)/.test(window.location.search)
   };
   saveConfig(cfg);
+  // 若透過網址傳入 token，存入本機後立即從網址列抹除防外洩
+  if (qsToken && qsParams && typeof window.history !== 'undefined' && typeof window.history.replaceState === 'function') {
+    try {
+      qsParams.delete('token');
+      var cleanSearch = qsParams.toString();
+      var cleanUrl = window.location.pathname + (cleanSearch ? ('?' + cleanSearch) : '') + (window.location.hash || '');
+      window.history.replaceState(null, '', cleanUrl);
+    } catch (e) {}
+  }
 
   var els = {};
   ['view-home','view-quiz','view-result','error-box','countdown-card','exam-dates','countdown','sync-pill',
@@ -1958,6 +1992,7 @@
    'exam-modal-backdrop','btn-close-exam-modal','modal-active-label','modal-override-date',
    'btn-save-override','btn-reset-override','milestone-list','legend-castle',
    'week-card','stats-modal-backdrop','btn-close-stats-modal','stats-modal-body',
+   'diag-modal-backdrop','btn-close-diag-modal','diag-modal-body',
    'tier-next-card','tier-badges-row','tier-next-area',
    'btn-mario-audio','btn-gfx-tier',
    'map-wrap','map-3d-viewport','map-3d-scene','map-3d-canvas-host','galaxy-reward-bar','map-toast','season-label',
@@ -1985,13 +2020,11 @@
 
   // ---------- 國二學期段考動態時間軸引擎（依系統時間自動推進＋微調） ----------
   function loadExamOverrides() {
-    try {
-      var raw = JSON.parse(localStorage.getItem(EXAM_OVERRIDES_KEY));
-      return (raw && typeof raw === 'object') ? raw : {};
-    } catch (e) { return {}; }
+    var raw = store.getJson(EXAM_OVERRIDES_KEY, {});
+    return (raw && typeof raw === 'object' && !Array.isArray(raw)) ? raw : {};
   }
   function saveExamOverrides(map) {
-    try { localStorage.setItem(EXAM_OVERRIDES_KEY, JSON.stringify(map || {})); } catch (e) {}
+    store.setJson(EXAM_OVERRIDES_KEY, (map && typeof map === 'object') ? map : {});
   }
   function shiftIsoYear(isoDate, deltaYears) {
     var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(isoDate || ''));
@@ -2087,53 +2120,24 @@
 
   // ---------- 每日科目輪替、三層次累計統計與前台儀表板彈窗 ----------
   function safePct(correct, total) {
-    return total > 0 ? Math.round((correct / total) * 100) : 0;
+    return Guard.safePct(correct, total);
+  }
+  function safeWrongRate(wrong, total) {
+    return Guard.safeWrongRate(wrong, total);
   }
   function safeAvg(sum, count) {
-    return count > 0 ? Math.round(sum / count) : 0;
+    return Guard.safeAvg(sum, count, 0);
   }
   function createEmptyStats() {
-    var subjects = {};
-    CORE_SUBJECTS.forEach(function (s) {
-      subjects[s] = { attempts: 0, total: 0, correct: 0, scoreSum: 0 };
-    });
-    return {
-      subjects: subjects,
-      tiers: {
-        base: { attempts: 0, total: 0, correct: 0, scoreSum: 0 },
-        easy: { attempts: 0, total: 0, correct: 0, scoreSum: 0 },
-        medium: { attempts: 0, total: 0, correct: 0, scoreSum: 0 },
-        hard: { attempts: 0, total: 0, correct: 0, scoreSum: 0 }
-      },
-      daily: {},
-      wrongTopics: {}
-    };
+    return Guard.sanitizeStatsObject(null, CORE_SUBJECTS);
   }
   function loadStats() {
-    var base = createEmptyStats();
-    try {
-      var raw = JSON.parse(localStorage.getItem(STATS_KEY));
-      if (!raw || typeof raw !== 'object') return base;
-      CORE_SUBJECTS.forEach(function (s) {
-        if (raw.subjects && raw.subjects[s]) base.subjects[s] = Object.assign(base.subjects[s], raw.subjects[s]);
-      });
-      ['base', 'easy', 'medium', 'hard'].forEach(function (t) {
-        if (raw.tiers && raw.tiers[t]) base.tiers[t] = Object.assign(base.tiers[t], raw.tiers[t]);
-      });
-      if (raw.daily && typeof raw.daily === 'object') base.daily = raw.daily;
-      if (raw.wrongTopics && typeof raw.wrongTopics === 'object') base.wrongTopics = raw.wrongTopics;
-    } catch (e) {}
-    return base;
+    var raw = store.getJson(STATS_KEY, null);
+    return Guard.sanitizeStatsObject(raw, CORE_SUBJECTS);
   }
   function saveStats(st) {
-    try {
-      // 保留近 45 天每日紀錄避免 localStorage 膨脹
-      var keys = Object.keys(st.daily || {}).sort();
-      if (keys.length > 45) {
-        keys.slice(0, keys.length - 45).forEach(function (k) { delete st.daily[k]; });
-      }
-      localStorage.setItem(STATS_KEY, JSON.stringify(st));
-    } catch (e) {}
+    var clean = Guard.sanitizeStatsObject(st, CORE_SUBJECTS);
+    store.setJson(STATS_KEY, clean);
   }
   function getWeakestSubject() {
     var st = loadStats();
@@ -2197,9 +2201,9 @@
     var st = loadStats();
     var tk = TIER_META[tierKey] ? tierKey : 'base';
     var tBucket = st.tiers[tk];
-    var qCount = Number(graded.totalCount) || 0;
-    var cCount = Number(graded.correctCount) || 0;
-    var scoreVal = Number(graded.score) || 0;
+    var qCount = Math.max(0, Math.floor(Guard.toFiniteNumber(graded && graded.totalCount, 0)));
+    var cCount = Guard.clampNumber(Math.floor(Guard.toFiniteNumber(graded && graded.correctCount, 0)), 0, qCount, 0);
+    var scoreVal = Guard.clampNumber(Guard.toFiniteNumber(graded && graded.score, 0), 0, 100, 0);
 
     tBucket.attempts += 1;
     tBucket.total += qCount;
@@ -2216,7 +2220,7 @@
       if (r.isCorrect === true) perSubj[s].correct += 1;
       if (r.isCorrect === false) {
         var wk = s + '・' + trimStr(r.topic || r.chapter || '核心觀念');
-        st.wrongTopics[wk] = (st.wrongTopics[wk] || 0) + 1;
+        st.wrongTopics[wk] = (Guard.toFiniteNumber(st.wrongTopics[wk], 0)) + 1;
       }
     });
     Object.keys(perSubj).forEach(function (s) {
@@ -2252,9 +2256,19 @@
     dr.totalCorrect += cCount;
     dr.scoreSum += scoreVal;
     dr.attempts += 1;
-    (graded.review || []).forEach(function (r) {
-      if (r && r.id && dr.usedIds.indexOf(r.id) < 0) dr.usedIds.push(r.id);
+    var usedSet = {};
+    (dr.usedIds || []).forEach(function (uid) {
+      var nu = Guard.normalizeQuestionId(uid, '');
+      if (nu) usedSet[nu] = true;
     });
+    (graded.review || []).forEach(function (r) {
+      var rid = Guard.normalizeQuestionId(r && (r.id != null ? r.id : r.qid), '');
+      if (rid && !usedSet[rid]) {
+        usedSet[rid] = true;
+        dr.usedIds.push(rid);
+      }
+    });
+    if (dr.usedIds.length > 200) dr.usedIds = dr.usedIds.slice(-200);
     saveStats(st);
     return st;
   }
@@ -2417,56 +2431,49 @@
     return 'sub-' + tp.dateStr.replace(/-/g, '') + '-' + Date.now() + '-' + Math.random().toString(36).slice(2, 8);
   }
   function loadDraft() {
-    try {
-      var raw = JSON.parse(localStorage.getItem(DRAFT_KEY));
-      if (!raw || typeof raw !== 'object') return null;
-      var todayStr = getTaipeiNow().dateStr;
-      if (raw.dateKey !== todayStr) {
-        localStorage.removeItem(DRAFT_KEY);
-        return null;
-      }
-      if (!Array.isArray(raw.questions) || !raw.questions.length) return null;
-      return raw;
-    } catch (e) { return null; }
+    var raw = store.getJson(DRAFT_KEY, null);
+    if (!raw || typeof raw !== 'object') return null;
+    var todayStr = getTaipeiNow().dateStr;
+    if (raw.dateKey !== todayStr) {
+      store.removeItem(DRAFT_KEY);
+      return null;
+    }
+    if (!Array.isArray(raw.questions) || !raw.questions.length) return null;
+    return raw;
   }
   function saveDraft(inProgressFlag) {
     if (!quiz || !Array.isArray(quiz.questions) || !quiz.questions.length) return;
-    try {
-      var tp = getTaipeiNow();
-      var draft = {
-        dateKey: tp.dateStr,
-        submissionId: quiz.submissionId,
-        mode: quiz.mode,
-        tier: quiz.tier || 'base',
-        weekdaySubject: quiz.weekdaySubject || '',
-        subject: quiz.subject || '',
-        index: quiz.index,
-        selected: quiz.selected || '',
-        results: quiz.results || {},
-        transcriptUsed: quiz.transcriptUsed || {},
-        questions: quiz.questions,
-        inProgress: typeof inProgressFlag === 'boolean' ? inProgressFlag : true,
-        updatedAt: tp.iso
-      };
-      localStorage.setItem(DRAFT_KEY, JSON.stringify(draft));
-      if (els['draft-status']) {
-        els['draft-status'].textContent = '💾 已暫存（第 ' + (quiz.index + 1) + '/' + quiz.questions.length + ' 關）';
-      }
-    } catch (e) {}
+    var tp = getTaipeiNow();
+    var draft = {
+      dateKey: tp.dateStr,
+      submissionId: quiz.submissionId,
+      mode: quiz.mode,
+      tier: quiz.tier || 'base',
+      weekdaySubject: quiz.weekdaySubject || '',
+      subject: quiz.subject || '',
+      index: quiz.index,
+      selected: quiz.selected || '',
+      results: quiz.results || {},
+      transcriptUsed: quiz.transcriptUsed || {},
+      questions: quiz.questions,
+      inProgress: typeof inProgressFlag === 'boolean' ? inProgressFlag : true,
+      updatedAt: tp.iso
+    };
+    var wr = store.setJson(DRAFT_KEY, draft);
+    if (els['draft-status']) {
+      els['draft-status'].textContent = (wr.backend === 'memoryStore' ? '🧠 記憶體暫存' : '💾 已暫存') +
+        '（第 ' + (quiz.index + 1) + '/' + quiz.questions.length + ' 關）';
+    }
   }
   function clearDraft() {
-    try { localStorage.removeItem(DRAFT_KEY); } catch (e) {}
+    store.removeItem(DRAFT_KEY);
   }
   function loadOutbox() {
-    try {
-      var arr = JSON.parse(localStorage.getItem(OUTBOX_KEY));
-      return Array.isArray(arr) ? arr : [];
-    } catch (e) { return []; }
+    var arr = store.getJson(OUTBOX_KEY, []);
+    return Array.isArray(arr) ? arr : [];
   }
   function saveOutbox(arr) {
-    try {
-      localStorage.setItem(OUTBOX_KEY, JSON.stringify((arr || []).slice(-30)));
-    } catch (e) {}
+    store.setJson(OUTBOX_KEY, (Array.isArray(arr) ? arr : []).slice(-30));
   }
   function enqueueOutbox(eventType, payload) {
     var list = loadOutbox();
@@ -2476,11 +2483,10 @@
       list.push({ dedupKey: dedupKey, eventType: eventType, payload: payload, queuedAt: getTaipeiNow().iso, retries: 0 });
       saveOutbox(list);
     }
+    return list.length;
   }
   function hasTodaySubmissionRecord(dateStr) {
-    try {
-      if (localStorage.getItem(SUBMITTED_PREFIX + dateStr)) return true;
-    } catch (e) {}
+    if (store.getItem(SUBMITTED_PREFIX + dateStr)) return true;
     return loadOutbox().some(function (it) {
       return it && it.eventType === 'EXAM_SUBMITTED' && it.payload && it.payload.date === dateStr;
     });
@@ -2498,54 +2504,99 @@
     }
   }
   function resolveNotifyEndpoint() {
-    var url = trimStr(cfg.webhookUrl || cfg.apiUrl || '');
-    if (!/^https?:\/\//i.test(url) || url.indexOf('YOUR_SCRIPT_ID') >= 0 || url.indexOf('請填入') >= 0) {
-      return '';
-    }
-    return url;
+    var rawUrl = trimStr(cfg.webhookUrl || cfg.apiUrl || '');
+    var checked = Guard.validateGasExecUrl(rawUrl);
+    if (!checked.ok) return '';
+    return checked.url;
   }
   function notifyBackend(eventType, payload, opts) {
     var options = opts || {};
     var endpoint = resolveNotifyEndpoint();
     var todayStr = (payload && payload.date) || getTaipeiNow().dateStr;
+    var subId = (payload && (payload.submissionId || payload.alertId)) || '';
+    var wrongCnt = (payload && Array.isArray(payload.wrongQuestions)) ? payload.wrongQuestions.length : null;
     if (!endpoint) {
+      var pendingNoEp = options.fromOutbox ? loadOutbox().length : enqueueOutbox(eventType, payload);
+      Guard.logSyncEvent({
+        kind: eventType,
+        submissionId: subId,
+        ok: false,
+        queued: true,
+        errorReason: 'INVALID_OR_MISSING_EXEC_URL',
+        pendingCount: pendingNoEp,
+        wrongCount: wrongCnt
+      });
       if (!options.silent && eventType === 'EXAM_SUBMITTED') {
-        setNotifyBanner('💾 本機已存檔／待設定後台網址', 'pending');
+        setNotifyBanner('💾 本機已存檔／後台 /exec 網址異常（待補 ' + pendingNoEp + ' 筆）', 'warn');
       }
-      return Promise.resolve({ ok: false, skipped: true, reason: 'NO_ENDPOINT' });
+      return Promise.resolve({ ok: false, skipped: true, queued: true, reason: 'NO_ENDPOINT' });
     }
     var envelope = Object.assign({}, payload || {}, {
       eventType: eventType,
-      action: eventType === 'EXAM_SUBMITTED' ? 'notify_submit' : 'overdue_alert',
-      token: cfg.token
+      action: eventType === 'EXAM_SUBMITTED' ? 'notify_submit' : 'overdue_alert'
     });
+    if (cfg.token) envelope.token = cfg.token;
+    var lastHttpStatus = null;
     return fetchWithTimeout(endpoint, {
       method: 'POST',
       headers: { 'Content-Type': 'text/plain;charset=utf-8' },
       body: JSON.stringify(envelope)
     }, API_TIMEOUT_MS).then(function (r) {
-      if (!r.ok) throw new Error('HTTP ' + r.status);
+      lastHttpStatus = r.status;
+      if (!r.ok) throw new Error('HTTP_' + r.status);
       return r.text().then(function (txt) {
-        try { return JSON.parse(txt); } catch (e) { return { ok: true, raw: txt }; }
+        var trimmed = String(txt || '').trim();
+        if (!trimmed) throw new Error('EMPTY_RESPONSE');
+        var parsed;
+        try {
+          parsed = JSON.parse(trimmed);
+        } catch (parseErr) {
+          var looksHtml = /^<!doctype|^<html/i.test(trimmed);
+          throw new Error(looksHtml ? 'NON_JSON_HTML_CHECK_GAS_PERMISSION' : 'INVALID_JSON_RESPONSE');
+        }
+        return parsed;
       });
     }).then(function (res) {
-      if (res && res.ok === false) throw new Error(res.error || '後台通知回應失敗');
+      if (!res || typeof res !== 'object' || res.ok !== true) {
+        throw new Error((res && res.error) ? String(res.error) : 'BACKEND_REJECTED');
+      }
       if (eventType === 'EXAM_SUBMITTED') {
-        try { localStorage.setItem(SUBMITTED_PREFIX + todayStr, (payload && payload.submittedAt) || getTaipeiNow().iso); } catch (e) {}
+        store.setItem(SUBMITTED_PREFIX + todayStr, (payload && payload.submittedAt) || getTaipeiNow().iso);
         if (!options.silent) setNotifyBanner('✅ 成績已即時通知後台', '');
         if (els['overdue-banner']) els['overdue-banner'].classList.add('hidden');
       } else if (eventType === 'OVERDUE_2100_ALERT') {
-        try { localStorage.setItem(OVERDUE_SENT_PREFIX + todayStr, (payload && payload.detectedAt) || getTaipeiNow().iso); } catch (e) {}
+        store.setItem(OVERDUE_SENT_PREFIX + todayStr, (payload && payload.detectedAt) || getTaipeiNow().iso);
       }
-      return { ok: true, response: res };
+      Guard.logSyncEvent({
+        kind: eventType,
+        submissionId: subId,
+        httpStatus: lastHttpStatus || 200,
+        ok: true,
+        queued: false,
+        pendingCount: loadOutbox().length,
+        wrongCount: wrongCnt
+      });
+      return { ok: true, httpStatus: lastHttpStatus || 200, response: res };
     }).catch(function (err) {
-      if (!options.fromOutbox) {
-        enqueueOutbox(eventType, payload);
-      }
+      var pendingCnt = options.fromOutbox ? loadOutbox().length : enqueueOutbox(eventType, payload);
+      var reason = (err && err.message) ? String(err.message) : String(err || 'UNKNOWN_ERR');
+      Guard.logSyncEvent({
+        kind: eventType,
+        submissionId: subId,
+        httpStatus: lastHttpStatus,
+        ok: false,
+        queued: true,
+        errorReason: reason,
+        pendingCount: pendingCnt,
+        wrongCount: wrongCnt
+      });
       if (!options.silent && eventType === 'EXAM_SUBMITTED') {
-        setNotifyBanner('⏳ 離線暫存，連網自動補發', 'pending');
+        var hint = reason === 'NON_JSON_HTML_CHECK_GAS_PERMISSION'
+          ? '⚠️ 後台回應非 JSON（請確認 GAS 權限為「所有人」），已暫存待補（' + pendingCnt + ' 筆）'
+          : ('⏳ 離線或連線逾時，已暫存待補傳（' + pendingCnt + ' 筆）');
+        setNotifyBanner(hint, reason === 'NON_JSON_HTML_CHECK_GAS_PERMISSION' ? 'warn' : 'pending');
       }
-      return { ok: false, queued: true, error: err && err.message ? err.message : String(err) };
+      return { ok: false, queued: true, httpStatus: lastHttpStatus, pendingCount: pendingCnt, error: reason };
     });
   }
   function flushOutbox() {
@@ -2597,58 +2648,56 @@
       return;
     }
     if (els['overdue-banner']) els['overdue-banner'].classList.remove('hidden');
-    var alreadySent = '';
-    try { alreadySent = localStorage.getItem(OVERDUE_SENT_PREFIX + tp.dateStr) || ''; } catch (e) {}
+    var alreadySent = store.getItem(OVERDUE_SENT_PREFIX + tp.dateStr) || '';
     if (alreadySent || overdueSending) return;
     overdueSending = true;
     var alertPayload = {
       alertId: 'overdue-' + tp.dateStr + '-' + cfg.studentId,
       date: tp.dateStr,
       detectedAt: tp.iso,
-      studentName: cfg.studentName,
+      studentName: Guard.escapeFormulaText(cfg.studentName),
       studentId: cfg.studentId,
       grade: cfg.grade,
       subject: (homeState && homeState.subject) || '',
       message: '台灣時間已超過 21:00（' + tp.iso + '），考生尚未提交今日會考考卷'
     };
-    notifyBackend('OVERDUE_2100_ALERT', alertPayload, { silent: true }).then(function () {
-      try { localStorage.setItem(OVERDUE_SENT_PREFIX + tp.dateStr, tp.iso); } catch (e) {}
+    notifyBackend('OVERDUE_2100_ALERT', alertPayload, { silent: true }).then(function (nRes) {
+      if (nRes && nRes.ok) {
+        store.setItem(OVERDUE_SENT_PREFIX + tp.dateStr, tp.iso);
+      }
       overdueSending = false;
     }).catch(function () {
       overdueSending = false;
     });
   }
 
-  function loadConfig() { try { return JSON.parse(localStorage.getItem(CONFIG_KEY)) || {}; } catch (e) { return {}; } }
-  function saveConfig(c) { try { localStorage.setItem(CONFIG_KEY, JSON.stringify(c)); } catch (e) {} }
+  function loadConfig() {
+    var raw = store.getJson(CONFIG_KEY, {});
+    return (raw && typeof raw === 'object' && !Array.isArray(raw)) ? raw : {};
+  }
+  function saveConfig(c) {
+    store.setJson(CONFIG_KEY, c || {});
+  }
   function loadCompletions() {
-    try {
-      var arr = JSON.parse(localStorage.getItem(COMPLETIONS_KEY));
-      return Array.isArray(arr) ? arr.filter(function (r) { return r && r.date; }) : [];
-    } catch (e) { return []; }
+    var arr = store.getJson(COMPLETIONS_KEY, []);
+    return Array.isArray(arr) ? arr.filter(function (r) { return r && r.date; }) : [];
   }
   function saveCompletion(rec) {
-    try {
-      var arr = loadCompletions();
-      arr.push(rec);
-      if (arr.length > 60) arr = arr.slice(arr.length - 60);
-      localStorage.setItem(COMPLETIONS_KEY, JSON.stringify(arr));
-    } catch (e) {}
+    var arr = loadCompletions();
+    arr.push(rec);
+    if (arr.length > 60) arr = arr.slice(arr.length - 60);
+    store.setJson(COMPLETIONS_KEY, arr);
   }
   function saveDailyStorage(data) {
-    try {
-      localStorage.setItem(DAILY_STORAGE_KEY, JSON.stringify({
-        at: Date.now(),
-        dateKey: dateKey(todayLocal()),
-        data: data
-      }));
-    } catch (e) {}
+    store.setJson(DAILY_STORAGE_KEY, {
+      at: Date.now(),
+      dateKey: dateKey(todayLocal()),
+      data: data
+    });
   }
   function loadDailyStorage() {
-    try {
-      var raw = JSON.parse(localStorage.getItem(DAILY_STORAGE_KEY));
-      return (raw && raw.data) ? raw : null;
-    } catch (e) { return null; }
+    var raw = store.getJson(DAILY_STORAGE_KEY, null);
+    return (raw && raw.data) ? raw : null;
   }
   function setSyncPill(text, offline) {
     if (!els['sync-pill']) return;
@@ -2667,52 +2716,40 @@
     return STITCH_FALLBACK_URL;
   }
   function buildStitchUrl(params) {
-    var base = resolveStitchBaseUrl();
-    if (!params) return base;
-    var sp = new URLSearchParams();
-    Object.keys(params).forEach(function (k) {
-      var v = params[k];
-      if (v != null && String(v).trim() !== '') sp.set(k, String(v).trim());
-    });
-    var qs = sp.toString();
-    return qs ? (base + '?' + qs) : base;
+    return Guard.appendQueryParams(resolveStitchBaseUrl(), params);
   }
   function syncSharedProgress(extra) {
-    try {
-      var prev = {};
-      try { prev = JSON.parse(localStorage.getItem(SHARED_PROGRESS_KEY)) || {}; } catch (e) {}
-      var completions = loadCompletions();
-      var todayStr = dateKey(todayLocal());
-      var todayDone = completions.filter(function (r) { return r && r.date === todayStr; }).length;
-      var totalStages = (quiz && quiz.questions && quiz.questions.length)
-        || (homeState && homeState.questionCount)
-        || prev.totalStages || 5;
-      var completedStages = (extra && typeof extra.completedStages === 'number')
-        ? extra.completedStages
-        : (todayDone > 0 ? totalStages : (prev.completedStages || 0));
-      var tpNow = getTaipeiNow();
-      var payload = {
-        updatedAt: tpNow.iso,
-        completedStages: completedStages,
-        totalStages: totalStages,
-        weakSubjects: (extra && Array.isArray(extra.weakSubjects)) ? extra.weakSubjects : (prev.weakSubjects || []),
-        recentWrongCount: (extra && typeof extra.recentWrongCount === 'number') ? extra.recentWrongCount : (prev.recentWrongCount || 0),
-        lastSubject: (extra && extra.lastSubject) || (homeState && homeState.subject) || prev.lastSubject || '',
-        lastScore: (extra && typeof extra.lastScore === 'number') ? extra.lastScore : (prev.lastScore != null ? prev.lastScore : null),
-        accuracyRate: (extra && typeof extra.accuracyRate === 'number') ? extra.accuracyRate : (prev.accuracyRate != null ? prev.accuracyRate : null),
-        submittedToday: hasTodaySubmissionRecord(tpNow.dateStr),
-        countdownDays: homeState && typeof homeState.countdownDays === 'number' ? homeState.countdownDays : (prev.countdownDays || null)
-      };
-      localStorage.setItem(SHARED_PROGRESS_KEY, JSON.stringify(payload));
-    } catch (e) {}
+    var prev = store.getJson(SHARED_PROGRESS_KEY, {});
+    if (!prev || typeof prev !== 'object') prev = {};
+    var completions = loadCompletions();
+    var todayStr = dateKey(todayLocal());
+    var todayDone = completions.filter(function (r) { return r && r.date === todayStr; }).length;
+    var totalStages = (quiz && quiz.questions && quiz.questions.length)
+      || (homeState && homeState.questionCount)
+      || prev.totalStages || 5;
+    var completedStages = (extra && typeof extra.completedStages === 'number' && isFinite(extra.completedStages))
+      ? extra.completedStages
+      : (todayDone > 0 ? totalStages : (prev.completedStages || 0));
+    var tpNow = getTaipeiNow();
+    var payload = {
+      updatedAt: tpNow.iso,
+      completedStages: completedStages,
+      totalStages: totalStages,
+      weakSubjects: (extra && Array.isArray(extra.weakSubjects)) ? extra.weakSubjects : (prev.weakSubjects || []),
+      recentWrongCount: (extra && typeof extra.recentWrongCount === 'number' && isFinite(extra.recentWrongCount)) ? extra.recentWrongCount : (prev.recentWrongCount || 0),
+      lastSubject: (extra && extra.lastSubject) || (homeState && homeState.subject) || prev.lastSubject || '',
+      lastScore: (extra && typeof extra.lastScore === 'number' && isFinite(extra.lastScore)) ? extra.lastScore : (prev.lastScore != null ? prev.lastScore : null),
+      accuracyRate: (extra && typeof extra.accuracyRate === 'number' && isFinite(extra.accuracyRate)) ? extra.accuracyRate : (prev.accuracyRate != null ? prev.accuracyRate : null),
+      submittedToday: hasTodaySubmissionRecord(tpNow.dateStr),
+      countdownDays: homeState && typeof homeState.countdownDays === 'number' ? homeState.countdownDays : (prev.countdownDays || null)
+    };
+    store.setJson(SHARED_PROGRESS_KEY, payload);
   }
 
   function esc(s) {
-    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
-      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
-    });
+    return Guard.escapeHtmlSafe(s);
   }
-  function trimStr(v) { return String(v == null ? '' : v).trim(); }
+  function trimStr(v) { return Guard.trimText(v); }
 
   function show(viewId) {
     stopSpeech();
@@ -2765,15 +2802,13 @@
   var memAudioMuted = false;
 
   function loadGfxPref() {
-    try {
-      var v = localStorage.getItem(GFX_TIER_KEY);
-      if (v === 'auto' || v === 'full' || v === 'lite' || v === 'off') { memGfxPref = v; return v; }
-    } catch (e) {}
+    var v = store.getItem(GFX_TIER_KEY);
+    if (v === 'auto' || v === 'full' || v === 'lite' || v === 'off') { memGfxPref = v; return v; }
     return memGfxPref;
   }
   function saveGfxPref(v) {
     memGfxPref = v;
-    try { localStorage.setItem(GFX_TIER_KEY, v); } catch (e) {}
+    store.setItem(GFX_TIER_KEY, v);
   }
   function probeGraphicsTier() {
     var pref = loadGfxPref();
@@ -2813,16 +2848,14 @@
     var supported = typeof window !== 'undefined' && !!(window.AudioContext || window.webkitAudioContext);
 
     function loadMuted() {
-      try {
-        var v = localStorage.getItem(AUDIO_MUTE_KEY);
-        if (v === '1') { memAudioMuted = true; return true; }
-        if (v === '0') { memAudioMuted = false; return false; }
-      } catch (e) {}
+      var v = store.getItem(AUDIO_MUTE_KEY);
+      if (v === '1') { memAudioMuted = true; return true; }
+      if (v === '0') { memAudioMuted = false; return false; }
       return memAudioMuted;
     }
     function saveMuted(flag) {
       memAudioMuted = !!flag;
-      try { localStorage.setItem(AUDIO_MUTE_KEY, flag ? '1' : '0'); } catch (e) {}
+      store.setItem(AUDIO_MUTE_KEY, flag ? '1' : '0');
     }
     function safeVibrate(ms) {
       try {
@@ -3745,8 +3778,9 @@
     var isEng = subj === '英文';
     var audioText = trimStr(raw.audioText || raw.transcript || (isEng ? qText : ''));
     var formulaStr = trimStr(raw.formula || '');
+    var rawId = raw.id != null ? raw.id : (raw.qid != null ? raw.qid : raw['ID']);
     return {
-      id: trimStr(raw.id || raw.qid || raw['ID'] || ('Q-' + (idx + 1))),
+      id: Guard.normalizeQuestionId(rawId, 'Q-' + (idx + 1)),
       subject: subj,
       topic: trimStr(raw.topic || raw.chapter || raw.node || raw['單元']),
       difficulty: normalizeDifficulty(raw.difficulty || raw['難度'], qText, formulaStr),
@@ -3771,13 +3805,14 @@
     if (!Array.isArray(arr)) return [];
     var out = [];
     var seen = {};
-    arr.forEach(function (item, idx) {
-      var q = normalizeQuestion(item, idx);
+    var limit = Math.min(arr.length, 500);
+    for (var idx = 0; idx < limit; idx++) {
+      var q = normalizeQuestion(arr[idx], idx);
       if (q && !seen[q.id]) {
         seen[q.id] = true;
         out.push(q);
       }
-    });
+    }
     return out;
   }
 
@@ -4461,28 +4496,24 @@
     });
   }
   function apiUrlWith(action, extra) {
-    var base = cfg.apiUrl;
-    var q = 'action=' + encodeURIComponent(action) + '&token=' + encodeURIComponent(cfg.token);
-    if (extra) for (var k in extra) q += '&' + encodeURIComponent(k) + '=' + encodeURIComponent(extra[k]);
-    return base + '?' + q;
+    var params = { action: action };
+    if (cfg.token) params.token = cfg.token;
+    if (extra && typeof extra === 'object') {
+      Object.keys(extra).forEach(function (k) {
+        if (Object.prototype.hasOwnProperty.call(extra, k)) params[k] = extra[k];
+      });
+    }
+    return Guard.appendQueryParams(cfg.apiUrl, params);
   }
   function apiGet(action, extra) {
     return fetchWithTimeout(apiUrlWith(action, extra), null, API_TIMEOUT_MS).then(function (r) {
-      if (!r.ok) throw new Error('HTTP ' + r.status);
-      return r.json();
+      if (!r.ok) throw new Error('HTTP_' + r.status);
+      return r.text().then(function (txt) {
+        var trimmed = String(txt || '').trim();
+        try { return JSON.parse(trimmed); } catch (e) { throw new Error('NON_JSON_RESPONSE'); }
+      });
     }).then(function (d) {
       if (!d || d.ok === false) throw new Error((d && d.error) || '後台回傳異常');
-      return d;
-    });
-  }
-  function apiPostSubmit(payload) {
-    return fetchWithTimeout(apiUrlWith('submit', null), {
-      method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify(payload)
-    }, 15000).then(function (r) {
-      if (!r.ok) throw new Error('HTTP ' + r.status);
-      return r.json();
-    }).then(function (d) {
-      if (!d || d.ok === false) throw new Error((d && d.error) || '交卷失敗');
       return d;
     });
   }
@@ -4538,7 +4569,7 @@
       tier: TIER_META[draft.tier] ? draft.tier : 'base',
       weekdaySubject: draft.weekdaySubject || getTodayRotation(new Date()).subject,
       subject: draft.subject || '',
-      questions: draft.questions.slice(0, MAX_QUESTIONS_PER_TIER),
+      questions: normalizeQuestionList(draft.questions.slice(0, MAX_QUESTIONS_PER_TIER)),
       index: safeIndex,
       selected: draft.selected || '',
       phase: 'answer',
@@ -4641,7 +4672,7 @@
   function renderLevelNodes() {
     var hero = todayHero();
     var n = quiz.questions.length;
-    var heroLeft = n === 1 ? 50 : 6 + (quiz.index / (n - 1)) * 88;
+    var heroLeft = n <= 1 ? 50 : 6 + (quiz.index / (n - 1)) * 88;
     var html = '<div class="level-track">' +
       '<div class="level-hero" id="level-hero" style="left:' + heroLeft + '%" aria-hidden="true">' +
       '<svg viewBox="-24 -58 48 62" xmlns="http://www.w3.org/2000/svg">' + heroSvg(hero, false) + '</svg></div>';
@@ -5201,11 +5232,20 @@
 
   // ---------- 精準批改引擎 gradeQuiz()（統一正規化、弱點統計與進度同步） ----------
   function gradeQuiz(quizState, serverData) {
-    var qs = (quizState && Array.isArray(quizState.questions)) ? quizState.questions : [];
+    var qs = (quizState && Array.isArray(quizState.questions)) ? quizState.questions.slice(0, 50) : [];
     var srvReviewMap = {};
     if (serverData && Array.isArray(serverData.review)) {
       serverData.review.forEach(function (item) {
-        if (item && item.id != null) srvReviewMap[String(item.id)] = item;
+        if (!item || typeof item !== 'object') return;
+        var srvKey = Guard.normalizeQuestionId(item.id != null ? item.id : item.qid, '');
+        if (srvKey) srvReviewMap[srvKey] = item;
+      });
+    }
+    var normResultsMap = {};
+    if (quizState && quizState.results && typeof quizState.results === 'object') {
+      Object.keys(quizState.results).forEach(function (rk) {
+        var nrk = Guard.normalizeQuestionId(rk, '');
+        if (nrk) normResultsMap[nrk] = quizState.results[rk];
       });
     }
     var review = [];
@@ -5214,8 +5254,9 @@
     var correctCount = 0;
 
     qs.forEach(function (q, idx) {
-      var r = (quizState.results && quizState.results[q.id]) || {};
-      var srv = srvReviewMap[String(q.id)] || {};
+      var qid = Guard.normalizeQuestionId(q && (q.id != null ? q.id : q.qid), 'Q-' + (idx + 1));
+      var r = normResultsMap[qid] || (quizState && quizState.results && quizState.results[q.id]) || {};
+      var srv = srvReviewMap[qid] || {};
       var studentAnswer = normalizeAnswerKey(srv.studentAnswer != null && srv.studentAnswer !== '' ? srv.studentAnswer : r.answer, q.options);
       var correctAnswer = normalizeAnswerKey(
         srv.correctAnswer || srv.answer || r.correctAnswer || q.answer,
@@ -5233,7 +5274,7 @@
       }
       if (isCorrect === true) correctCount += 1;
 
-      var subj = trimStr(srv.subject || q.subject || quizState.subject || '國二綜合');
+      var subj = trimStr(srv.subject || q.subject || (quizState && quizState.subject) || '國二綜合');
       var topic = trimStr(srv.topic || srv.chapter || q.topic || '核心觀念');
       var enriched = enrichQuestionFeedback({
         subject: subj,
@@ -5245,7 +5286,7 @@
         mnemonic: trimStr(srv.mnemonic || q.mnemonic)
       }, studentAnswer);
       var rec = {
-        id: q.id || ('Q-' + (idx + 1)),
+        id: qid,
         subject: subj,
         chapter: topic,
         topic: topic,
@@ -5262,7 +5303,7 @@
         mnemonic: enriched.mnemonic,
         audioText: trimStr(q.audioText || q.transcript),
         transcript: trimStr(q.transcript || q.audioText),
-        usedTranscriptFallback: !!(quizState.transcriptUsed && quizState.transcriptUsed[q.id]),
+        usedTranscriptFallback: !!(quizState && quizState.transcriptUsed && (quizState.transcriptUsed[qid] || quizState.transcriptUsed[q.id])),
         feynmanUrl: trimStr(srv.feynmanUrl || q.feynmanUrl)
       };
       review.push(rec);
@@ -5279,7 +5320,7 @@
           id: rec.id,
           subject: rec.subject,
           topic: rec.topic,
-          question: rec.question.slice(0, 140),
+          question: Guard.safeSlice(rec.question, 140),
           studentAnswer: rec.studentAnswer || '未作答',
           correctAnswer: rec.correctAnswer,
           usedTranscriptFallback: rec.usedTranscriptFallback
@@ -5288,25 +5329,27 @@
     });
 
     var totalCount = qs.length;
-    var accuracyRate = totalCount ? Math.round((correctCount / totalCount) * 100) : 0;
-    var passLine = (homeState && homeState.passScore != null) ? Number(homeState.passScore) : 80;
-    var finalScore = (serverData && typeof serverData.score === 'number' && !isNaN(serverData.score))
-      ? serverData.score : accuracyRate;
-    var totalScore = (serverData && serverData.total != null)
+    var accuracyRate = safePct(correctCount, totalCount);
+    var wrongRate = safeWrongRate(wrongQuestions.length, totalCount);
+    var passLine = Guard.toFiniteNumber(homeState && homeState.passScore, 80);
+    var finalScore = (serverData && typeof serverData.score === 'number' && isFinite(serverData.score))
+      ? Guard.clampNumber(serverData.score, 0, 100, accuracyRate)
+      : accuracyRate;
+    var totalScore = (serverData && typeof serverData.total === 'number' && isFinite(serverData.total))
       ? serverData.total
-      : ((serverData && serverData.totalScore != null) ? serverData.totalScore : 100);
+      : ((serverData && typeof serverData.totalScore === 'number' && isFinite(serverData.totalScore)) ? serverData.totalScore : 100);
     var passed = (serverData && typeof serverData.passed === 'boolean')
       ? serverData.passed : (finalScore >= passLine);
 
     var computedWeakness = Object.keys(topicBuckets).map(function (k) {
       var b = topicBuckets[k];
-      var rate = b.responses ? Math.round((b.correct / b.responses) * 100) : 0;
+      var rate = safePct(b.correct, b.responses);
       var status = rate >= 80 ? '精熟' : (rate >= 60 ? '基礎' : '待加強');
       return { node: b.node, subject: b.subject, topic: b.topic, responses: b.responses, correct: b.correct, wrong: b.wrong, rate: rate, status: status };
     }).sort(function (a, b) { return a.rate - b.rate; });
 
     var weakness = (serverData && Array.isArray(serverData.weakness) && serverData.weakness.length)
-      ? serverData.weakness : computedWeakness;
+      ? serverData.weakness.slice(0, 30) : computedWeakness;
 
     var weakSubjects = [];
     weakness.forEach(function (w) {
@@ -5320,26 +5363,27 @@
       totalStages: totalCount,
       weakSubjects: weakSubjects,
       recentWrongCount: wrongQuestions.length,
-      lastSubject: quizState.subject || (homeState && homeState.subject) || '',
+      lastSubject: (quizState && quizState.subject) || (homeState && homeState.subject) || '',
       lastScore: finalScore,
       accuracyRate: accuracyRate
     });
 
     return {
       ok: true,
-      offline: !(serverData && serverData.ok !== false && !serverData.offline),
-      attempt_id: (serverData && serverData.attempt_id) || quizState.submissionId,
-      submissionId: quizState.submissionId,
+      offline: !(serverData && serverData.ok === true && !serverData.offline),
+      attempt_id: (serverData && serverData.attempt_id) || (quizState && quizState.submissionId) || '',
+      submissionId: (quizState && quizState.submissionId) || '',
       score: finalScore,
       total: totalScore,
       accuracyRate: accuracyRate,
+      wrongRate: wrongRate,
       passed: passed,
       correctCount: correctCount,
       totalCount: totalCount,
       review: review,
       wrongQuestions: wrongQuestions,
       weakness: weakness,
-      feynman: (serverData && Array.isArray(serverData.feynman)) ? serverData.feynman : [],
+      feynman: (serverData && Array.isArray(serverData.feynman)) ? serverData.feynman.slice(0, 20) : [],
       test: !!(serverData && serverData.test) || !!cfg.testMode
     };
   }
@@ -5349,105 +5393,109 @@
     isSubmitting = true;
     quiz.submitting = true;
     els['btn-action'].disabled = true;
-    els['btn-action'].textContent = '批改與通知後台中…';
+    els['btn-action'].textContent = '批改與同步後台中…';
     hideError();
 
     var tp = getTaipeiNow();
-    var submissionId = quiz.submissionId || createSubmissionId();
+    var submissionId = Guard.normalizeQuestionId(quiz.submissionId, '') || createSubmissionId();
     quiz.submissionId = submissionId;
-    var answers = quiz.questions.map(function (q) {
-      var r = quiz.results[q.id] || { answer: '', timeMs: 0, marked: false };
+
+    // 步驟 1：先同步完成本機精準批改與作答快照（絕不先清空 quiz 或送出空分數造成雙重 POST 撞車）
+    var answers = quiz.questions.map(function (q, idx) {
+      var qid = Guard.normalizeQuestionId(q && (q.id != null ? q.id : q.qid), 'Q-' + (idx + 1));
+      var r = (quiz.results && (quiz.results[qid] || quiz.results[q.id])) || { answer: '', timeMs: 0, marked: false };
       return {
-        qid: q.id,
+        qid: qid,
         answer: normalizeAnswerKey(r.answer, q.options),
-        timeMs: r.timeMs || 0,
+        timeMs: Math.max(0, Math.floor(Guard.toFiniteNumber(r.timeMs, 0))),
         marked: !!r.marked,
-        usedTranscriptFallback: !!(quiz.transcriptUsed && quiz.transcriptUsed[q.id])
+        usedTranscriptFallback: !!(quiz.transcriptUsed && (quiz.transcriptUsed[qid] || quiz.transcriptUsed[q.id]))
       };
     });
-    var submitPayload = {
-      action: 'submit',
-      request_id: submissionId,
-      submissionId: submissionId,
-      token: cfg.token,
-      student_id: cfg.studentId,
-      student_name: cfg.studentName,
-      grade: cfg.grade,
-      subject: quiz.subject || '',
-      mode: quiz.mode,
-      node: '',
-      test: !!cfg.testMode,
-      answers: answers
-    };
 
-    function finalizeAndNotify(serverRes, submitErr) {
-      var graded = gradeQuiz(quiz, serverRes);
-      var currentTier = (quiz && TIER_META[quiz.tier]) ? quiz.tier : 'base';
-      var tierMeta = TIER_META[currentTier];
-      var weekdaySubj = (quiz && quiz.weekdaySubject) || getTodayRotation(new Date()).subject;
-      graded.tier = currentTier;
-      graded.tierLabel = tierMeta.label;
-      graded.weekdaySubject = weekdaySubj;
+    var graded = gradeQuiz(quiz, null);
+    var currentTier = (quiz && TIER_META[quiz.tier]) ? quiz.tier : 'base';
+    var tierMeta = TIER_META[currentTier];
+    var weekdaySubj = (quiz && quiz.weekdaySubject) || getTodayRotation(new Date()).subject;
+    var subjectName = (quiz && quiz.subject) || weekdaySubj;
+    graded.tier = currentTier;
+    graded.tierLabel = tierMeta.label;
+    graded.weekdaySubject = weekdaySubj;
 
-      dailyCache = null;
-      clearDraft();
-      if (!quiz.saved) {
-        quiz.saved = true;
-        saveCompletion({
-          date: tp.dateStr,
-          mode: quiz.mode,
-          tier: currentTier,
-          subject: weekdaySubj,
-          score: graded.score,
-          total: graded.total
-        });
-        recordStatsAttempt(tp.dateStr, weekdaySubj, currentTier, graded);
-        if (window.MarioEvolution && typeof window.MarioEvolution.recordPerfectClear === 'function') {
-          graded.perfectReward = window.MarioEvolution.recordPerfectClear(graded, tp.iso);
-        }
-      }
-      var statsSnap = buildStatsSnapshot();
-      var notifyPayload = {
-        submissionId: submissionId,
+    // 步驟 2：先將完整成績、統計與錯題解析寫入本地（localStorage 或 memoryStore 備援）
+    if (!quiz.saved) {
+      quiz.saved = true;
+      saveCompletion({
         date: tp.dateStr,
-        submittedAt: tp.iso,
-        studentName: cfg.studentName,
-        studentId: cfg.studentId,
-        grade: cfg.grade,
-        weekdaySubject: weekdaySubj,
-        subject: quiz.subject || weekdaySubj,
+        mode: quiz.mode,
         tier: currentTier,
-        tierLabel: tierMeta.label,
-        questionCount: Math.min(MAX_QUESTIONS_PER_TIER, graded.totalCount),
-        correctCount: graded.correctCount,
-        totalCount: graded.totalCount,
+        subject: weekdaySubj,
         score: graded.score,
-        accuracyRate: graded.accuracyRate,
-        wrongQuestions: graded.wrongQuestions,
-        subjectStats: statsSnap.subjectStats,
-        tierStats: statsSnap.tierStats
-      };
-      if (submitErr) {
-        showError('題庫後端連線異常（' + submitErr.message + '），已使用本機精準批改並嘗試發送交卷通知。');
-      }
-      renderResult(graded);
-      notifyBackend('EXAM_SUBMITTED', notifyPayload).then(function (nRes) {
-        if (nRes && nRes.ok && els['result-meta']) {
-          els['result-meta'].textContent = '✅ 成績與統計已即時通知後台・' + tierMeta.label + '・編號：' + submissionId;
-        } else if (nRes && nRes.skipped && els['result-meta']) {
-          els['result-meta'].textContent = '💾 本機已存檔／待設定後台網址・' + tierMeta.label + '・編號：' + submissionId;
-        } else if (els['result-meta']) {
-          els['result-meta'].textContent = '⏳ 離線暫存，連網自動補發・' + tierMeta.label + '・編號：' + submissionId;
-        }
+        total: graded.total
       });
-      isSubmitting = false;
-      if (quiz) quiz.submitting = false;
+      recordStatsAttempt(tp.dateStr, weekdaySubj, currentTier, graded);
+      Guard.saveWrongBankFromReview(submissionId, tp.dateStr, graded.review, weekdaySubj);
+      if (window.MarioEvolution && typeof window.MarioEvolution.recordPerfectClear === 'function') {
+        graded.perfectReward = window.MarioEvolution.recordPerfectClear(graded, tp.iso);
+      }
     }
 
-    apiPostSubmit(submitPayload).then(function (d) {
-      finalizeAndNotify(d, null);
-    }).catch(function (err) {
-      finalizeAndNotify({ offline: true }, err);
+    var statsSnap = buildStatsSnapshot();
+    var sanitizedWrongs = (graded.wrongQuestions || []).map(function (wItem) {
+      return Guard.sanitizeWrongItemForBackend(wItem, subjectName).item;
+    });
+    var notifyPayload = {
+      submissionId: submissionId,
+      request_id: submissionId,
+      date: tp.dateStr,
+      submittedAt: tp.iso,
+      studentName: Guard.escapeFormulaText(cfg.studentName),
+      studentId: cfg.studentId,
+      grade: cfg.grade,
+      weekdaySubject: Guard.escapeFormulaText(weekdaySubj),
+      subject: Guard.escapeFormulaText(subjectName),
+      mode: quiz.mode || 'daily',
+      tier: currentTier,
+      tierLabel: tierMeta.label,
+      questionCount: Math.min(MAX_QUESTIONS_PER_TIER, graded.totalCount),
+      correctCount: graded.correctCount,
+      totalCount: graded.totalCount,
+      score: graded.score,
+      accuracyRate: graded.accuracyRate,
+      wrongRate: graded.wrongRate,
+      wrongQuestions: sanitizedWrongs,
+      answers: answers,
+      subjectStats: statsSnap.subjectStats,
+      tierStats: statsSnap.tierStats,
+      test: !!cfg.testMode
+    };
+
+    // 交卷前完整備份快照（含完整 review 與 wrongQuestions），之後才清掉草稿
+    Guard.saveLastSubmissionSnapshot(submissionId, graded, notifyPayload);
+    dailyCache = null;
+    clearDraft();
+
+    // 步驟 3：立即渲染結算與 One-by-One 費曼錯題解析（離線亦絕不空白）
+    renderResult(graded);
+
+    // 步驟 4：單一完整 POST 回傳後台（消除同 submissionId 雙重 POST 覆寫 0 分的根因）
+    notifyBackend('EXAM_SUBMITTED', notifyPayload).then(function (nRes) {
+      if (nRes && nRes.ok && els['result-meta']) {
+        var dupNote = (nRes.response && nRes.response.duplicate) ? '（重複防護已核對）' : '';
+        els['result-meta'].textContent = '✅ 成績與錯題已同步至後台' + dupNote + '・' + tierMeta.label + '・編號：' + submissionId;
+      } else if (nRes && nRes.error === 'NON_JSON_HTML_CHECK_GAS_PERMISSION' && els['result-meta']) {
+        els['result-meta'].textContent = '⚠️ 後台回傳非 JSON（請確認 GAS 部署權限為「所有人」），已暫存待補傳（' + (nRes.pendingCount || 1) + ' 筆）・編號：' + submissionId;
+        showError('後台試算表未回傳有效 JSON（可能為部署權限或 /exec 網址設定問題），成績與錯題已完整備份於本機，連通後將自動補傳。');
+      } else if (nRes && nRes.skipped && els['result-meta']) {
+        els['result-meta'].textContent = '💾 本機已完整存檔／待設定合法 /exec 後台網址・' + tierMeta.label + '・編號：' + submissionId;
+      } else if (els['result-meta']) {
+        els['result-meta'].textContent = '⏳ 離線暫存，連網自動補發（待補 ' + (nRes && nRes.pendingCount ? nRes.pendingCount : loadOutbox().length) + ' 筆）・' + tierMeta.label + '・編號：' + submissionId;
+      }
+      isSubmitting = false;
+      if (quiz) quiz.submitting = false;
+    }).catch(function () {
+      isSubmitting = false;
+      if (quiz) quiz.submitting = false;
     });
   }
 
@@ -5464,6 +5512,7 @@
           heroEl.classList.add('hop');
           heroEl.style.left = (6 + ((quiz.index + 1) / (n - 1)) * 88) + '%';
           setTimeout(function () {
+            if (!quiz) return;
             quiz.index += 1;
             quiz.selected = '';
             saveDraft(true);
@@ -5714,16 +5763,27 @@
       launchConfetti();
       MarioAudioEngine.play('stageClear');
     }
-    var total = d.total != null ? d.total : (d.totalScore != null ? d.totalScore : '');
-    var accRate = d.accuracyRate != null ? d.accuracyRate : (d.totalCount ? Math.round((d.correctCount / d.totalCount) * 100) : 0);
+    var total = d.total != null && isFinite(Number(d.total)) ? Number(d.total)
+      : (d.totalScore != null && isFinite(Number(d.totalScore)) ? Number(d.totalScore) : '');
+    var safeScore = Guard.clampNumber(d.score, 0, 100, 0);
+    var safeCorrect = Math.max(0, Math.floor(Guard.toFiniteNumber(d.correctCount, 0)));
+    var safeTotalCnt = Math.max(0, Math.floor(Guard.toFiniteNumber(d.totalCount, 0)));
+    var accRate = (d.accuracyRate != null && isFinite(Number(d.accuracyRate)))
+      ? Guard.clampNumber(d.accuracyRate, 0, 100, 0)
+      : safePct(safeCorrect, safeTotalCnt);
     els['result-score'].innerHTML = '<div class="score ' + (d.passed ? 'pass' : 'fail') + '">' +
-      esc(String(d.score)) + (total !== '' ? ' / ' + esc(String(total)) : '') + ' 分</div>' +
-      '<p><strong>' + (isPerfect100 ? '🏆 100 分 完美通關！' : (d.passed ? '🎉 及格過關（未滿 100 分，請檢視錯題）' : '💪 未達及格線，再接再厲')) + '</strong>・答對 ' + esc(String(d.correctCount)) +
-      ' / ' + esc(String(d.totalCount)) + ' 題（答對率 ' + esc(String(accRate)) + '%）' + (d.test ? '・<strong>測試作答</strong>' : '') + '</p>';
+      esc(String(safeScore)) + (total !== '' ? ' / ' + esc(String(total)) : '') + ' 分</div>' +
+      '<p><strong>' + (isPerfect100 ? '🏆 100 分 完美通關！' : (d.passed ? '🎉 及格過關（未滿 100 分，請檢視錯題）' : '💪 未達及格線，再接再厲')) + '</strong>・答對 ' + esc(String(safeCorrect)) +
+      ' / ' + esc(String(safeTotalCnt)) + ' 題（答對率 ' + esc(String(accRate)) + '%）' + (d.test ? '・<strong>測試作答</strong>' : '') + '</p>';
     els['result-meta'].textContent = '正在即時通知後台…' + (d.submissionId ? '・作答編號：' + d.submissionId : '');
 
-    var review = Array.isArray(d.review) ? d.review : [];
+    var review = Array.isArray(d.review) ? d.review.slice(0, 50) : [];
     var wrong = review.filter(function (r) { return r && r.isCorrect === false; });
+    if (!wrong.length && Array.isArray(d.wrongQuestions) && d.wrongQuestions.length) {
+      wrong = d.wrongQuestions.slice(0, 50).map(function (w) {
+        return Object.assign({ isCorrect: false }, w);
+      });
+    }
     var right = review.filter(function (r) { return r && r.isCorrect === true; });
     lastResultWrongList = wrong;
     currentWrongIdx = 0;
@@ -5771,10 +5831,13 @@
     if (!Array.isArray(d.weakness) || !d.weakness.length) {
       wh = '<p>樣本不足：本次無弱點判定。</p>';
     } else {
-      d.weakness.forEach(function (w) {
+      d.weakness.slice(0, 30).forEach(function (w) {
+        if (!w || typeof w !== 'object') return;
         if (w.status === '待加強' || w.status === '基礎') weakSubjects.push(trimStr(w.node));
-        wh += '<div class="weak-row"><span>' + esc(w.node) + '（' + esc(String(w.responses)) + ' 題回應）</span>' +
-          '<span>' + esc(String(w.rate)) + '% ' + badgeFor(w.status) + '</span></div>';
+        var wResp = Math.max(0, Math.floor(Guard.toFiniteNumber(w.responses, 0)));
+        var wRate = Guard.clampNumber(w.rate, 0, 100, 0);
+        wh += '<div class="weak-row"><span>' + esc(w.node) + '（' + esc(String(wResp)) + ' 題回應）</span>' +
+          '<span>' + esc(String(wRate)) + '% ' + badgeFor(w.status) + '</span></div>';
       });
     }
     if (!weakSubjects.length && wrong.length) {
@@ -5961,11 +6024,11 @@
         mode: 'feynman',
         subject: trimStr(item.subject || (quiz && quiz.subject) || '國二段考'),
         topic: trimStr(item.topic || item.chapter || '核心觀念'),
-        scenario: trimStr(item.scenario).slice(0, 90),
-        q: trimStr(item.question).slice(0, 140),
+        scenario: Guard.safeSlice(trimStr(item.scenario), 90),
+        q: Guard.safeSlice(trimStr(item.question), 140),
         wrong: trimStr(item.studentAnswer || '未作答'),
         ans: trimStr(item.correctAnswer || item.answer || ''),
-        mnemonic: trimStr(enrichedItem.mnemonic).slice(0, 60)
+        mnemonic: Guard.safeSlice(trimStr(enrichedItem.mnemonic), 60)
       });
       window.location.href = targetUrl;
       return;
@@ -5983,6 +6046,11 @@
     box.dataset.loaded = '1';
     var src = btn.getAttribute('data-chart-src');
     var label = btn.getAttribute('data-chart-label') || '圖表解析';
+    if (!Guard.isSafeChartSrc(src)) {
+      box.innerHTML = '<p class="chart-fallback">圖表路徑未通過安全檢查，請先檢視上方文字解析。</p>';
+      delete box.dataset.loaded;
+      return;
+    }
     var frame = document.createElement('iframe');
     frame.title = label;
     frame.loading = 'lazy';
@@ -6060,6 +6128,110 @@
   if (els['stats-modal-backdrop']) {
     els['stats-modal-backdrop'].addEventListener('click', function (ev) {
       if (ev.target === els['stats-modal-backdrop']) closeStatsModal();
+    });
+  }
+
+  // ---------- 輕量同步診斷與離線錯題本彈窗（零個資、零金鑰） ----------
+  function renderDiagModal(dryRunSummary) {
+    if (!els['diag-modal-body']) return;
+    var stInfo = store.getStatus();
+    var pending = loadOutbox();
+    var wrongBank = Guard.loadWrongBank();
+    var logs = Guard.getDiagLogs().slice(-10).reverse();
+    var epCheck = Guard.validateGasExecUrl(trimStr(cfg.webhookUrl || cfg.apiUrl || ''));
+
+    var html = '<div class="milestone-editor">' +
+      '<div class="diag-kv"><span>儲存引擎狀態</span><strong>' + esc(stInfo.mode === 'memoryStore' ? '🧠 memoryStore 備援中' : '💾 localStorage 正常') + (stInfo.lastError ? ('（' + esc(stInfo.lastError) + '）') : '') + '</strong></div>' +
+      '<div class="diag-kv"><span>後台 /exec 端點檢核</span><strong>' + esc(epCheck.ok ? '✅ 合法 /exec 端點' : ('⚠️ ' + epCheck.reason)) + '</strong></div>' +
+      '<div class="diag-kv"><span>待補傳佇列筆數</span><strong>' + pending.length + ' 筆</strong></div>' +
+      '<div class="diag-kv"><span>本地保存錯題解析</span><strong>' + wrongBank.length + ' 題</strong></div>' +
+      '<div class="diag-actions">' +
+        '<button type="button" class="quiz-mini-btn" id="btn-diag-flush">🔄 立即補傳佇列</button>' +
+        '<button type="button" class="quiz-mini-btn" id="btn-diag-dryrun">🧪 執行 --dry-run 預檢</button>' +
+      '</div>' +
+      (dryRunSummary ? ('<div class="diag-log-item">' + esc(dryRunSummary) + '</div>') : '') +
+    '</div>';
+
+    html += '<div class="stats-section-title">📡 最近同步診斷紀錄（已去敏，無個資與金鑰）</div>';
+    if (!logs.length) {
+      html += '<p class="muted">本次工作階段尚無交卷同步事件。</p>';
+    } else {
+      logs.forEach(function (lg) {
+        html += '<div class="diag-log-item">' +
+          '<strong>' + (lg.ok === true ? '✅' : (lg.ok === false ? '⚠️' : 'ℹ️')) + ' ' + esc(lg.kind) + '</strong>' +
+          (lg.submissionId ? ('｜編號：' + esc(lg.submissionId)) : '') +
+          (lg.httpStatus !== null ? ('｜HTTP ' + lg.httpStatus) : '') +
+          '｜待補 ' + lg.pendingCount + ' 筆｜' + esc(lg.storageMode) +
+          (lg.errorReason ? ('<br>原因：' + esc(lg.errorReason)) : '') +
+        '</div>';
+      });
+    }
+
+    html += '<div class="stats-section-title">📝 本地離線錯題解析本（最新 10 題）</div>';
+    if (!wrongBank.length) {
+      html += '<p class="muted">目前尚無本機錯題紀錄；交卷有錯題時會自動保存完整解析供離線隨時複習。</p>';
+    } else {
+      wrongBank.slice(0, 10).forEach(function (w) {
+        var enrichedW = enrichQuestionFeedback(w, w.studentAnswer);
+        html += '<div class="diag-wrong-item">' +
+          '<div style="font-weight:800;color:#b91c1c">[' + esc(w.subject) + '・' + esc(w.topic) + ']（' + esc(w.date || '本機') + '｜ID:' + esc(w.id) + '）</div>' +
+          '<div style="margin:3px 0;font-weight:700">' + esc(w.question) + '</div>' +
+          '<div>錯選：<strong style="color:#dc2626">' + esc(w.studentAnswer) + '</strong>｜正解：<strong style="color:#15803d">' + esc(w.correctAnswer) + '</strong></div>' +
+          '<div style="margin-top:4px;color:#1e3a8a">💡 解析：' + esc(enrichedW.feynman) + '</div>' +
+          '<div style="margin-top:2px;color:#4c1d95;font-weight:700">🎵 口訣：' + esc(enrichedW.mnemonic) + '</div>' +
+        '</div>';
+      });
+    }
+    els['diag-modal-body'].innerHTML = html;
+
+    var flushBtn = document.getElementById('btn-diag-flush');
+    if (flushBtn) {
+      flushBtn.onclick = function () {
+        flushOutbox().then(function () { renderDiagModal('✅ 已完成待補傳佇列檢查（目前待補 ' + loadOutbox().length + ' 筆）。'); });
+      };
+    }
+    var dryBtn = document.getElementById('btn-diag-dryrun');
+    if (dryBtn) {
+      dryBtn.onclick = function () {
+        var sample = Guard.dryRunSubmission({
+          submissionId: 'dry-test-001',
+          totalCount: 0,
+          correctCount: 0,
+          studentName: '＝1＋1',
+          wrongQuestions: [{ id: ' 101 ', subject: '數學', topic: '－50', question: '=SUM(A1:A2)', studentAnswer: '－50', correctAnswer: 'A' }]
+        }, ['dry-test-001']);
+        renderDiagModal('🧪 --dry-run 結果：duplicate=' + sample.duplicate +
+          '｜rowsDelta=' + sample.rowsDelta +
+          '｜zeroDenom wrongRate=' + sample.wrongRate +
+          '｜escapedFields=' + sample.escapedFields.length +
+          '｜jsonSafe=' + sample.jsonSafe);
+      };
+    }
+  }
+  function openDiagModal() {
+    renderDiagModal('');
+    if (els['diag-modal-backdrop']) els['diag-modal-backdrop'].classList.remove('hidden');
+  }
+  function closeDiagModal() {
+    if (els['diag-modal-backdrop']) els['diag-modal-backdrop'].classList.add('hidden');
+  }
+  if (els['sync-pill']) {
+    els['sync-pill'].addEventListener('click', function (ev) {
+      ev.stopPropagation();
+      openDiagModal();
+    });
+    els['sync-pill'].addEventListener('keydown', function (ev) {
+      if (ev.key === 'Enter' || ev.key === ' ') {
+        ev.preventDefault();
+        ev.stopPropagation();
+        openDiagModal();
+      }
+    });
+  }
+  if (els['btn-close-diag-modal']) els['btn-close-diag-modal'].onclick = closeDiagModal;
+  if (els['diag-modal-backdrop']) {
+    els['diag-modal-backdrop'].addEventListener('click', function (ev) {
+      if (ev.target === els['diag-modal-backdrop']) closeDiagModal();
     });
   }
 
@@ -6209,12 +6381,21 @@
     }
   } catch (e) {}
 
-  // 供步驟四邊界驗證與自動化測試使用之安全掛鉤
+  // 供步驟四邊界驗證與自動化測試使用之安全掛鉤（不含任何金鑰或個資）
   window.__JH_CAP_APP__ = {
     renderResult: renderResult,
     show: show,
     isFinalExamMilestone: isFinalExamMilestone,
     triggerEpicClear: launchEpicPreview,
+    gradeQuiz: gradeQuiz,
+    submitQuiz: submitQuiz,
+    startQuiz: startQuiz,
+    notifyBackend: notifyBackend,
+    loadStats: loadStats,
+    loadOutbox: loadOutbox,
+    loadWrongBank: Guard.loadWrongBank,
+    openDiagModal: openDiagModal,
+    closeDiagModal: closeDiagModal,
     getHomeState: function () { return homeState; },
     resetTestState: function () {
       if (window.EpicClearOverlay && typeof window.EpicClearOverlay.close === 'function') {

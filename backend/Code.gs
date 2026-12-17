@@ -18,6 +18,10 @@ var SHEET_SUMMARY = '後台成績統計總表';
 var SHEET_OVERDUE = '未交卷異常紀錄';
 var CORE_SUBJECTS = ['國文', '英文', '數學', '自然', '社會'];
 var MAX_QUESTIONS_PER_TIER = 5;
+var MAX_SCAN_ROWS = 5000;
+var EXEC_BUDGET_MS = 240000;
+var FORMULA_PREFIX_RE = /^[\u0000-\u0020]*[=+\-@\uFF1D\uFF0B\uFF0D\t\r]/;
+var CONTROL_CHARS_RE = /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F\u202A-\u202E\u2066-\u2069]/g;
 
 var TIER_LABELS = {
   base: '基本 5 題',
@@ -66,22 +70,75 @@ var OVERDUE_HEADERS = [
   '寄信狀態'
 ];
 
-// ---------- 基礎工具（全面防除以零） ----------
+// ---------- 基礎工具（全面防除以零、防公式注入與執行預算保護） ----------
+
+function toFiniteNum_(val, fallback) {
+  var fb = (typeof fallback === 'number' && isFinite(fallback)) ? fallback : 0;
+  if (val === '' || val === null || val === undefined || typeof val === 'boolean') return fb;
+  var n = Number(val);
+  return (typeof n === 'number' && isFinite(n)) ? n : fb;
+}
+
+function clampNum_(val, minVal, maxVal, fallback) {
+  var n = toFiniteNum_(val, fallback);
+  if (typeof minVal === 'number' && n < minVal) n = minVal;
+  if (typeof maxVal === 'number' && n > maxVal) n = maxVal;
+  return n;
+}
 
 function safePct_(correct, total) {
-  var c = Number(correct) || 0;
-  var t = Number(total) || 0;
-  return t > 0 ? Math.round((c / t) * 100) : 0;
+  var c = toFiniteNum_(correct, 0);
+  var t = toFiniteNum_(total, 0);
+  if (t <= 0) return 0;
+  return clampNum_(Math.round((c / t) * 100), 0, 100, 0);
+}
+
+function safeWrongRate_(wrong, total) {
+  var w = Math.max(0, toFiniteNum_(wrong, 0));
+  var t = toFiniteNum_(total, 0);
+  if (t <= 0) return 0;
+  return clampNum_(Math.round((w / t) * 100), 0, 100, 0);
 }
 
 function safeAvg_(sum, count) {
-  var s = Number(sum) || 0;
-  var n = Number(count) || 0;
-  return n > 0 ? Math.round((s / n) * 10) / 10 : 0;
+  var s = toFiniteNum_(sum, 0);
+  var n = toFiniteNum_(count, 0);
+  if (n <= 0) return 0;
+  var avg = Math.round((s / n) * 10) / 10;
+  return isFinite(avg) ? avg : 0;
+}
+
+function stripCtrl_(str) {
+  if (str == null) return '';
+  return String(str).replace(/\r\n?/g, '\n').replace(CONTROL_CHARS_RE, '');
+}
+
+function normalizeId_(raw, fallback) {
+  if (raw === 0) return '0';
+  if (raw != null) {
+    var s = stripCtrl_(raw).trim();
+    if (s !== '') return s;
+  }
+  if (fallback === 0) return '0';
+  return fallback != null ? stripCtrl_(fallback).trim() : '';
+}
+
+function hasFormulaPrefix_(val) {
+  if (val == null || typeof val === 'number' || typeof val === 'boolean') return false;
+  var s = stripCtrl_(val);
+  return s !== '' && FORMULA_PREFIX_RE.test(s);
+}
+
+function sanitizeFormulaText_(val) {
+  if (val == null) return '';
+  var s = stripCtrl_(val);
+  if (!s) return '';
+  if (s.charAt(0) === "'") return s;
+  return FORMULA_PREFIX_RE.test(s) ? ("'" + s) : s;
 }
 
 function escHtml_(str) {
-  return String(str == null ? '' : str).replace(/[&<>"']/g, function (c) {
+  return stripCtrl_(str).replace(/[&<>"']/g, function (c) {
     return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
   });
 }
@@ -114,11 +171,49 @@ function getSpreadsheet_() {
 function getOrCreateSheet_(ss, name, headers) {
   var sheet = ss.getSheetByName(name);
   if (!sheet) sheet = ss.insertSheet(name);
-  if (headers && headers.length && sheet.getLastRow() === 0) {
-    sheet.getRange(1, 1, 1, headers.length).setValues([headers]);
-    sheet.setFrozenRows(1);
+  if (headers && headers.length) {
+    if (sheet.getLastRow() === 0) {
+      var headerRange = sheet.getRange(1, 1, 1, headers.length);
+      headerRange.setNumberFormat('@');
+      headerRange.setValues([headers]);
+      sheet.setFrozenRows(1);
+    } else {
+      // 標題列自動對齊：補齊缺漏欄位，避免欄位偏移導致查詢或去重失敗
+      var existingRow = sheet.getRange(1, 1, 1, headers.length).getValues()[0];
+      var needUpdate = false;
+      var aligned = [];
+      for (var c = 0; c < headers.length; c++) {
+        var cur = String(existingRow[c] || '').trim();
+        if (!cur) {
+          aligned.push(headers[c]);
+          needUpdate = true;
+        } else {
+          aligned.push(cur);
+        }
+      }
+      if (needUpdate) {
+        var fixRange = sheet.getRange(1, 1, 1, headers.length);
+        fixRange.setNumberFormat('@');
+        fixRange.setValues([aligned]);
+      }
+    }
   }
   return sheet;
+}
+
+function readDetailWindow_(sheet) {
+  var lastRow = sheet.getLastRow();
+  if (lastRow < 2) return { rows: [], startRow: 2, totalRows: 0, truncated: false };
+  var totalDataRows = lastRow - 1;
+  var count = Math.min(totalDataRows, MAX_SCAN_ROWS);
+  var startRow = Math.max(2, lastRow - count + 1);
+  var rows = sheet.getRange(startRow, 1, count, DETAILS_HEADERS.length).getValues();
+  return {
+    rows: rows,
+    startRow: startRow,
+    totalRows: totalDataRows,
+    truncated: totalDataRows > MAX_SCAN_ROWS
+  };
 }
 
 function formatTaipeiDate_(dateObj) {
@@ -127,6 +222,30 @@ function formatTaipeiDate_(dateObj) {
 
 function formatTaipeiDateTime_(dateObj) {
   return Utilities.formatDate(dateObj || new Date(), TIMEZONE, 'yyyy-MM-dd HH:mm:ss');
+}
+
+function normalizeSheetDate_(val) {
+  if (val instanceof Date && !isNaN(val.getTime())) {
+    return formatTaipeiDate_(val);
+  }
+  var s = stripCtrl_(val).trim();
+  if (s.charAt(0) === "'") s = s.slice(1).trim();
+  return s;
+}
+
+function normalizeSheetDateTime_(val) {
+  if (val instanceof Date && !isNaN(val.getTime())) {
+    return formatTaipeiDateTime_(val);
+  }
+  var s = stripCtrl_(val).trim();
+  if (s.charAt(0) === "'") s = s.slice(1).trim();
+  return s;
+}
+
+function normalizeStoredId_(val) {
+  var s = normalizeId_(val, '');
+  if (s.charAt(0) === "'") s = s.slice(1).trim();
+  return s;
 }
 
 function getTaipeiWeekdaySubject_(dateObj) {
@@ -144,9 +263,11 @@ function jsonOutput_(obj) {
 // ---------- 彙整四大統計資料引擎 ----------
 
 function computeAllStats_(ss) {
+  var startedAt = Date.now();
   var detailSheet = getOrCreateSheet_(ss, SHEET_DETAILS, DETAILS_HEADERS);
-  var lastRow = detailSheet.getLastRow();
-  var rows = lastRow >= 2 ? detailSheet.getRange(2, 1, lastRow - 1, DETAILS_HEADERS.length).getValues() : [];
+  var win = readDetailWindow_(detailSheet);
+  var rows = win.rows;
+  var budgetReached = false;
 
   var dailyMap = {};
   var subjectMap = {};
@@ -163,19 +284,23 @@ function computeAllStats_(ss) {
   var recentWrongs = [];
 
   for (var i = 0; i < rows.length; i++) {
+    if ((i & 63) === 0 && (Date.now() - startedAt) > EXEC_BUDGET_MS) {
+      budgetReached = true;
+      break;
+    }
     var r = rows[i];
-    var dateStr = String(r[1] || '').trim();
+    var dateStr = normalizeSheetDate_(r[1]);
     if (!dateStr) continue;
-    var submittedAt = String(r[2] || '').trim();
-    var studentName = String(r[3] || '考生').trim();
-    var weekdaySubj = String(r[6] || r[7] || '').trim();
-    var subject = String(r[7] || weekdaySubj || '').trim();
-    var tierKey = String(r[8] || 'base').trim().toLowerCase();
+    var submittedAt = normalizeSheetDateTime_(r[2]);
+    var studentName = stripCtrl_(r[3] || '考生').trim();
+    var weekdaySubj = stripCtrl_(r[6] || r[7] || '').trim();
+    var subject = stripCtrl_(r[7] || weekdaySubj || '').trim();
+    var tierKey = stripCtrl_(r[8] || 'base').trim().toLowerCase();
     if (!tierMap[tierKey]) tierKey = 'base';
-    var qCount = Number(r[10]) || 0;
-    var cCount = Number(r[11]) || 0;
-    var score = Number(r[12]) || 0;
-    var wrongJson = String(r[16] || '').trim();
+    var qCount = Math.max(0, Math.floor(toFiniteNum_(r[10], 0)));
+    var cCount = clampNum_(Math.floor(toFiniteNum_(r[11], 0)), 0, qCount, 0);
+    var score = clampNum_(toFiniteNum_(r[12], 0), 0, 100, 0);
+    var wrongJson = stripCtrl_(r[16]).trim();
 
     // 區塊 A：每日戰報
     if (!dailyMap[dateStr]) {
@@ -264,25 +389,31 @@ function computeAllStats_(ss) {
 
   var subjectList = CORE_SUBJECTS.map(function (s) {
     var sm = subjectMap[s];
+    var wrongCnt = Math.max(0, sm.total - sm.correct);
     return {
       subject: s,
       attempts: sm.attempts,
       total: sm.total,
       correct: sm.correct,
+      wrong: wrongCnt,
       avgScore: safeAvg_(sm.scoreSum, sm.attempts),
-      accuracyRate: safePct_(sm.correct, sm.total)
+      accuracyRate: safePct_(sm.correct, sm.total),
+      wrongRate: safeWrongRate_(wrongCnt, sm.total)
     };
   });
 
   var tierList = ['base', 'easy', 'medium', 'hard'].map(function (k) {
     var tm = tierMap[k];
+    var wrongCnt = Math.max(0, tm.total - tm.correct);
     return {
       key: tm.key,
       label: tm.label,
       attempts: tm.attempts,
       total: tm.total,
       correct: tm.correct,
-      passRate: safePct_(tm.correct, tm.total)
+      wrong: wrongCnt,
+      passRate: safePct_(tm.correct, tm.total),
+      wrongRate: safeWrongRate_(wrongCnt, tm.total)
     };
   });
 
@@ -293,6 +424,10 @@ function computeAllStats_(ss) {
   }).slice(0, 10);
 
   return {
+    sheetName: SHEET_DETAILS,
+    scannedRows: rows.length,
+    totalRows: win.totalRows,
+    truncated: win.truncated || budgetReached,
     todayStr: formatTaipeiDate_(new Date()),
     nowStr: formatTaipeiDateTime_(new Date()),
     todaySubject: getTaipeiWeekdaySubject_(new Date()),
@@ -302,6 +437,92 @@ function computeAllStats_(ss) {
     tierList: tierList,
     topWrongTopics: topWrongTopics,
     recentWrongs: recentWrongs.slice(-10).reverse()
+  };
+}
+
+function queryStudentRecords_(ss, params) {
+  var startedAt = Date.now();
+  var sheet = getOrCreateSheet_(ss, SHEET_DETAILS, DETAILS_HEADERS);
+  var win = readDetailWindow_(sheet);
+  var rows = win.rows;
+  var filterStudentId = normalizeId_(params && (params.studentId || params.student_id || params.student), '');
+  var filterDate = stripCtrl_(params && params.date).trim();
+  var filterSubject = stripCtrl_(params && params.subject).trim();
+  var filterSubId = normalizeId_(params && params.submissionId, '');
+  var limit = clampNum_(Math.floor(toFiniteNum_(params && params.limit, 50)), 1, 100, 50);
+
+  var records = [];
+  var wrongs = [];
+  for (var i = rows.length - 1; i >= 0; i--) {
+    if ((i & 63) === 0 && (Date.now() - startedAt) > EXEC_BUDGET_MS) break;
+    var r = rows[i];
+    var subId = normalizeStoredId_(r[0]);
+    if (!subId) continue;
+    var dateStr = normalizeSheetDate_(r[1]);
+    var stuId = normalizeStoredId_(r[4]);
+    var subj = stripCtrl_(r[7] || r[6] || '').trim();
+    if (filterSubId && subId !== filterSubId) continue;
+    if (filterStudentId && stuId !== filterStudentId) continue;
+    if (filterDate && dateStr !== filterDate) continue;
+    if (filterSubject && subj !== filterSubject) continue;
+
+    var qCount = Math.max(0, Math.floor(toFiniteNum_(r[10], 0)));
+    var cCount = clampNum_(Math.floor(toFiniteNum_(r[11], 0)), 0, qCount, 0);
+    var score = clampNum_(toFiniteNum_(r[12], 0), 0, 100, 0);
+    var parsedWrongs = [];
+    var wrongJson = stripCtrl_(r[16]).trim();
+    if (wrongJson) {
+      try {
+        var arr = JSON.parse(wrongJson);
+        if (Array.isArray(arr)) {
+          for (var w = 0; w < arr.length; w++) {
+            var it = arr[w] || {};
+            var normW = {
+              submissionId: subId,
+              date: dateStr,
+              id: normalizeId_(it.id != null ? it.id : it.qid, 'W-' + (w + 1)),
+              subject: stripCtrl_(it.subject || subj || '綜合').trim(),
+              topic: stripCtrl_(it.topic || it.chapter || '核心觀念').trim(),
+              question: stripCtrl_(it.question || '').trim(),
+              studentAnswer: stripCtrl_(it.studentAnswer || '未作答').trim(),
+              correctAnswer: stripCtrl_(it.correctAnswer || it.answer || '').trim()
+            };
+            parsedWrongs.push(normW);
+            if (wrongs.length < limit) wrongs.push(normW);
+          }
+        }
+      } catch (e) {}
+    }
+    if (records.length < limit) {
+      records.push({
+        submissionId: subId,
+        date: dateStr,
+        submittedAt: normalizeSheetDateTime_(r[2]),
+        studentName: stripCtrl_(r[3] || '考生').trim(),
+        studentId: stuId,
+        grade: stripCtrl_(r[5] || '八').trim(),
+        weekdaySubject: stripCtrl_(r[6]).trim(),
+        subject: subj,
+        tier: stripCtrl_(r[8] || 'base').trim().toLowerCase(),
+        tierLabel: stripCtrl_(r[9]).trim(),
+        totalCount: qCount,
+        correctCount: cCount,
+        score: score,
+        accuracyRate: safePct_(cCount, qCount),
+        wrongRate: safeWrongRate_(Math.max(0, qCount - cCount), qCount),
+        wrongCount: parsedWrongs.length,
+        wrongQuestions: parsedWrongs
+      });
+    }
+    if (records.length >= limit && wrongs.length >= limit) break;
+  }
+
+  return {
+    sheetName: SHEET_DETAILS,
+    totalRows: win.totalRows,
+    scannedRows: rows.length,
+    records: records,
+    wrongs: wrongs
   };
 }
 
@@ -353,31 +574,87 @@ function rebuildAdminSummarySheet_(ss) {
     });
   }
 
-  sheet.getRange(1, 1, out.length, 6).setValues(out);
+  var safeOut = out.map(function (row) {
+    return row.map(function (cell) {
+      return typeof cell === 'string' ? sanitizeFormulaText_(cell) : cell;
+    });
+  });
+  var sumRange = sheet.getRange(1, 1, safeOut.length, 6);
+  sumRange.setNumberFormat('@');
+  sumRange.setValues(safeOut);
   SpreadsheetApp.flush();
   return stats;
 }
 
-// ---------- Web App 進入點：doGet(e) 後台 HTML 統計看板 ＋ JSON 模式 ----------
+// ---------- Web App 進入點：doGet(e) 後台成績／錯題查詢 API ＋ HTML 統計看板 ----------
 
 function doGet(e) {
+  var params = (e && e.parameter) ? e.parameter : {};
+  var action = String(params.action || '').trim().toLowerCase();
+  var fmt = String(params.format || '').trim().toLowerCase();
+  var expectedToken = getProp_('API_TOKEN', '');
+
+  if (action === 'records' || action === 'wrongs' || action === 'stats' || action === 'dryrun' || fmt === 'json') {
+    if (expectedToken && String(params.token || '').trim() !== expectedToken) {
+      return jsonOutput_({ ok: false, error: '未授權的存取權杖 (token)' });
+    }
+    try {
+      var ssApi = getSpreadsheet_();
+      if (action === 'records') {
+        var qRec = queryStudentRecords_(ssApi, params);
+        return jsonOutput_({
+          ok: true,
+          action: 'records',
+          sheetName: qRec.sheetName,
+          totalRows: qRec.totalRows,
+          records: qRec.records
+        });
+      }
+      if (action === 'wrongs') {
+        var qWr = queryStudentRecords_(ssApi, params);
+        var stWr = computeAllStats_(ssApi);
+        return jsonOutput_({
+          ok: true,
+          action: 'wrongs',
+          sheetName: qWr.sheetName,
+          totalRows: qWr.totalRows,
+          wrongs: qWr.wrongs,
+          topWrongTopics: stWr.topWrongTopics
+        });
+      }
+      if (action === 'dryrun') {
+        var dryRes = handleExamSubmitted_({
+          dryRun: true,
+          submissionId: params.submissionId || 'dry-get-check',
+          totalCount: params.totalCount != null ? Number(params.totalCount) : 0,
+          correctCount: params.correctCount != null ? Number(params.correctCount) : 0,
+          studentName: params.studentName || '＝1＋1',
+          wrongQuestions: [{ id: '101', subject: '數學', topic: '－50', question: '＝1＋1', studentAnswer: '－50', correctAnswer: 'A' }]
+        });
+        return jsonOutput_(dryRes);
+      }
+      var statsJson = computeAllStats_(ssApi);
+      return jsonOutput_({
+        ok: true,
+        service: 'jh-cap-exam-backend',
+        sheetName: SHEET_DETAILS,
+        timezone: TIMEZONE,
+        today: statsJson.todayStr,
+        now: statsJson.nowStr,
+        todaySubject: statsJson.todaySubject,
+        todayBaseDone: !!(statsJson.todayRecord && statsJson.todayRecord.baseDone),
+        subjectList: statsJson.subjectList,
+        tierList: statsJson.tierList,
+        topWrongTopics: statsJson.topWrongTopics,
+        recentWrongs: statsJson.recentWrongs
+      });
+    } catch (apiErr) {
+      return jsonOutput_({ ok: false, error: apiErr && apiErr.message ? apiErr.message : String(apiErr) });
+    }
+  }
+
   var ss = getSpreadsheet_();
   var stats = computeAllStats_(ss);
-  var fmt = (e && e.parameter && String(e.parameter.format || '').toLowerCase()) || '';
-  if (fmt === 'json') {
-    return jsonOutput_({
-      ok: true,
-      service: 'jh-cap-exam-backend',
-      timezone: TIMEZONE,
-      today: stats.todayStr,
-      now: stats.nowStr,
-      todaySubject: stats.todaySubject,
-      todayBaseDone: !!(stats.todayRecord && stats.todayRecord.baseDone),
-      subjectList: stats.subjectList,
-      tierList: stats.tierList,
-      topWrongTopics: stats.topWrongTopics
-    });
-  }
 
   var tr = stats.todayRecord;
   var todayDone = !!(tr && tr.baseDone);
@@ -476,11 +753,25 @@ function doPost(e) {
       return jsonOutput_({ ok: false, error: '未授權的存取權杖 (token)' });
     }
 
+    var act = String(data.action || '').trim().toLowerCase();
     var eventType = String(data.eventType || '').trim().toUpperCase();
     if (!eventType) {
-      var act = String(data.action || '').trim().toLowerCase();
-      if (act === 'notify_submit' || act === 'submit') eventType = 'EXAM_SUBMITTED';
-      else if (act === 'overdue_alert') eventType = 'OVERDUE_2100_ALERT';
+      if (act === 'notify_submit') {
+        eventType = 'EXAM_SUBMITTED';
+      } else if (act === 'submit') {
+        // 防舊版未帶分數與錯題的 action='submit' 提前佔用 submissionId 寫成 0 分
+        var hasSummaryScore = (data.score != null) || (data.totalCount != null) || (data.questionCount != null);
+        if (!hasSummaryScore) {
+          return jsonOutput_({
+            ok: false,
+            error: 'INCOMPLETE_SUBMIT_PAYLOAD_USE_NOTIFY_SUBMIT',
+            message: '請改用完整 EXAM_SUBMITTED / notify_submit 單次送出，避免覆寫 0 分'
+          });
+        }
+        eventType = 'EXAM_SUBMITTED';
+      } else if (act === 'overdue_alert') {
+        eventType = 'OVERDUE_2100_ALERT';
+      }
     }
 
     if (eventType === 'EXAM_SUBMITTED') {
@@ -503,58 +794,111 @@ function doPost(e) {
 // ---------- 核心事件 1：交卷立即寫明細、更新統計總表並寄信 ----------
 
 function handleExamSubmitted_(data) {
+  var isDryRun = !!(data && (data.dryRun === true || String(data.dryRun || '').toLowerCase() === 'true'));
   var ss = getSpreadsheet_();
   var sheet = getOrCreateSheet_(ss, SHEET_DETAILS, DETAILS_HEADERS);
 
-  var todayStr = String(data.date || formatTaipeiDate_(new Date())).trim();
-  var submissionId = String(data.submissionId || data.request_id || ('sub-' + Date.now())).trim();
+  var todayStr = stripCtrl_(data.date || formatTaipeiDate_(new Date())).trim();
+  var submissionId = normalizeId_(data.submissionId != null ? data.submissionId : data.request_id, 'sub-' + Date.now());
 
-  // 依 submissionId 去重（A 欄）
+  // 依 submissionId 去重（A 欄，含掃描上限保護）
+  var normalizedSubKey = normalizeStoredId_(submissionId);
   var lastRow = sheet.getLastRow();
+  var isDuplicate = false;
+  var duplicateRow = -1;
   if (lastRow >= 2) {
-    var existingIds = sheet.getRange(2, 1, lastRow - 1, 1).getValues();
+    var scanCount = Math.min(lastRow - 1, MAX_SCAN_ROWS);
+    var scanStart = Math.max(2, lastRow - scanCount + 1);
+    var existingIds = sheet.getRange(scanStart, 1, scanCount, 1).getValues();
     for (var i = 0; i < existingIds.length; i++) {
-      if (String(existingIds[i][0]).trim() === submissionId) {
-        return {
-          ok: true,
-          eventType: 'EXAM_SUBMITTED',
-          duplicate: true,
-          submissionId: submissionId,
-          row: i + 2,
-          message: '此 submissionId 已紀錄，略過重複寫入與寄信'
-        };
+      if (normalizeStoredId_(existingIds[i][0]) === normalizedSubKey) {
+        isDuplicate = true;
+        duplicateRow = scanStart + i;
+        break;
       }
     }
   }
 
-  var submittedAt = String(data.submittedAt || formatTaipeiDateTime_(new Date())).trim();
-  var studentName = String(data.studentName || data.student_name || '考生').trim();
-  var studentId = String(data.studentId || data.student_id || '').trim();
-  var grade = String(data.grade || '八').trim();
-  var weekdaySubject = String(data.weekdaySubject || data.subject || getTaipeiWeekdaySubject_(new Date())).trim();
-  var subject = String(data.subject || weekdaySubject).trim();
-  var tier = String(data.tier || 'base').trim().toLowerCase();
+  var escapedFields = [];
+  function guardCell_(fieldName, rawVal) {
+    var s = stripCtrl_(rawVal).trim();
+    if (hasFormulaPrefix_(s)) escapedFields.push(fieldName);
+    return sanitizeFormulaText_(s);
+  }
+
+  var submittedAt = guardCell_('submittedAt', data.submittedAt || formatTaipeiDateTime_(new Date()));
+  var studentName = guardCell_('studentName', data.studentName || data.student_name || '考生');
+  var studentId = guardCell_('studentId', data.studentId || data.student_id || '');
+  var grade = guardCell_('grade', data.grade || '八');
+  var weekdaySubject = guardCell_('weekdaySubject', data.weekdaySubject || data.subject || getTaipeiWeekdaySubject_(new Date()));
+  var subject = guardCell_('subject', data.subject || weekdaySubject);
+  var tier = stripCtrl_(data.tier || 'base').trim().toLowerCase();
   if (!TIER_LABELS[tier]) tier = 'base';
-  var tierLabel = String(data.tierLabel || TIER_LABELS[tier]).trim();
+  var tierLabel = guardCell_('tierLabel', data.tierLabel || TIER_LABELS[tier]);
 
-  var rawCount = Number(data.questionCount != null ? data.questionCount : (data.totalCount != null ? data.totalCount : 0));
-  var totalCount = Math.max(0, Math.min(MAX_QUESTIONS_PER_TIER, rawCount));
-  var correctCount = Math.max(0, Math.min(totalCount, Number(data.correctCount || 0)));
-  var score = Number(data.score != null ? data.score : safePct_(correctCount, totalCount));
+  var rawCount = toFiniteNum_(data.questionCount != null ? data.questionCount : (data.totalCount != null ? data.totalCount : 0), 0);
+  var totalCount = clampNum_(Math.floor(rawCount), 0, MAX_QUESTIONS_PER_TIER, 0);
+  var correctCount = clampNum_(Math.floor(toFiniteNum_(data.correctCount, 0)), 0, totalCount, 0);
+  var wrongCount = Math.max(0, totalCount - correctCount);
   var accuracyRate = safePct_(correctCount, totalCount);
-  var wrongList = Array.isArray(data.wrongQuestions) ? data.wrongQuestions : [];
+  var wrongRate = safeWrongRate_(wrongCount, totalCount);
+  var score = clampNum_(data.score != null ? toFiniteNum_(data.score, accuracyRate) : accuracyRate, 0, 100, accuracyRate);
 
+  var rawWrongList = Array.isArray(data.wrongQuestions) ? data.wrongQuestions.slice(0, 20) : [];
+  var wrongList = [];
   var wrongSummaryLines = [];
-  for (var w = 0; w < wrongList.length; w++) {
-    var item = wrongList[w] || {};
+  for (var w = 0; w < rawWrongList.length; w++) {
+    var item = rawWrongList[w] || {};
+    var cleanItem = {
+      id: guardCell_('wrongQuestions[' + w + '].id', normalizeId_(item.id != null ? item.id : item.qid, 'W-' + (w + 1))),
+      subject: guardCell_('wrongQuestions[' + w + '].subject', item.subject || subject),
+      topic: guardCell_('wrongQuestions[' + w + '].topic', item.topic || item.chapter || '核心觀念'),
+      question: guardCell_('wrongQuestions[' + w + '].question', stripCtrl_(item.question || '').slice(0, 140)),
+      studentAnswer: guardCell_('wrongQuestions[' + w + '].studentAnswer', item.studentAnswer || '未作答'),
+      correctAnswer: guardCell_('wrongQuestions[' + w + '].correctAnswer', item.correctAnswer || item.answer || '')
+    };
+    wrongList.push(cleanItem);
     wrongSummaryLines.push(
-      (w + 1) + '. [' + (item.subject || subject) + '／' + (item.topic || '核心觀念') + '] ' +
-      String(item.question || '').slice(0, 80) +
-      '（錯選：' + (item.studentAnswer || '未作答') + '｜正解：' + (item.correctAnswer || '') + '）'
+      (w + 1) + '. [' + cleanItem.subject + '／' + cleanItem.topic + '] ' +
+      cleanItem.question.slice(0, 80) +
+      '（錯選：' + cleanItem.studentAnswer + '｜正解：' + cleanItem.correctAnswer + '）'
     );
   }
-  var wrongSummaryText = wrongSummaryLines.length ? wrongSummaryLines.join('\n') : '無錯題（全對！）';
-  var wrongJsonText = JSON.stringify(wrongList).slice(0, 30000);
+  var wrongSummaryText = sanitizeFormulaText_(wrongSummaryLines.length ? wrongSummaryLines.join('\n') : '無錯題（全對！）');
+  var wrongJsonText = sanitizeFormulaText_(JSON.stringify(wrongList).slice(0, 30000));
+
+  if (isDryRun) {
+    return {
+      ok: true,
+      dryRun: true,
+      eventType: 'EXAM_SUBMITTED',
+      sheetName: SHEET_DETAILS,
+      duplicate: isDuplicate,
+      wouldWriteRow: !isDuplicate,
+      rowsDelta: 0,
+      existingRow: duplicateRow,
+      submissionId: submissionId,
+      totalCount: totalCount,
+      correctCount: correctCount,
+      wrongCount: wrongList.length,
+      score: score,
+      accuracyRate: accuracyRate,
+      wrongRate: wrongRate,
+      escapedFields: escapedFields
+    };
+  }
+
+  if (isDuplicate) {
+    return {
+      ok: true,
+      eventType: 'EXAM_SUBMITTED',
+      sheetName: SHEET_DETAILS,
+      duplicate: true,
+      submissionId: submissionId,
+      row: duplicateRow,
+      message: '此 submissionId 已紀錄，略過重複寫入與寄信'
+    };
+  }
 
   var mailStatus = '未設定管理者信箱';
   var adminEmail = getAdminEmail_();
@@ -570,13 +914,13 @@ function handleExamSubmitted_(data) {
         '• 考生資訊：' + studentName + '（' + grade + '年級）',
         '• 當日輪替科目：' + weekdaySubject,
         '• 挑戰層次：' + tierLabel + '（' + tier + '）',
-        '• 測驗成績：' + score + ' 分（答對 ' + correctCount + ' / ' + totalCount + ' 題，答對率 ' + accuracyRate + '%）',
+        '• 測驗成績：' + score + ' 分（答對 ' + correctCount + ' / ' + totalCount + ' 題，答對率 ' + accuracyRate + '%，答錯率 ' + wrongRate + '%）',
         '• 錯題數量：' + wrongList.length + ' 題',
         '',
         '--- 錯題摘要 ---',
         wrongSummaryText,
         '',
-        '（後台「後台成績統計總表」與網頁統計看板已同步更新）'
+        '（後台「' + SHEET_SUMMARY + '」與網頁統計看板已同步更新）'
       ].join('\n');
       MailApp.sendEmail(adminEmail, mailSubject, mailBody);
       mailStatus = '已寄信 (' + formatTaipeiDateTime_(new Date()) + ')';
@@ -586,8 +930,8 @@ function handleExamSubmitted_(data) {
   }
 
   var rowValues = [[
-    submissionId,
-    todayStr,
+    sanitizeFormulaText_(submissionId),
+    sanitizeFormulaText_(todayStr),
     submittedAt,
     studentName,
     studentId,
@@ -603,7 +947,7 @@ function handleExamSubmitted_(data) {
     wrongList.length,
     wrongSummaryText,
     wrongJsonText,
-    mailStatus
+    sanitizeFormulaText_(mailStatus)
   ]];
 
   var targetRow = Math.max(2, sheet.getLastRow() + 1);
@@ -617,10 +961,15 @@ function handleExamSubmitted_(data) {
   return {
     ok: true,
     eventType: 'EXAM_SUBMITTED',
+    sheetName: SHEET_DETAILS,
     duplicate: false,
     submissionId: submissionId,
     tier: tier,
     row: targetRow,
+    score: score,
+    accuracyRate: accuracyRate,
+    wrongRate: wrongRate,
+    wrongCount: wrongList.length,
     mailStatus: mailStatus
   };
 }
@@ -630,11 +979,13 @@ function handleExamSubmitted_(data) {
 function hasBaseSubmissionForDate_(sheet, dateStr) {
   var lastRow = sheet.getLastRow();
   if (lastRow < 2) return false;
+  var scanCount = Math.min(lastRow - 1, MAX_SCAN_ROWS);
+  var scanStart = Math.max(2, lastRow - scanCount + 1);
   // B 欄=日期, I 欄=層次代碼 (col 2..9)
-  var vals = sheet.getRange(2, 2, lastRow - 1, 8).getDisplayValues();
-  for (var i = 0; i < vals.length; i++) {
-    var rowDate = String(vals[i][0] || '').trim();
-    var rowTier = String(vals[i][7] || '').trim().toLowerCase();
+  var vals = sheet.getRange(scanStart, 2, scanCount, 8).getDisplayValues();
+  for (var i = vals.length - 1; i >= 0; i--) {
+    var rowDate = stripCtrl_(vals[i][0]).trim();
+    var rowTier = stripCtrl_(vals[i][7]).trim().toLowerCase();
     if (rowDate === dateStr && (rowTier === 'base' || rowTier === '')) {
       return true;
     }
@@ -712,7 +1063,14 @@ function handleOverdueAlert_(dateStr, sourceLabel, studentName, detailMsg) {
   var targetRow = Math.max(2, overdueSheet.getLastRow() + 1);
   var range = overdueSheet.getRange(targetRow, 1, 1, OVERDUE_HEADERS.length);
   range.setNumberFormat('@');
-  range.setValues([[dateStr, nowStr, sourceLabel, studentName || '考生', detailMsg, mailStatus]]);
+  range.setValues([[
+    sanitizeFormulaText_(dateStr),
+    sanitizeFormulaText_(nowStr),
+    sanitizeFormulaText_(sourceLabel),
+    sanitizeFormulaText_(studentName || '考生'),
+    sanitizeFormulaText_(detailMsg),
+    sanitizeFormulaText_(mailStatus)
+  ]]);
   SpreadsheetApp.flush();
 
   return {

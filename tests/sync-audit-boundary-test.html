@@ -1,0 +1,367 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>jh-cap-exam｜交卷同步、錯題鏈與防崩潰邊界測試（Test 1～Test 6）</title>
+<style>
+  body { font-family: system-ui, -apple-system, "Noto Sans TC", sans-serif; margin: 0; padding: 16px; background: #0f172a; color: #f8fafc; }
+  .wrap { max-width: 920px; margin: 0 auto; }
+  h1 { font-size: 19px; margin: 0 0 8px; color: #38bdf8; }
+  p { margin: 4px 0 12px; color: #cbd5e1; font-size: 13.5px; line-height: 1.55; }
+  .bar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+  button { padding: 10px 16px; min-height: 44px; border: none; border-radius: 10px; background: #2563eb; color: #fff; font-weight: 800; font-size: 14px; cursor: pointer; }
+  button:disabled { opacity: .55; cursor: default; }
+  .pill { padding: 6px 12px; border-radius: 999px; font-size: 13px; font-weight: 800; background: #1e293b; border: 1px solid #475569; }
+  .pill.ok { background: #052e16; border-color: #22c55e; color: #bbf7d0; }
+  .pill.err { background: #450a0a; border-color: #ef4444; color: #fecaca; }
+  .log { margin-top: 14px; display: flex; flex-direction: column; gap: 8px; }
+  .item { padding: 10px 12px; border-radius: 10px; font-size: 13px; line-height: 1.55; border: 1px solid #334155; background: #1e293b; }
+  .item.pass { border-color: #22c55e; background: #052e16; color: #dcfce7; }
+  .item.fail { border-color: #ef4444; background: #450a0a; color: #fee2e2; }
+  .frame-box { margin-top: 14px; border: 2px solid #334155; border-radius: 12px; overflow: auto; background: #020617; padding: 8px; }
+  iframe { display: block; width: 100%; height: 560px; border: none; background: #fff; border-radius: 8px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>🩺 jh-cap-exam 同步稽核與錯題解析邊界驗證（Test 1～Test 6）</h1>
+  <p>必測項目：<strong>Test 1</strong>（零作答分母防護：attempts＝0, wrong＝0 不出 NaN/Infinity）、<strong>Test 2</strong>（重複 ID 與公式注入 ＝1＋1、－50 `--dry-run` 攔截且正式列數不變）、<strong>Test 3</strong>（模擬 localStorage 拋出 QuotaExceededError 自動退避 memoryStore，交卷與錯題解析不中斷、不白屏）、<strong>Test 4</strong>（單一完整 POST 防撞車 ＋ 非 JSON HTML 回應不誤判成功並進入待補傳佇列）、<strong>Test 5</strong>（題號 String(id).trim() 與數字 0 對齊、URL ?/& 拼接、零寫死金鑰與零個資診斷日誌）、<strong>Test 6</strong>（全程零執行期／主控台報錯）。</p>
+  <div class="bar">
+    <button id="btn-run" type="button">▶ 開始執行全部同步與錯題邊界驗證</button>
+    <span id="summary-pill" class="pill">待執行</span>
+  </div>
+  <div id="log" class="log"></div>
+  <div class="frame-box">
+    <iframe id="app-frame" src="../index.html" title="jh-cap-exam 同步測試視窗"></iframe>
+  </div>
+</div>
+
+<script>
+(function () {
+  'use strict';
+  var logEl = document.getElementById('log');
+  var runBtn = document.getElementById('btn-run');
+  var summaryPill = document.getElementById('summary-pill');
+  var frame = document.getElementById('app-frame');
+
+  function wait(ms) { return new Promise(function (resolve) { setTimeout(resolve, ms); }); }
+
+  async function runAll() {
+    runBtn.disabled = true;
+    logEl.innerHTML = '';
+    summaryPill.className = 'pill';
+    summaryPill.textContent = '執行中…';
+
+    var cases = [];
+    function record(id, ok, title, detail) {
+      cases.push({ id: id, ok: !!ok, title: title, detail: detail });
+      var div = document.createElement('div');
+      div.className = 'item ' + (ok ? 'pass' : 'fail');
+      var strong = document.createElement('strong');
+      strong.textContent = (ok ? '✅ PASS [' : '❌ FAIL [') + id + '] ' + title;
+      div.appendChild(strong);
+      div.appendChild(document.createElement('br'));
+      div.appendChild(document.createTextNode(String(detail || '')));
+      logEl.appendChild(div);
+    }
+
+    var win = null;
+    var doc = null;
+    var runtimeErrors = [];
+    var consoleErrors = [];
+    var origConsoleErr = null;
+    var origFetch = null;
+
+    try {
+      if (window.location && window.location.protocol === 'file:') {
+        record('ENV', false, '請透過本機 HTTP 伺服器開啟測試頁', 'file:// 同源限制會阻擋存取 iframe；請於 Termux 執行 python3 -m http.server 8080 後開啟 http://127.0.0.1:8080/tests/sync-audit-boundary-test.html');
+        summaryPill.className = 'pill err';
+        summaryPill.textContent = '❌ 需改用 HTTP 開啟';
+        return;
+      }
+
+      for (var w = 0; w < 40; w++) {
+        win = frame.contentWindow;
+        doc = frame.contentDocument;
+        if (win && doc && doc.readyState === 'complete' && win.__JH_CAP_APP__ && win.ExamSyncGuard) break;
+        await wait(120);
+      }
+      if (!win || !win.__JH_CAP_APP__ || !win.ExamSyncGuard) {
+        throw new Error('無法載入 index.html 或 ExamSyncGuard 模組');
+      }
+
+      var G = win.ExamSyncGuard;
+      var App = win.__JH_CAP_APP__;
+
+      win.addEventListener('error', function (ev) {
+        runtimeErrors.push(ev && ev.message ? ev.message : 'window.error');
+      });
+      win.addEventListener('unhandledrejection', function (ev) {
+        runtimeErrors.push(ev && ev.reason ? String(ev.reason) : 'unhandledrejection');
+      });
+      origConsoleErr = win.console && win.console.error;
+      if (win.console) {
+        win.console.error = function () {
+          consoleErrors.push(Array.prototype.slice.call(arguments).join(' '));
+          if (typeof origConsoleErr === 'function') origConsoleErr.apply(win.console, arguments);
+        };
+      }
+
+      // ================================================================
+      // Test 1：零作答分母防護測試（attempts = 0, wrong = 0）
+      // ================================================================
+      var pct0 = G.safePct(0, 0);
+      var wrongRate0 = G.safeWrongRate(0, 0);
+      var avg0 = G.safeAvg(0, 0);
+      var pctInf = G.safePct(Infinity, 5);
+      var emptyGrade = App.gradeQuiz({ questions: [], results: {}, submissionId: 'zero-test' }, { score: NaN, total: Infinity });
+      var emptyJson = JSON.stringify({ pct0: pct0, wrongRate0: wrongRate0, avg0: avg0, score: emptyGrade.score, acc: emptyGrade.accuracyRate, wr: emptyGrade.wrongRate });
+      var passT1 = typeof pct0 === 'number' && isFinite(pct0) && pct0 >= 0 &&
+        typeof wrongRate0 === 'number' && isFinite(wrongRate0) && wrongRate0 >= 0 &&
+        typeof avg0 === 'number' && isFinite(avg0) && avg0 >= 0 &&
+        isFinite(pctInf) &&
+        isFinite(emptyGrade.score) && isFinite(emptyGrade.accuracyRate) && isFinite(emptyGrade.wrongRate) &&
+        emptyJson.indexOf('null') < 0 && emptyJson.indexOf('NaN') < 0 && emptyJson.indexOf('Infinity') < 0;
+      record('Test 1', passT1, '零作答分母防護（attempts＝0, wrong＝0 不得產生 NaN／Infinity）',
+        'safePct(0,0)=' + pct0 + ', safeWrongRate(0,0)=' + wrongRate0 + ', safeAvg(0,0)=' + avg0 + ', gradeQuiz([])=' + emptyJson);
+
+      // ================================================================
+      // Test 2：重複 ID 與公式注入 --dry-run 攔截測試
+      // ================================================================
+      var mockFormalRows = ['sub-dup-001', 'sub-dup-002'];
+      var rowCountBefore = mockFormalRows.length;
+      var dryDup = G.dryRunSubmission({
+        submissionId: '  sub-dup-001  ',
+        totalCount: 5,
+        correctCount: 3,
+        score: 60,
+        studentName: '＝1＋1',
+        subject: '數學',
+        wrongQuestions: [
+          { id: ' 101 ', subject: '數學', topic: '－50', question: '=1+1', studentAnswer: '－50', correctAnswer: 'A' },
+          { id: 0, subject: '數學', topic: '+SUM(A1:A2)', question: '@HYPERLINK("http://x")', studentAnswer: '-50', correctAnswer: 'B' }
+        ]
+      }, mockFormalRows);
+      var escFullEq = G.escapeFormulaText('＝1＋1');
+      var escFullMin = G.escapeFormulaText('－50');
+      var escAsciiEq = G.escapeFormulaText('=1+1');
+      var escAsciiMin = G.escapeFormulaText('-50');
+      var passT2 = dryDup.dryRun === true &&
+        dryDup.duplicate === true &&
+        dryDup.wouldWriteRow === false &&
+        dryDup.rowsDelta === 0 &&
+        mockFormalRows.length === rowCountBefore &&
+        escFullEq === "'＝1＋1" &&
+        escFullMin === "'－50" &&
+        escAsciiEq === "'=1+1" &&
+        escAsciiMin === "'-50" &&
+        dryDup.escapedFields.length >= 4 &&
+        dryDup.sanitizedPayload.studentName === "'＝1＋1" &&
+        dryDup.sanitizedPayload.wrongQuestions[0].studentAnswer === "'－50" &&
+        dryDup.sanitizedPayload.wrongQuestions[1].id === '0';
+      record('Test 2', passT2, '重複 ID 與公式注入 --dry-run 攔截（正式表列數不變）',
+        'duplicate=' + dryDup.duplicate + ', wouldWriteRow=' + dryDup.wouldWriteRow + ', rowsDelta=' + dryDup.rowsDelta +
+        ', rowsBefore/After=' + rowCountBefore + '/' + mockFormalRows.length + ', escapedFields=' + dryDup.escapedFields.join(',') +
+        ', sample=' + escFullEq + ' / ' + escFullMin);
+
+      // ================================================================
+      // Test 3：localStorage QuotaExceededError 退避至 memoryStore 測試
+      // ================================================================
+      var quotaAdapter = {
+        getItem: function () { return null; },
+        setItem: function () {
+          var err = new Error('QuotaExceededError: simulated storage full');
+          err.name = 'QuotaExceededError';
+          throw err;
+        },
+        removeItem: function () {}
+      };
+      origFetch = win.fetch;
+      var capturedPosts = [];
+      win.fetch = function (url, opts) {
+        var reqUrl = String(url || '');
+        var method = String((opts && opts.method) || 'GET').toUpperCase();
+        if (method === 'POST') {
+          capturedPosts.push({ url: reqUrl, opts: opts || {} });
+          return Promise.resolve({
+            ok: true,
+            status: 200,
+            text: function () { return Promise.resolve(JSON.stringify({ ok: true, eventType: 'EXAM_SUBMITTED', duplicate: false, row: 99 })); }
+          });
+        }
+        if (reqUrl.indexOf('action=check') >= 0) {
+          var isQ1 = reqUrl.indexOf('question_id=201') >= 0 || reqUrl.indexOf('question_id=%20201') >= 0;
+          var expectedAns = isQ1 ? 'A' : 'B';
+          var matched = reqUrl.indexOf('answer=' + expectedAns) >= 0;
+          return Promise.resolve({
+            ok: true,
+            status: 200,
+            text: function () { return Promise.resolve(JSON.stringify({ ok: true, isCorrect: matched, correctAnswer: expectedAns, explanation: isQ1 ? '平方差公式 10000 － 4 ＝ 9996。' : '2×3＝6 且 2＋3＝5。' })); }
+          });
+        }
+        return Promise.resolve({
+          ok: true,
+          status: 200,
+          text: function () { return Promise.resolve(JSON.stringify({ ok: true, questions: [] })); }
+        });
+      };
+
+      var passT3 = false;
+      var detailT3 = '';
+      try {
+        G.ResilientStorage.setStorageAdapter(quotaAdapter);
+        G.ResilientStorage.clearMemoryStore();
+        App.resetTestState();
+
+        var qList = [
+          { id: ' 201 ', subject: '數學', topic: '乘法公式與多項式', question: 'Test3 題目一：98 × 102 ＝？', options: { A: '9996', B: '10004', C: '9998', D: '9604' }, answer: 'A', feynman: '平方差公式 10000 － 4 ＝ 9996。', tip: '看個位數 8×2＝16', mnemonic: '一加一減平方差' },
+          { id: 0, subject: '數學', topic: '因式分解', question: 'Test3 題目二：x² ＋ 5x ＋ 6 ＝？', options: { A: '(x＋1)(x＋6)', B: '(x＋2)(x＋3)', C: '(x－2)(x－3)', D: '(x＋5)(x＋1)' }, answer: 'B', feynman: '2×3＝6 且 2＋3＝5。', tip: '尾數相乘對常數', mnemonic: '尾數相乘看常數' }
+        ];
+        App.startQuiz('daily', qList, '數學', 'base', '數學');
+        // 完整互動驗證：第 1 題選 B（錯）→ 確認挑戰 → 點下一關 → 等待 700ms 跳躍 → 第 2 題（id=0）選 B（對）→ 確認挑戰 → 交卷看成績
+        var optBtns1 = doc.querySelectorAll('#quiz-body [data-opt="B"]');
+        if (optBtns1[0]) optBtns1[0].click();
+        doc.getElementById('btn-action').click(); // confirm Q1 (wrong)
+        await wait(80);
+        doc.getElementById('btn-action').click(); // 下一關
+        await wait(760);
+        var optBtns2 = doc.querySelectorAll('#quiz-body [data-opt="B"]');
+        if (optBtns2[0]) optBtns2[0].click();
+        doc.getElementById('btn-action').click(); // confirm Q2 (correct)
+        await wait(80);
+        doc.getElementById('btn-action').click(); // 交卷看成績 -> submitQuiz()
+        await wait(140);
+
+        var stStatus = G.ResilientStorage.getStatus();
+        var wrongBank = App.loadWrongBank();
+        var wrongCardText = doc.getElementById('result-wrong') ? doc.getElementById('result-wrong').textContent : '';
+        var resultScoreText = doc.getElementById('result-score') ? doc.getElementById('result-score').textContent : '';
+        var singlePostCheck = capturedPosts.length === 1;
+        var postBody = capturedPosts[0] && capturedPosts[0].opts && capturedPosts[0].opts.body
+          ? JSON.parse(capturedPosts[0].opts.body) : null;
+
+        passT3 = stStatus.mode === 'memoryStore' &&
+          stStatus.lastError === 'QuotaExceededError' &&
+          wrongBank.length === 1 &&
+          wrongBank[0].id === '201' &&
+          wrongCardText.indexOf('Test3 題目一') >= 0 &&
+          wrongCardText.indexOf('平方差公式') >= 0 &&
+          resultScoreText.indexOf('50') >= 0 &&
+          singlePostCheck &&
+          postBody && postBody.eventType === 'EXAM_SUBMITTED' &&
+          postBody.correctCount === 1 && postBody.totalCount === 2 &&
+          Array.isArray(postBody.wrongQuestions) && postBody.wrongQuestions.length === 1;
+        detailT3 = 'mode=' + stStatus.mode + ', err=' + stStatus.lastError + ', wrongBankLen=' + wrongBank.length +
+          ', postCalls=' + capturedPosts.length + ', postScore=' + (postBody ? postBody.score : 'null') +
+          ', hasFeynmanCard=' + (wrongCardText.indexOf('平方差公式') >= 0);
+      } finally {
+        G.ResilientStorage.setStorageAdapter(null);
+        G.ResilientStorage.clearMemoryStore();
+      }
+      record('Test 3', passT3, 'localStorage 拋出 QuotaExceededError 自動退避 memoryStore（完整互動交卷與錯題解析不中斷）', detailT3);
+
+      // ================================================================
+      // Test 4：單一 POST 防撞車 ＋ 非 JSON HTML 回應不得誤判成功（進待補佇列）
+      // ================================================================
+      capturedPosts = [];
+      win.fetch = function (url, opts) {
+        var method = String((opts && opts.method) || 'GET').toUpperCase();
+        if (method === 'POST') capturedPosts.push({ url: String(url), opts: opts || {} });
+        return Promise.resolve({
+          ok: true,
+          status: 200,
+          text: function () { return Promise.resolve('<!DOCTYPE html><html><body>Google Accounts Login</body></html>'); }
+        });
+      };
+      var htmlRes = await App.notifyBackend('EXAM_SUBMITTED', {
+        submissionId: 'html-reject-test-001',
+        date: '2026-12-17',
+        score: 80,
+        correctCount: 4,
+        totalCount: 5,
+        wrongQuestions: [{ id: '101', subject: '數學', topic: '因式分解', question: 'Q', studentAnswer: 'C', correctAnswer: 'B' }]
+      }, { silent: false });
+      var outboxAfterHtml = App.loadOutbox();
+      var queuedFound = outboxAfterHtml.some(function (it) { return it && it.dedupKey === 'html-reject-test-001'; });
+      var passT4 = htmlRes && htmlRes.ok === false &&
+        htmlRes.queued === true &&
+        htmlRes.error === 'NON_JSON_HTML_CHECK_GAS_PERMISSION' &&
+        queuedFound === true &&
+        capturedPosts.length === 1;
+      record('Test 4', passT4, '非 JSON（HTML 權限頁）不得假陽性成功，必進待補傳佇列且單次 POST',
+        'ok=' + (htmlRes && htmlRes.ok) + ', error=' + (htmlRes && htmlRes.error) + ', queuedInOutbox=' + queuedFound + ', postCount=' + capturedPosts.length);
+
+      // ================================================================
+      // Test 5：題號 String(id).trim() / 0 對齊、URL ?/& 拼接、零硬編碼金鑰與診斷無個資
+      // ================================================================
+      var gradedAlign = App.gradeQuiz({
+        submissionId: 'align-001',
+        subject: '數學',
+        questions: [
+          { id: 101, subject: '數學', topic: '單元一', question: '數字題號 101', options: { A: '1', B: '2', C: '3', D: '4' }, answer: 'A' },
+          { id: 0, subject: '數學', topic: '單元零', question: '零號題目', options: { A: '1', B: '2', C: '3', D: '4' }, answer: 'B' }
+        ],
+        results: {
+          ' 101 ': { answer: 'C', status: 'retry' },
+          '0': { answer: 'B', status: 'passed' }
+        }
+      }, {
+        ok: true,
+        review: [
+          { qid: '101 ', isCorrect: false, correctAnswer: 'A', studentAnswer: 'C' },
+          { id: 0, isCorrect: true, correctAnswer: 'B', studentAnswer: 'B' }
+        ]
+      });
+      var url1 = G.appendQueryParams('https://script.google.com/macros/s/abc/exec', { action: 'wrongs' });
+      var url2 = G.appendQueryParams('https://script.google.com/macros/s/abc/exec?v=1', { action: 'wrongs' });
+      var devRejected = !G.validateGasExecUrl('https://script.google.com/macros/s/abc/dev').ok;
+      var execAccepted = G.validateGasExecUrl('https://script.google.com/macros/s/abc/exec').ok;
+      var diagDump = JSON.stringify(G.getDiagLogs());
+      var noHardcodedToken = diagDump.indexOf('"token"') < 0 && diagDump.indexOf('studentName') < 0 && diagDump.indexOf('studentId') < 0;
+      var passT5 = gradedAlign.correctCount === 1 &&
+        gradedAlign.wrongQuestions.length === 1 &&
+        gradedAlign.wrongQuestions[0].id === '101' &&
+        gradedAlign.review[1].id === '0' &&
+        url1 === 'https://script.google.com/macros/s/abc/exec?action=wrongs' &&
+        url2 === 'https://script.google.com/macros/s/abc/exec?v=1&action=wrongs' &&
+        devRejected && execAccepted && noHardcodedToken;
+      record('Test 5', passT5, '題號 String(id).trim()／0 對齊、URL ?/& 安全拼接、/dev 攔截與診斷去敏',
+        'wrongId=' + (gradedAlign.wrongQuestions[0] && gradedAlign.wrongQuestions[0].id) +
+        ', zeroId=' + (gradedAlign.review[1] && gradedAlign.review[1].id) +
+        ', url2=' + url2 + ', devRejected=' + devRejected + ', noPiiOrToken=' + noHardcodedToken);
+
+      // 清理測試 outbox 與狀態
+      G.ResilientStorage.removeItem('jh_cap_outbox_v1');
+      App.resetTestState();
+
+      // ================================================================
+      // Test 6：全程零執行期與主控台報錯稽核
+      // ================================================================
+      var passT6 = runtimeErrors.length === 0 && consoleErrors.length === 0;
+      record('Test 6', passT6, '全程執行零執行期錯誤與零 console.error',
+        'runtimeErrors=' + runtimeErrors.length + ', consoleErrors=' + consoleErrors.length);
+
+      var passed = cases.filter(function (c) { return c.ok; }).length;
+      var failed = cases.length - passed;
+      window.__SYNC_AUDIT_REPORT__ = { passed: passed, failed: failed, total: cases.length, cases: cases };
+      summaryPill.className = 'pill ' + (failed === 0 ? 'ok' : 'err');
+      summaryPill.textContent = failed === 0
+        ? ('✅ 全部通過 ' + passed + ' / ' + cases.length)
+        : ('❌ 失敗 ' + failed + ' 項（通過 ' + passed + '/' + cases.length + '）');
+    } catch (err) {
+      summaryPill.className = 'pill err';
+      summaryPill.textContent = '❌ 測試例外：' + (err && err.message ? err.message : String(err));
+      record('EXCEPTION', false, '測試執行例外', String(err && err.stack || err));
+    } finally {
+      if (win && origFetch) win.fetch = origFetch;
+      if (win && win.console && origConsoleErr) win.console.error = origConsoleErr;
+      runBtn.disabled = false;
+    }
+  }
+
+  runBtn.addEventListener('click', runAll);
+})();
+</script>
+</body>
+</html>
