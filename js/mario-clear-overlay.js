@@ -13,6 +13,56 @@
 
   var DURATION_MS = 10000;
   var FADE_LEAD_MS = 450;
+  var MAX_TRIANGLES_BUDGET = 250;
+  var MAX_POINTS_BUDGET = 18;
+  var MAX_PIXEL_RATIO = 1.5;
+  var PARTICLE_COUNT = 16;
+
+  var DEFAULT_STYLE3D = {
+    preset: 'toy-daylight',
+    primaryHex: 0xffd700,
+    secondaryHex: 0xef4444,
+    accentHex: 0x38bdf8,
+    rimHex: 0xfffbeb,
+    hemiSky: 0xffffff,
+    hemiGround: 0x2563eb,
+    hemiInt: 1.35,
+    keyColor: 0xfffef0,
+    keyInt: 1.15,
+    keyPos: [4, 7, 6],
+    rimColor: 0xfde047,
+    rimInt: 0.55,
+    rimPos: [-4, 3, -4],
+    particlePalette: [0xfef08a, 0x38bdf8, 0xf87171],
+    particleStyle: 'sparkle',
+    cameraMode: 'bounce-spin',
+    fovStart: 46,
+    fovEnd: 40,
+    orbitAmp: 0.36,
+    orbitSpeed: 0.9,
+    elevAmp: 0.28,
+    dollyStartZ: 6.2,
+    dollyEndZ: 4.9,
+    cssTint: 'rgba(250,204,21,0.34)',
+    estimatedTriangles: 148
+  };
+
+  function getVisualRecipe(eraOrKey) {
+    if (eraOrKey && typeof eraOrKey === 'object' && eraOrKey.style3d) {
+      return eraOrKey.style3d;
+    }
+    var key = typeof eraOrKey === 'string'
+      ? eraOrKey
+      : (eraOrKey && eraOrKey.visualKey ? eraOrKey.visualKey : '');
+    if (global.MarioEvolution && Array.isArray(global.MarioEvolution.ERAS)) {
+      for (var i = 0; i < global.MarioEvolution.ERAS.length; i++) {
+        if (global.MarioEvolution.ERAS[i].visualKey === key && global.MarioEvolution.ERAS[i].style3d) {
+          return global.MarioEvolution.ERAS[i].style3d;
+        }
+      }
+    }
+    return DEFAULT_STYLE3D;
+  }
 
   var state = {
     visible: false,
@@ -127,14 +177,14 @@
     }
 
     if (eraKey === 'galaxy2') {
-      return '<svg class="mc-stage-svg' + animCls + '" viewBox="0 0 360 210" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="2010 超級瑪利歐銀河 2 明亮星河、耀西蛋與星船航跡">' +
+      return '<svg class="mc-stage-svg' + animCls + '" viewBox="0 0 360 210" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="2010 超級瑪利歐銀河 2 明亮天藍星河、耀西蛋與白金星船航跡">' +
         '<defs>' +
-          '<linearGradient id="g2-bg" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#0c4a6e"/><stop offset="48%" stop-color="#1d4ed8"/><stop offset="100%" stop-color="#312e81"/></linearGradient>' +
+          '<linearGradient id="g2-bg" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#0284c7"/><stop offset="48%" stop-color="#38bdf8"/><stop offset="100%" stop-color="#1e40af"/></linearGradient>' +
         '</defs>' +
         '<rect width="360" height="210" fill="url(#g2-bg)"/>' +
-        // 明亮星河光帶
-        '<path d="M-20 175 Q140 70 380 35" fill="none" stroke="#38bdf8" stroke-width="34" opacity=".2"/>' +
-        '<path d="M-20 175 Q140 70 380 35" fill="none" stroke="#fde047" stroke-width="6" stroke-dasharray="8 12" opacity=".65"/>' +
+        // 明亮天藍與白金星河光帶
+        '<path d="M-20 175 Q140 70 380 35" fill="none" stroke="#fef9c3" stroke-width="30" opacity=".28"/>' +
+        '<path d="M-20 175 Q140 70 380 35" fill="none" stroke="#4ade80" stroke-width="6" stroke-dasharray="10 10" opacity=".78"/>' +
         // 高速流星雙連
         '<g id="mc-dyn-a" transform="translate(80 42)">' +
           '<line x1="-38" y1="-12" x2="12" y2="4" stroke="#ffffff" stroke-width="3" stroke-linecap="round"/>' +
@@ -291,7 +341,37 @@
     '</svg>';
   }
 
-  // ---------- 輕量 Three.js 程式化 3D 過關場景（嚴格 < 250 tris、無陰影、必 dispose） ----------
+  // ---------- 輕量 Three.js 程式化 3D 過關場景（嚴格 < 250 tris、卡通著色、無陰影、必 dispose） ----------
+  function createToonGradientMap(THREE) {
+    if (!THREE || typeof THREE.DataTexture !== 'function') return null;
+    try {
+      var data = new Uint8Array([
+        92, 92, 92, 255,
+        182, 182, 182, 255,
+        255, 255, 255, 255
+      ]);
+      var tex = new THREE.DataTexture(data, 3, 1, THREE.RGBAFormat);
+      tex.magFilter = THREE.NearestFilter;
+      tex.minFilter = THREE.NearestFilter;
+      tex.generateMipmaps = false;
+      tex.needsUpdate = true;
+      state.sharedTextures.push(tex);
+      return tex;
+    } catch (e) {
+      return null;
+    }
+  }
+
+  function makeToonMat(THREE, opts, toonGrad) {
+    var cfg = Object.assign({}, opts || {});
+    if (toonGrad && typeof THREE.MeshToonMaterial === 'function') {
+      cfg.gradientMap = toonGrad;
+      return new THREE.MeshToonMaterial(cfg);
+    }
+    cfg.flatShading = true;
+    return new THREE.MeshLambertMaterial(cfg);
+  }
+
   function createYoshiEggTexture(THREE) {
     var c = document.createElement('canvas');
     c.width = 64;
@@ -335,23 +415,24 @@
     return tex;
   }
 
-  function buildThreeEraObjects(THREE, eraKey) {
+  function buildThreeEraObjects(THREE, eraKey, style) {
     var root = new THREE.Group();
-    var extras = {};
+    var extras = { style: style || DEFAULT_STYLE3D };
+    var toonGrad = createToonGradientMap(THREE);
 
     if (eraKey === 'galaxy1') {
-      // 微型重力星球（80 tris）+ 羅潔塔雙星環（72 tris）+ 重力小星（16 tris）+ 星塵 Points（16 顆）
+      // 2007 銀河（152 tris）：球體重力星球 + 羅潔塔青藍/金星環 + 公轉小星
       var planetTex = createPlanetTexture(THREE);
       var planet = new THREE.Mesh(
         new THREE.IcosahedronGeometry(1.12, 1),
-        new THREE.MeshLambertMaterial({ map: planetTex })
+        makeToonMat(THREE, { map: planetTex, emissive: 0x0e7490, emissiveIntensity: 0.16 }, toonGrad)
       );
       root.add(planet);
       extras.planet = planet;
 
       var ring1 = new THREE.Mesh(
-        new THREE.RingGeometry(1.48, 1.72, 18),
-        new THREE.MeshBasicMaterial({ color: 0x38bdf8, side: THREE.DoubleSide, transparent: true, opacity: 0.78 })
+        new THREE.RingGeometry(1.48, 1.72, 16),
+        new THREE.MeshBasicMaterial({ color: 0x22d3ee, side: THREE.DoubleSide, transparent: true, opacity: 0.85 })
       );
       ring1.rotation.x = Math.PI * 0.42;
       ring1.rotation.y = 0.25;
@@ -359,8 +440,8 @@
       extras.ring1 = ring1;
 
       var ring2 = new THREE.Mesh(
-        new THREE.RingGeometry(1.8, 1.94, 18),
-        new THREE.MeshBasicMaterial({ color: 0xfde047, side: THREE.DoubleSide, transparent: true, opacity: 0.85 })
+        new THREE.RingGeometry(1.82, 1.96, 16),
+        new THREE.MeshBasicMaterial({ color: 0xfde047, side: THREE.DoubleSide, transparent: true, opacity: 0.88 })
       );
       ring2.rotation.x = Math.PI * 0.42;
       ring2.rotation.y = -0.22;
@@ -369,16 +450,16 @@
 
       var orbitStar = new THREE.Mesh(
         new THREE.OctahedronGeometry(0.28, 0),
-        new THREE.MeshBasicMaterial({ color: 0xfacc15 })
+        makeToonMat(THREE, { color: 0xfacc15, emissive: 0xb45309, emissiveIntensity: 0.35 }, toonGrad)
       );
       root.add(orbitStar);
       extras.orbitStar = orbitStar;
     } else if (eraKey === 'galaxy2') {
-      // 綠色耀西蛋（100 tris）+ 星船（50 tris）+ 金色航跡（24 tris）
+      // 2010 銀河 2（184 tris）：耀西蛋 + 星船 + 白金/亮綠拖曳航跡線
       var eggTex = createYoshiEggTexture(THREE);
       var egg = new THREE.Mesh(
         new THREE.SphereGeometry(0.95, 10, 6),
-        new THREE.MeshLambertMaterial({ map: eggTex })
+        makeToonMat(THREE, { map: eggTex }, toonGrad)
       );
       egg.scale.set(0.88, 1.18, 0.88);
       root.add(egg);
@@ -386,12 +467,12 @@
 
       var ship = new THREE.Group();
       var hull = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.36, 0.28, 0.2, 8),
-        new THREE.MeshLambertMaterial({ color: 0xef4444 })
+        new THREE.CylinderGeometry(0.36, 0.28, 0.2, 6),
+        makeToonMat(THREE, { color: 0xef4444 }, toonGrad)
       );
       var wing = new THREE.Mesh(
-        new THREE.BoxGeometry(0.66, 0.06, 0.2),
-        new THREE.MeshBasicMaterial({ color: 0xfde047 })
+        new THREE.BoxGeometry(0.68, 0.06, 0.22),
+        new THREE.MeshBasicMaterial({ color: 0xfef9c3 })
       );
       ship.add(hull);
       ship.add(wing);
@@ -399,60 +480,235 @@
       extras.ship = ship;
 
       var trail = new THREE.Mesh(
-        new THREE.RingGeometry(1.52, 1.66, 14, 1, 0, Math.PI * 1.15),
-        new THREE.MeshBasicMaterial({ color: 0xfacc15, side: THREE.DoubleSide, transparent: true, opacity: 0.85 })
+        new THREE.RingGeometry(1.5, 1.66, 14, 1, 0, Math.PI * 1.15),
+        new THREE.MeshBasicMaterial({ color: 0xfef08a, side: THREE.DoubleSide, transparent: true, opacity: 0.9 })
       );
       trail.rotation.x = Math.PI * 0.44;
       root.add(trail);
       extras.trail = trail;
-    } else {
-      // 其餘 6 世代共享低面數核心象徵物（< 180 tris）
-      var colorMap = {
-        sm64: 0xfacc15,
-        sunshine: 0xfde047,
-        land3d: 0xf59e0b,
-        world3d: 0xfacc15,
-        odyssey: 0xef4444,
-        bowsers_fury: 0xf97316
-      };
-      var accentMap = {
-        sm64: 0x38bdf8,
-        sunshine: 0x38bdf8,
-        land3d: 0x22c55e,
-        world3d: 0xf472b6,
-        odyssey: 0xfacc15,
-        bowsers_fury: 0xfde047
-      };
-      var core = new THREE.Mesh(
-        new THREE.OctahedronGeometry(1.05, 0),
-        new THREE.MeshLambertMaterial({ color: colorMap[eraKey] || 0xfacc15 })
-      );
-      root.add(core);
-      extras.core = core;
 
-      var halo = new THREE.Mesh(
-        new THREE.RingGeometry(1.42, 1.64, 18),
-        new THREE.MeshBasicMaterial({ color: accentMap[eraKey] || 0xfde047, side: THREE.DoubleSide, transparent: true, opacity: 0.82 })
+      var trail2 = new THREE.Mesh(
+        new THREE.RingGeometry(1.3, 1.4, 10, 1, 0.35, Math.PI * 0.9),
+        new THREE.MeshBasicMaterial({ color: 0x4ade80, side: THREE.DoubleSide, transparent: true, opacity: 0.85 })
       );
-      halo.rotation.x = Math.PI * 0.42;
-      root.add(halo);
-      extras.halo = halo;
+      trail2.rotation.x = Math.PI * 0.44;
+      root.add(trail2);
+      extras.trail2 = trail2;
+    } else if (eraKey === 'sm64') {
+      // 1996 瑪利歐64（128 tris）：玩具低面數力量之星 + 金色畫框
+      var starGroup = new THREE.Group();
+      var starMat = makeToonMat(THREE, { color: 0xffd700, emissive: 0x92400e, emissiveIntensity: 0.25 }, toonGrad);
+      starGroup.add(new THREE.Mesh(new THREE.OctahedronGeometry(0.75, 0), starMat));
+      var spikeGeom = new THREE.ConeGeometry(0.24, 0.68, 4);
+      for (var s = 0; s < 5; s++) {
+        var sa = (s / 5) * Math.PI * 2 + Math.PI / 2;
+        var sp = new THREE.Mesh(spikeGeom, starMat);
+        sp.position.set(Math.cos(sa) * 0.68, Math.sin(sa) * 0.68, 0);
+        sp.rotation.z = sa - Math.PI / 2;
+        starGroup.add(sp);
+      }
+      root.add(starGroup);
+      extras.core = starGroup;
+
+      var frameGroup = new THREE.Group();
+      var frameMat = makeToonMat(THREE, { color: 0xf59e0b }, toonGrad);
+      var barH = new THREE.BoxGeometry(3.1, 0.18, 0.18);
+      var barV = new THREE.BoxGeometry(0.18, 2.3, 0.18);
+      var topB = new THREE.Mesh(barH, frameMat); topB.position.y = 1.18;
+      var botB = new THREE.Mesh(barH, frameMat); botB.position.y = -1.18;
+      var lftB = new THREE.Mesh(barV, frameMat); lftB.position.x = -1.46;
+      var rgtB = new THREE.Mesh(barV, frameMat); rgtB.position.x = 1.46;
+      frameGroup.add(topB, botB, lftB, rgtB);
+      frameGroup.position.z = -0.55;
+      root.add(frameGroup);
+      extras.halo = frameGroup;
+    } else if (eraKey === 'sunshine') {
+      // 2002 陽光（160 tris）：閃耀太陽標記 + 海島水藍波環
+      var sunGroup = new THREE.Group();
+      var sunMat = makeToonMat(THREE, { color: 0xfde047, emissive: 0xb45309, emissiveIntensity: 0.2 }, toonGrad);
+      sunGroup.add(new THREE.Mesh(new THREE.IcosahedronGeometry(0.74, 1), sunMat));
+      var rayGeom = new THREE.ConeGeometry(0.2, 0.54, 4);
+      for (var r = 0; r < 6; r++) {
+        var ra = (r / 6) * Math.PI * 2;
+        var ray = new THREE.Mesh(rayGeom, sunMat);
+        ray.position.set(Math.cos(ra) * 0.96, Math.sin(ra) * 0.96, 0);
+        ray.rotation.z = ra - Math.PI / 2;
+        sunGroup.add(ray);
+      }
+      root.add(sunGroup);
+      extras.core = sunGroup;
+
+      var ripple = new THREE.Mesh(
+        new THREE.RingGeometry(1.38, 1.62, 16),
+        new THREE.MeshBasicMaterial({ color: 0x7dd3fc, side: THREE.DoubleSide, transparent: true, opacity: 0.85 })
+      );
+      ripple.rotation.x = Math.PI * 0.42;
+      root.add(ripple);
+      extras.halo = ripple;
+    } else if (eraKey === 'land3d') {
+      // 2011 3D 樂園（90 tris）：玩具方塊 + 終點旗桿 + 狸貓葉
+      var toyGroup = new THREE.Group();
+      var blk = new THREE.Mesh(
+        new THREE.BoxGeometry(1.05, 1.05, 1.05),
+        makeToonMat(THREE, { color: 0xfacc15, emissive: 0x92400e, emissiveIntensity: 0.2 }, toonGrad)
+      );
+      blk.position.set(-0.45, -0.1, 0);
+      toyGroup.add(blk);
+
+      var pole = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.06, 0.06, 2.1, 6),
+        makeToonMat(THREE, { color: 0x22c55e }, toonGrad)
+      );
+      pole.position.set(0.65, 0.05, 0);
+      toyGroup.add(pole);
+
+      var finial = new THREE.Mesh(
+        new THREE.OctahedronGeometry(0.2, 0),
+        makeToonMat(THREE, { color: 0xfde047 }, toonGrad)
+      );
+      finial.position.set(0.65, 1.15, 0);
+      toyGroup.add(finial);
+
+      var flag = new THREE.Mesh(
+        new THREE.ConeGeometry(0.32, 0.62, 3),
+        makeToonMat(THREE, { color: 0xef4444 }, toonGrad)
+      );
+      flag.rotation.z = -Math.PI / 2;
+      flag.position.set(0.95, 0.82, 0);
+      toyGroup.add(flag);
+
+      var leaf = new THREE.Mesh(
+        new THREE.OctahedronGeometry(0.38, 0),
+        makeToonMat(THREE, { color: 0xd97706 }, toonGrad)
+      );
+      leaf.scale.set(1.1, 0.35, 0.8);
+      leaf.position.set(-0.45, 0.85, 0.25);
+      toyGroup.add(leaf);
+
+      root.add(toyGroup);
+      extras.core = toyGroup;
+
+      var landHalo = new THREE.Mesh(
+        new THREE.RingGeometry(1.42, 1.56, 16),
+        new THREE.MeshBasicMaterial({ color: 0x4ade80, side: THREE.DoubleSide, transparent: true, opacity: 0.8 })
+      );
+      landHalo.rotation.x = Math.PI * 0.44;
+      root.add(landHalo);
+      extras.halo = landHalo;
+    } else if (eraKey === 'world3d') {
+      // 2013 3D 世界（140 tris）：金色貓咪鈴鐺 + 霓虹派對光環
+      var bellGroup = new THREE.Group();
+      var bellMat = makeToonMat(THREE, { color: 0xfde047, emissive: 0x92400e, emissiveIntensity: 0.24 }, toonGrad);
+      var body = new THREE.Mesh(new THREE.CylinderGeometry(0.44, 0.86, 1.15, 10), bellMat);
+      var rim = new THREE.Mesh(new THREE.CylinderGeometry(0.96, 0.96, 0.2, 10), makeToonMat(THREE, { color: 0xf59e0b }, toonGrad));
+      rim.position.y = -0.56;
+      var loop = new THREE.Mesh(new THREE.RingGeometry(0.16, 0.28, 10), new THREE.MeshBasicMaterial({ color: 0xfef08a, side: THREE.DoubleSide }));
+      loop.position.y = 0.72;
+      var clapper = new THREE.Mesh(new THREE.OctahedronGeometry(0.22, 0), new THREE.MeshBasicMaterial({ color: 0xfef9c3 }));
+      clapper.position.y = -0.76;
+      bellGroup.add(body, rim, loop, clapper);
+      root.add(bellGroup);
+      extras.core = bellGroup;
+
+      var neonRing = new THREE.Mesh(
+        new THREE.RingGeometry(1.45, 1.66, 16),
+        new THREE.MeshBasicMaterial({ color: 0xf472b6, side: THREE.DoubleSide, transparent: true, opacity: 0.88 })
+      );
+      neonRing.rotation.x = Math.PI * 0.4;
+      root.add(neonRing);
+      extras.halo = neonRing;
+    } else if (eraKey === 'odyssey') {
+      // 2017 奧德賽（162 tris）：紅金凱比帽 + 金色拋物軌跡弧
+      var capGroup = new THREE.Group();
+      var redMat = makeToonMat(THREE, { color: 0xe11d48, emissive: 0x881337, emissiveIntensity: 0.22 }, toonGrad);
+      var dome = new THREE.Mesh(new THREE.SphereGeometry(0.74, 10, 5, 0, Math.PI * 2, 0, Math.PI * 0.55), redMat);
+      var brim = new THREE.Mesh(new THREE.CylinderGeometry(1.06, 1.06, 0.1, 10), makeToonMat(THREE, { color: 0xbe123c }, toonGrad));
+      brim.position.y = -0.04;
+      var eyeMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
+      var eyeL = new THREE.Mesh(new THREE.PlaneGeometry(0.24, 0.3), eyeMat);
+      eyeL.position.set(-0.22, 0.26, 0.68);
+      var eyeR = new THREE.Mesh(new THREE.PlaneGeometry(0.24, 0.3), eyeMat);
+      eyeR.position.set(0.22, 0.26, 0.68);
+      capGroup.add(dome, brim, eyeL, eyeR);
+      root.add(capGroup);
+      extras.core = capGroup;
+
+      var moonArc = new THREE.Mesh(
+        new THREE.RingGeometry(1.36, 1.62, 14, 1, -0.4, Math.PI * 1.15),
+        new THREE.MeshBasicMaterial({ color: 0xfde047, side: THREE.DoubleSide, transparent: true, opacity: 0.9 })
+      );
+      moonArc.rotation.x = Math.PI * 0.38;
+      root.add(moonArc);
+      extras.halo = moonArc;
+    } else {
+      // 2021 狂怒世界（144 tris）：貓咪陽光核心 + 雙耳 + 暗橘紅轉金色光束
+      var catGroup = new THREE.Group();
+      var catMat = makeToonMat(THREE, { color: 0xf97316, emissive: 0x9a3412, emissiveIntensity: 0.28 }, toonGrad);
+      var catCore = new THREE.Mesh(new THREE.IcosahedronGeometry(0.76, 1), catMat);
+      var earGeom = new THREE.ConeGeometry(0.26, 0.56, 4);
+      var earL = new THREE.Mesh(earGeom, catMat);
+      earL.position.set(-0.48, 0.72, 0);
+      earL.rotation.z = 0.28;
+      var earR = new THREE.Mesh(earGeom, catMat);
+      earR.position.set(0.48, 0.72, 0);
+      earR.rotation.z = -0.28;
+      catGroup.add(catCore, earL, earR);
+      root.add(catGroup);
+      extras.core = catGroup;
+      extras.catMat = catMat;
+
+      var beamMat = new THREE.MeshBasicMaterial({ color: 0xfde047, side: THREE.DoubleSide, transparent: true, opacity: 0.12 });
+      var beam = new THREE.Mesh(new THREE.ConeGeometry(1.5, 2.8, 8, 1, true), beamMat);
+      beam.position.y = 0.2;
+      root.add(beam);
+      extras.beamMat = beamMat;
+
+      var stormRing = new THREE.Mesh(
+        new THREE.RingGeometry(1.42, 1.64, 16),
+        new THREE.MeshBasicMaterial({ color: 0xf97316, side: THREE.DoubleSide, transparent: true, opacity: 0.86 })
+      );
+      stormRing.rotation.x = Math.PI * 0.42;
+      root.add(stormRing);
+      extras.halo = stormRing;
+      extras.stormRingMat = stormRing.material;
     }
 
-    // 最多 16 顆星塵粒子（0 tris）
-    var starPos = new Float32Array(16 * 3);
-    for (var i = 0; i < 16; i++) {
-      var angle = (i / 16) * Math.PI * 2;
-      var rad = 1.9 + (i % 3) * 0.55;
-      starPos[i * 3] = Math.cos(angle) * rad;
-      starPos[i * 3 + 1] = ((i % 5) - 2) * 0.55;
-      starPos[i * 3 + 2] = Math.sin(angle) * 0.8;
+    // 嚴格 <= 18 顆多色粒子（16 顆，0 tris）
+    var palette = (style && Array.isArray(style.particlePalette) && style.particlePalette.length)
+      ? style.particlePalette : [0xfef08a, 0x38bdf8, 0xffffff];
+    var starPos = new Float32Array(PARTICLE_COUNT * 3);
+    var basePos = new Float32Array(PARTICLE_COUNT * 3);
+    var starCol = new Float32Array(PARTICLE_COUNT * 3);
+    var tmpColor = new THREE.Color();
+    for (var i = 0; i < PARTICLE_COUNT; i++) {
+      var angle = (i / PARTICLE_COUNT) * Math.PI * 2;
+      var rad = 1.75 + (i % 3) * 0.55;
+      var px = Math.cos(angle) * rad;
+      var py = ((i % 5) - 2) * 0.55;
+      var pz = Math.sin(angle) * 0.9;
+      starPos[i * 3] = px;
+      starPos[i * 3 + 1] = py;
+      starPos[i * 3 + 2] = pz;
+      basePos[i * 3] = px;
+      basePos[i * 3 + 1] = py;
+      basePos[i * 3 + 2] = pz;
+      tmpColor.setHex(palette[i % palette.length]);
+      starCol[i * 3] = tmpColor.r;
+      starCol[i * 3 + 1] = tmpColor.g;
+      starCol[i * 3 + 2] = tmpColor.b;
     }
     var ptsGeom = new THREE.BufferGeometry();
     ptsGeom.setAttribute('position', new THREE.BufferAttribute(starPos, 3));
-    var pts = new THREE.Points(ptsGeom, new THREE.PointsMaterial({ color: 0xfef9c3, size: 0.14 }));
+    ptsGeom.setAttribute('color', new THREE.BufferAttribute(starCol, 3));
+    var pts = new THREE.Points(ptsGeom, new THREE.PointsMaterial({
+      size: 0.16,
+      vertexColors: true,
+      transparent: true,
+      opacity: 0.92
+    }));
     root.add(pts);
     extras.particles = pts;
+    extras.particleBasePos = basePos;
 
     return { root: root, extras: extras };
   }
@@ -507,7 +763,7 @@
     state.activeWebGLContexts = 0;
   }
 
-  function tryMountOverlayWebGL(stageFrame, eraKey, gfxTier) {
+  function tryMountOverlayWebGL(stageFrame, eraKey, gfxTier, eraObj) {
     disposeOverlayWebGL();
     if (!stageFrame || gfxTier !== 'full' || isReducedMotion() || isLowMemoryDevice()) return false;
     if (!global.THREE || typeof global.THREE.WebGLRenderer !== 'function') return false;
@@ -520,10 +776,11 @@
       }
     }
 
+    var style = getVisualRecipe(eraObj || eraKey);
     var rect = stageFrame.getBoundingClientRect();
     var w = Math.max(240, Math.round(rect.width || 360));
     var h = Math.max(140, Math.round(rect.height || 210));
-    var dpr = Math.min(global.devicePixelRatio || 1, 1.5);
+    var dpr = Math.min(global.devicePixelRatio || 1, MAX_PIXEL_RATIO);
     var THREE = global.THREE;
     var renderer;
     try {
@@ -549,16 +806,24 @@
     canvas.setAttribute('aria-hidden', 'true');
 
     var scene = new THREE.Scene();
-    var camera = new THREE.PerspectiveCamera(42, w / h, 0.1, 40);
-    camera.position.set(0, 0.4, 5.2);
+    var camera = new THREE.PerspectiveCamera(style.fovStart || 42, w / h, 0.1, 40);
+    camera.position.set(0, 0.4, style.dollyStartZ || 5.2);
     camera.lookAt(0, 0, 0);
 
-    scene.add(new THREE.HemisphereLight(0xfffbeb, 0x1e1b4b, 1.15));
-    var dir = new THREE.DirectionalLight(0xffffff, 1.05);
-    dir.position.set(4, 6, 5);
-    scene.add(dir);
+    // 分世代三點卡通打光（無陰影貼圖，維持低記憶體）
+    var hemi = new THREE.HemisphereLight(style.hemiSky || 0xfffbeb, style.hemiGround || 0x1e1b4b, style.hemiInt || 1.15);
+    scene.add(hemi);
+    var keyLight = new THREE.DirectionalLight(style.keyColor || 0xffffff, style.keyInt || 1.1);
+    var kp = style.keyPos || [4, 6, 5];
+    keyLight.position.set(kp[0], kp[1], kp[2]);
+    scene.add(keyLight);
+    var rimLight = new THREE.DirectionalLight(style.rimColor || 0x38bdf8, style.rimInt || 0.7);
+    var rp = style.rimPos || [-4, 3, -4];
+    rimLight.position.set(rp[0], rp[1], rp[2]);
+    scene.add(rimLight);
 
-    var built = buildThreeEraObjects(THREE, eraKey);
+    var built = buildThreeEraObjects(THREE, eraKey, style);
+    built.extras.lights = { hemi: hemi, key: keyLight, rim: rimLight };
     scene.add(built.root);
 
     stageFrame.appendChild(canvas);
@@ -613,58 +878,188 @@
 
     if (staticMode) return;
     var t = elapsedMs * 0.001;
+    var eraKey = state.era ? state.era.visualKey : '';
+    var style = getVisualRecipe(state.era || eraKey);
 
-    // 驅動 SVG 降級／底層輕量位移
+    // 驅動 SVG 降級／底層輕量運鏡與位移（全世代低耗電立體節奏）
     var heroObj = state.overlayEl && state.overlayEl.querySelector('#mc-hero-obj');
     if (heroObj) {
       var bob = Math.sin(t * 2.8) * 6;
-      var eraKey = state.era ? state.era.visualKey : '';
       if (eraKey === 'galaxy1') {
-        var ang = t * 1.4;
+        var ang = t * 1.15;
         var ox = 180 + Math.cos(ang) * 104;
         var oy = 108 + Math.sin(ang) * 32;
         heroObj.setAttribute('transform', 'translate(' + ox.toFixed(1) + ' ' + oy.toFixed(1) + ')');
+      } else if (eraKey === 'sm64' || eraKey === 'land3d') {
+        var hop = Math.abs(Math.sin(t * 3.2)) * -10;
+        heroObj.setAttribute('transform', 'translate(180 ' + (108 + hop).toFixed(1) + ')');
+      } else if (eraKey === 'odyssey') {
+        var px = 180 + Math.sin(t * 2.1) * 26;
+        var py = 108 - Math.abs(Math.cos(t * 2.1)) * 16;
+        heroObj.setAttribute('transform', 'translate(' + px.toFixed(1) + ' ' + py.toFixed(1) + ')');
       } else {
         heroObj.setAttribute('transform', 'translate(180 ' + (104 + bob).toFixed(1) + ')');
       }
     }
 
     var dynA = state.overlayEl && state.overlayEl.querySelector('#mc-dyn-a');
-    if (dynA && state.era && (state.era.visualKey === 'galaxy1' || state.era.visualKey === 'galaxy2')) {
-      var pA = (t * 0.55) % 1;
-      dynA.setAttribute('transform', 'translate(' + (-20 + pA * 400).toFixed(1) + ' ' + (20 + pA * 120).toFixed(1) + ')');
+    if (dynA) {
+      if (eraKey === 'galaxy1' || eraKey === 'galaxy2') {
+        var spdA = eraKey === 'galaxy2' ? 0.85 : 0.48;
+        var pA = (t * spdA) % 1;
+        dynA.setAttribute('transform', 'translate(' + (-20 + pA * 400).toFixed(1) + ' ' + (20 + pA * 120).toFixed(1) + ')');
+      } else if (eraKey === 'sunshine') {
+        var bub = (t * 26) % 36;
+        dynA.setAttribute('transform', 'translate(0 ' + (-bub).toFixed(1) + ')');
+      } else if (eraKey === 'world3d') {
+        var pulse = 0.55 + Math.abs(Math.sin(t * 3.4)) * 0.45;
+        dynA.setAttribute('opacity', pulse.toFixed(2));
+      } else if (eraKey === 'bowsers_fury') {
+        var sunOp = 0.14 + Math.min(1, progress * 1.45) * 0.52;
+        dynA.setAttribute('opacity', sunOp.toFixed(2));
+      }
     }
     var dynB = state.overlayEl && state.overlayEl.querySelector('#mc-dyn-b');
-    if (dynB && state.era && (state.era.visualKey === 'galaxy1' || state.era.visualKey === 'galaxy2')) {
-      var pB = ((t * 0.72) + 0.45) % 1;
+    if (dynB && (eraKey === 'galaxy1' || eraKey === 'galaxy2')) {
+      var spdB = eraKey === 'galaxy2' ? 1.05 : 0.62;
+      var pB = ((t * spdB) + 0.45) % 1;
       dynB.setAttribute('transform', 'translate(' + (-20 + pB * 400).toFixed(1) + ' ' + (120 + pB * 75).toFixed(1) + ')');
     }
 
-    // 若啟用單一 WebGL 程式化 3D，同步更新旋轉與公轉
+    // 若啟用單一 WebGL 程式化 3D，同步更新分世代運鏡、卡通動態打光與多色粒子
     if (state.renderer && state.scene && state.camera && state.webglExtras) {
       var ex = state.webglExtras;
-      if (ex.planet) ex.planet.rotation.y = t * 0.75;
-      if (ex.ring1) ex.ring1.rotation.z = t * 0.65;
-      if (ex.ring2) ex.ring2.rotation.z = -t * 0.52;
+      var intro = Math.min(1, progress / 0.24);
+      var easeOut = 1 - Math.pow(1 - intro, 3);
+      var mode = style.cameraMode || 'bounce-spin';
+
+      // 10 秒三段運鏡節奏（依世代配方）
+      var camAngle = Math.sin(t * (style.orbitSpeed || 0.8)) * (style.orbitAmp || 0.4);
+      var camZ = (style.dollyStartZ || 5.8) + ((style.dollyEndZ || 4.9) - (style.dollyStartZ || 5.8)) * easeOut;
+      var camY = 0.38 + Math.sin(t * 1.1) * (style.elevAmp || 0.24);
+      var nextFov = (style.fovStart || 45) + ((style.fovEnd || 40) - (style.fovStart || 45)) * easeOut;
+
+      if (mode === 'slow-orbit-pullout') {
+        // 2007 銀河：慢速球體環繞拉遠
+        var slowEase = 1 - Math.pow(1 - progress, 2);
+        camAngle = -0.35 + progress * Math.PI * 0.55;
+        camZ = (style.dollyStartZ || 4.3) + ((style.dollyEndZ || 6.2) - (style.dollyStartZ || 4.3)) * slowEase;
+        camY = 0.35 + Math.sin(progress * Math.PI) * 0.45;
+        nextFov = (style.fovStart || 38) + ((style.fovEnd || 46) - (style.fovStart || 38)) * slowEase;
+      } else if (mode === 'sprint-flyby') {
+        // 2010 銀河 2：緊湊衝刺飛越
+        var sprint = Math.min(1, progress / 0.3);
+        var sprintEase = 1 - Math.pow(1 - sprint, 4);
+        camAngle = -0.75 * (1 - sprintEase) + Math.sin(t * 1.55) * 0.42;
+        camZ = (style.dollyStartZ || 6.8) + ((style.dollyEndZ || 4.5) - (style.dollyStartZ || 6.8)) * sprintEase;
+        camY = 0.65 - 0.35 * sprintEase + Math.sin(t * 2.4) * 0.16;
+        nextFov = (style.fovStart || 54) + ((style.fovEnd || 38) - (style.fovStart || 54)) * sprintEase;
+      } else if (mode === 'parabolic-spin') {
+        // 2017 奧德賽：旋轉拋物軌跡
+        camAngle = t * 0.72;
+        camY = 0.18 + Math.abs(Math.sin(t * 1.35)) * 0.72;
+      } else if (mode === 'storm-clear-lift') {
+        // 2021 狂怒世界：低角度轉晴抬升
+        camY = -0.2 + progress * 1.05;
+        camAngle = Math.sin(t * 0.65) * 0.36;
+      }
+
+      state.camera.position.set(Math.sin(camAngle) * camZ, camY, Math.cos(camAngle) * camZ);
+      if (Math.abs(state.camera.fov - nextFov) > 0.05) {
+        state.camera.fov = nextFov;
+        state.camera.updateProjectionMatrix();
+      }
+      state.camera.lookAt(0, 0, 0);
+
+      // 世代主體動態
+      if (ex.planet) ex.planet.rotation.y = t * 0.55;
+      if (ex.ring1) ex.ring1.rotation.z = t * 0.55;
+      if (ex.ring2) ex.ring2.rotation.z = -t * 0.42;
       if (ex.orbitStar) {
-        ex.orbitStar.position.set(Math.cos(t * 1.6) * 1.85, Math.sin(t * 1.6) * 0.52, Math.sin(t * 1.6) * 1.3);
+        ex.orbitStar.position.set(Math.cos(t * 1.35) * 1.85, Math.sin(t * 1.35) * 0.52, Math.sin(t * 1.35) * 1.3);
         ex.orbitStar.rotation.y = t * 2.4;
       }
       if (ex.egg) {
-        ex.egg.rotation.y = t * 1.05;
-        ex.egg.position.y = Math.abs(Math.sin(t * 3.0)) * 0.25;
+        ex.egg.rotation.y = t * 1.15;
+        ex.egg.position.y = Math.abs(Math.sin(t * 3.4)) * 0.28;
       }
       if (ex.ship) {
-        ex.ship.position.set(Math.cos(t * 1.9) * 1.62, Math.sin(t * 1.9) * 0.48, Math.sin(t * 1.9) * 1.1);
-        ex.ship.rotation.y = -t * 1.9;
+        ex.ship.position.set(Math.cos(t * 2.3) * 1.64, Math.sin(t * 2.3) * 0.52, Math.sin(t * 2.3) * 1.12);
+        ex.ship.rotation.y = -t * 2.3;
       }
-      if (ex.trail) ex.trail.rotation.z = t * 1.9;
+      if (ex.trail) ex.trail.rotation.z = t * 2.3;
+      if (ex.trail2) ex.trail2.rotation.z = t * 2.6 + 0.4;
+
       if (ex.core) {
-        ex.core.rotation.y = t * 1.3;
-        ex.core.position.y = Math.sin(t * 2.6) * 0.18;
+        if (eraKey === 'sm64' || eraKey === 'land3d') {
+          var bounce = Math.abs(Math.sin(t * 3.1));
+          ex.core.rotation.y = t * 1.55;
+          ex.core.position.y = bounce * 0.32 - 0.1;
+          var scY = 1 + (bounce - 0.5) * 0.16;
+          ex.core.scale.set(1 / Math.sqrt(scY), scY, 1 / Math.sqrt(scY));
+        } else if (eraKey === 'odyssey') {
+          ex.core.rotation.y = t * 2.8;
+          ex.core.position.x = Math.sin(t * 1.8) * 0.42;
+          ex.core.position.y = Math.abs(Math.cos(t * 1.8)) * 0.4 - 0.12;
+        } else {
+          ex.core.rotation.y = t * 1.3;
+          ex.core.position.y = Math.sin(t * 2.6) * 0.18;
+        }
       }
-      if (ex.halo) ex.halo.rotation.z = t * 0.9;
-      if (ex.particles) ex.particles.rotation.y = t * 0.35;
+      if (ex.halo) {
+        if (eraKey === 'sm64') ex.halo.rotation.y = Math.sin(t * 0.8) * 0.16;
+        else ex.halo.rotation.z = t * 0.95;
+      }
+
+      // 2021 狂怒世界：暗橘紅轉金色晴空光束動態打光
+      if (eraKey === 'bowsers_fury' && ex.lights) {
+        var clearT = Math.max(0, Math.min(1, (progress - 0.25) / 0.55));
+        if (ex.lights.hemi && ex.lights.hemi.color) {
+          ex.lights.hemi.color.setHex(clearT > 0.5 ? 0xfef9c3 : 0xfdba74);
+          ex.lights.hemi.intensity = 0.95 + clearT * 0.55;
+        }
+        if (ex.lights.key && ex.lights.key.color) {
+          ex.lights.key.color.setHex(clearT > 0.5 ? 0xfffbeb : 0xf97316);
+        }
+        if (ex.beamMat) ex.beamMat.opacity = 0.08 + clearT * 0.38;
+        if (ex.stormRingMat && ex.stormRingMat.color) {
+          ex.stormRingMat.color.setHex(clearT > 0.5 ? 0xfde047 : 0xf97316);
+        }
+      }
+
+      // 多色粒子分世代動態（嚴格 <= 18 顆）
+      if (ex.particles && ex.particleBasePos) {
+        var posAttr = ex.particles.geometry && ex.particles.geometry.getAttribute('position');
+        var pStyle = style.particleStyle || 'sparkle';
+        if (posAttr && posAttr.array) {
+          var arr = posAttr.array;
+          var bp = ex.particleBasePos;
+          for (var pi = 0; pi < PARTICLE_COUNT; pi++) {
+            var i3 = pi * 3;
+            if (pStyle === 'bubble-rise' || pStyle === 'sunbeam-rise') {
+              var lift = ((t * 0.85 + pi * 0.23) % 2.4) - 1.2;
+              arr[i3] = bp[i3] + Math.sin(t * 2 + pi) * 0.12;
+              arr[i3 + 1] = lift;
+              arr[i3 + 2] = bp[i3 + 2];
+            } else if (pStyle === 'firework-burst') {
+              var burst = 0.55 + ((t * 0.9 + (pi % 4) * 0.25) % 1) * 1.15;
+              arr[i3] = bp[i3] * burst;
+              arr[i3 + 1] = bp[i3 + 1] * burst;
+              arr[i3 + 2] = bp[i3 + 2] * burst;
+            } else if (pStyle === 'meteor-trail') {
+              var streak = ((t * 1.7 + pi * 0.19) % 2.6) - 1.3;
+              arr[i3] = bp[i3] + streak * 1.1;
+              arr[i3 + 1] = bp[i3 + 1] - streak * 0.45;
+              arr[i3 + 2] = bp[i3 + 2];
+            }
+          }
+          if (pStyle !== 'sparkle' && pStyle !== 'stardust-orbit' && pStyle !== 'leaf-bounce' && pStyle !== 'arc-spark') {
+            posAttr.needsUpdate = true;
+          }
+        }
+        ex.particles.rotation.y = t * (pStyle === 'stardust-orbit' ? 0.24 : 0.42);
+      }
+
       state.renderer.render(state.scene, state.camera);
     }
   }
@@ -711,7 +1106,9 @@
     clearAllTimersAndRaf();
     disposeOverlayWebGL();
 
-    var durationMs = (typeof opts.durationMs === 'number' && opts.durationMs > 0) ? opts.durationMs : DURATION_MS;
+    var durationMs = (typeof opts.durationMs === 'number' && isFinite(opts.durationMs) && opts.durationMs > 0)
+      ? Math.min(DURATION_MS, opts.durationMs)
+      : DURATION_MS;
     var gfxTier = opts.gfxTier || 'lite';
     var staticMode = gfxTier === 'off' || isReducedMotion();
 
@@ -745,7 +1142,7 @@
     state.renderMode = staticMode ? 'static' : 'css3d';
 
     overlayEl.innerHTML =
-      '<div class="mc-dialog' + (isMilestone ? ' mc-milestone' : '') + '" data-era="' + escHtml(era.visualKey) + '" style="background:' + escHtml(era.bgGradient || '#1e3a8a') + '" role="dialog" aria-modal="true" aria-labelledby="mc-title-era">' +
+      '<div class="mc-dialog' + (isMilestone ? ' mc-milestone' : '') + '" data-era="' + escHtml(era.visualKey) + '" role="dialog" aria-modal="true" aria-labelledby="mc-title-era">' +
         '<div class="mc-topbar">' +
           '<div class="mc-countdown-box" aria-label="過關畫面自動返回倒數">' +
             '<span class="mc-timer-label">⏱ <strong id="mc-timer-text">' + (durationMs / 1000).toFixed(1) + 's</strong></span>' +
@@ -763,11 +1160,24 @@
         '<div class="mc-stage-frame" id="mc-stage-frame">' + buildEraSvg(era.visualKey, staticMode) + '</div>' +
       '</div>';
 
+    // 以 DOM 屬性＋嚴格白名單套用背景與邊框色，封鎖 inline CSS 與 url() 注入風險
+    var SAFE_BG_RE = /^(?:(?:linear|radial)-gradient\([#a-zA-Z0-9,\s.%()-]+\)|#[0-9a-fA-F]{3,8}|rgba?\([0-9.,\s%]+\))$/;
+    var SAFE_COLOR_RE = /^(?:#[0-9a-fA-F]{3,8}|rgba?\([0-9.,\s%]+\))$/;
+    var dialogEl = overlayEl.querySelector('.mc-dialog');
+    var styleRecipe = getVisualRecipe(era);
+    if (dialogEl) {
+      var bgCandidate = typeof era.bgGradient === 'string' ? era.bgGradient.trim() : '';
+      dialogEl.style.background = SAFE_BG_RE.test(bgCandidate) ? bgCandidate : '#1e3a8a';
+      if (styleRecipe && typeof styleRecipe.cssTint === 'string' && SAFE_COLOR_RE.test(styleRecipe.cssTint.trim())) {
+        dialogEl.style.borderColor = styleRecipe.cssTint.trim();
+      }
+    }
+
     overlayEl.classList.remove('hidden', 'is-fading');
 
     // full 級且支援 WebGL 時嘗試掛載單一低面數 Three.js（否則無縫保留 CSS 3D + SVG）
     var stageFrame = overlayEl.querySelector('#mc-stage-frame');
-    tryMountOverlayWebGL(stageFrame, era.visualKey, gfxTier);
+    tryMountOverlayWebGL(stageFrame, era.visualKey, gfxTier, era);
 
     var skipBtn = overlayEl.querySelector('#btn-mario-clear-skip');
     if (skipBtn) skipBtn.onclick = function () { close('skip'); };
@@ -841,6 +1251,7 @@
     var activeTimers = (state.closeTimer != null ? 1 : 0) +
       (state.fadeTimer != null ? 1 : 0) +
       (state.melodyTimer != null ? 1 : 0);
+    var styleRecipe = getVisualRecipe(state.era);
     return {
       visible: state.visible,
       rafActive: state.rafId != null,
@@ -852,6 +1263,13 @@
       eraYear: state.era ? state.era.year : null,
       eraTitle: state.era ? state.era.title : '',
       eraPlatform: state.era ? state.era.platform : '',
+      stylePreset: styleRecipe ? styleRecipe.preset : '',
+      estimatedTriangles: styleRecipe ? styleRecipe.estimatedTriangles : 0,
+      maxTrianglesBudget: MAX_TRIANGLES_BUDGET,
+      particleCount: PARTICLE_COUNT,
+      maxPointsBudget: MAX_POINTS_BUDGET,
+      shadowMapEnabled: false,
+      maxPixelRatio: MAX_PIXEL_RATIO,
       isMilestone: state.isMilestone,
       milestonePoints: state.milestonePoints,
       durationMs: state.durationMs,
@@ -869,6 +1287,11 @@
 
   global.MarioClearOverlay = {
     DURATION_MS: DURATION_MS,
+    MAX_TRIANGLES_BUDGET: MAX_TRIANGLES_BUDGET,
+    MAX_POINTS_BUDGET: MAX_POINTS_BUDGET,
+    MAX_PIXEL_RATIO: MAX_PIXEL_RATIO,
+    PARTICLE_COUNT: PARTICLE_COUNT,
+    getVisualRecipe: getVisualRecipe,
     shouldTriggerPerfectClear: shouldTriggerPerfectClear,
     getEvolutionByStage: function (n) {
       return global.MarioEvolution ? global.MarioEvolution.getEvolutionByStage(n) : null;
