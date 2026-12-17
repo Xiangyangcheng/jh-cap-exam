@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>jh-cap-exam｜8 世代演進史、集點與銀河里程碑邊界測試</title>
+<style>
+  body { font-family: system-ui, -apple-system, "Noto Sans TC", sans-serif; margin: 0; padding: 16px; background: #0f172a; color: #f8fafc; }
+  .wrap { max-width: 900px; margin: 0 auto; }
+  h1 { font-size: 20px; margin: 0 0 8px; color: #facc15; }
+  p { margin: 4px 0 12px; color: #cbd5e1; font-size: 13.5px; line-height: 1.5; }
+  .bar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+  button { padding: 10px 16px; border: none; border-radius: 10px; background: #2563eb; color: #fff; font-weight: 800; font-size: 14px; cursor: pointer; }
+  button:disabled { opacity: .55; cursor: default; }
+  .summary-pill { padding: 6px 12px; border-radius: 999px; font-size: 13px; font-weight: 800; background: #1e293b; border: 1px solid #475569; }
+  .summary-pill.ok { background: #052e16; border-color: #22c55e; color: #bbf7d0; }
+  .summary-pill.err { background: #450a0a; border-color: #ef4444; color: #fecaca; }
+  .log { margin-top: 14px; display: flex; flex-direction: column; gap: 8px; }
+  .item { padding: 10px 12px; border-radius: 10px; font-size: 13px; line-height: 1.5; border: 1px solid #334155; background: #1e293b; }
+  .item.pass { border-color: #22c55e; background: #052e16; color: #dcfce7; }
+  .item.fail { border-color: #ef4444; background: #450a0a; color: #fee2e2; }
+  .frame-box { margin-top: 14px; border: 2px solid #334155; border-radius: 12px; overflow: auto; background: #020617; padding: 8px; display: flex; justify-content: center; }
+  iframe { display: block; width: 100%; height: 640px; border: none; background: #fff; border-radius: 8px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>🧪 jh-cap-exam 邊界測試：8 世代演進史 ＋ 5/10 點銀河里程碑 ＋ 10 秒資源清零</h1>
+  <p>實測項目：TC-01（80 分不觸發且點數/世代不動）、TC-02（1~4 關累點 1→4 未開銀河）、TC-03（第 5 關《銀河》真實 10 秒關閉釋放與重試防重複）、TC-04（第 6~10 關至第 10 關《銀河 2》真實 10 秒關閉釋放）、TC-05（8 世代純函式第 1~9 與 17 關循環）、TC-06（手機 360px/平板/桌面零跑版與 WebGL 釋放）、TC-07（零主控台報錯）。</p>
+  <div class="bar">
+    <button id="btn-run" type="button">▶ 開始執行全部邊界斷言（含兩次真實 10 秒，約 24 秒）</button>
+    <span id="summary-pill" class="summary-pill">待執行</span>
+  </div>
+  <div id="log" class="log"></div>
+  <div class="frame-box">
+    <iframe id="app-frame" src="../index.html" title="jh-cap-exam 測試視窗"></iframe>
+  </div>
+</div>
+
+<script>
+(function () {
+  'use strict';
+  var logEl = document.getElementById('log');
+  var runBtn = document.getElementById('btn-run');
+  var summaryPill = document.getElementById('summary-pill');
+  var frame = document.getElementById('app-frame');
+
+  function wait(ms) { return new Promise(function (resolve) { setTimeout(resolve, ms); }); }
+
+  function makeMockResult(correctCount, totalCount, subId) {
+    var score = Math.round((correctCount / totalCount) * 100);
+    var review = [];
+    var wrongQuestions = [];
+    for (var i = 0; i < totalCount; i++) {
+      var ok = i < correctCount;
+      var item = {
+        id: 'TEST-Q-' + (i + 1),
+        subject: '數學',
+        topic: '乘法公式與多項式',
+        question: '邊界測試題目 #' + (i + 1),
+        studentAnswer: ok ? 'A' : 'B',
+        correctAnswer: 'A',
+        isCorrect: ok,
+        feynman: '測試費曼白話解析',
+        tip: '測試技巧',
+        mnemonic: '測試口訣'
+      };
+      review.push(item);
+      if (!ok) wrongQuestions.push(item);
+    }
+    return {
+      ok: true,
+      submissionId: subId || ('test-sub-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6)),
+      score: score,
+      total: 100,
+      accuracyRate: score,
+      passed: score >= 80,
+      correctCount: correctCount,
+      totalCount: totalCount,
+      tier: 'base',
+      tierLabel: '基本 5 題',
+      review: review,
+      wrongQuestions: wrongQuestions,
+      weakness: [],
+      feynman: [],
+      test: true
+    };
+  }
+
+  async function runAllTests() {
+    runBtn.disabled = true;
+    logEl.innerHTML = '';
+    summaryPill.className = 'summary-pill';
+    summaryPill.textContent = '執行中…';
+
+    var cases = [];
+    function record(id, ok, title, detail) {
+      cases.push({ id: id, ok: !!ok, title: title, detail: detail });
+      var div = document.createElement('div');
+      div.className = 'item ' + (ok ? 'pass' : 'fail');
+      div.innerHTML = '<strong>' + (ok ? '✅ PASS [' : '❌ FAIL [') + id + '] ' + title + '</strong><br>' + detail;
+      logEl.appendChild(div);
+    }
+
+    var tAllStart = Date.now();
+    var win = frame.contentWindow;
+    var doc = frame.contentDocument;
+    var runtimeErrors = [];
+    var consoleErrors = [];
+
+    win.addEventListener('error', function (ev) { runtimeErrors.push(ev.message || 'error'); });
+    win.addEventListener('unhandledrejection', function (ev) { runtimeErrors.push(String(ev.reason || 'rejection')); });
+    var origConsoleError = win.console && win.console.error ? win.console.error.bind(win.console) : null;
+    if (origConsoleError) {
+      win.console.error = function () {
+        consoleErrors.push(Array.prototype.slice.call(arguments).join(' '));
+        return origConsoleError.apply(win.console, arguments);
+      };
+    }
+
+    await wait(450);
+    if (!win.__JH_CAP_APP__ || !win.MarioEvolution || !win.MarioClearOverlay || !win.MarioStage3D) {
+      record('INIT', false, '模組載入檢查', '缺少 __JH_CAP_APP__ / MarioEvolution / MarioClearOverlay / MarioStage3D。');
+      runBtn.disabled = false;
+      return;
+    }
+
+    // 狀態隔離歸零
+    win.__JH_CAP_APP__.resetTestState();
+    await wait(120);
+
+    // TC-01：80 分（4/5）嚴格不觸發、不加點、世代不推進
+    var res80 = makeMockResult(4, 5, 'tc01-sub-80');
+    var cond80 = win.MarioClearOverlay.shouldTriggerPerfectClear(res80);
+    win.__JH_CAP_APP__.renderResult(res80);
+    await wait(220);
+    var st80 = win.MarioClearOverlay.getState();
+    var prog80 = win.MarioEvolution.getProgress();
+    var overlayEl = doc.getElementById('mario-clear-overlay');
+    var pass01 = cond80 === false && st80.visible === false && overlayEl.classList.contains('hidden') &&
+      st80.activeTimerCount === 0 && st80.rafActive === false &&
+      prog80.points === 0 && prog80.totalPerfectClears === 0 && prog80.eraIndex === -1 &&
+      doc.body.classList.contains('mode-result');
+    record('TC-01', pass01, '80 分（4/5）不觸發過關畫面且點數與世代不動',
+      'shouldTrigger=' + cond80 + ', visible=' + st80.visible + ', points=' + prog80.points +
+      ', eraIndex=' + prog80.eraIndex + ', activeTimers=' + st80.activeTimerCount);
+
+    // TC-02：連續第 1~4 關 100 分（5/5）→ 點數依序 1,2,3,4 且尚未啟動銀河畫面
+    var seqPts = [];
+    var anyGalaxyEarly = false;
+    var allSkipCleaned = true;
+    for (var i = 1; i <= 4; i++) {
+      win.__JH_CAP_APP__.renderResult(makeMockResult(5, 5, 'tc02-sub-' + i));
+      await wait(140);
+      var progI = win.MarioEvolution.getProgress();
+      var stI = win.MarioClearOverlay.getState();
+      seqPts.push(progI.points);
+      if (stI.isMilestone || stI.eraKey === 'galaxy1' || stI.eraKey === 'galaxy2') {
+        anyGalaxyEarly = true;
+      }
+      var skipBtn = doc.getElementById('btn-mario-clear-skip');
+      if (skipBtn) skipBtn.click();
+      await wait(110);
+      var stAfterSkip = win.MarioClearOverlay.getState();
+      if (stAfterSkip.visible || stAfterSkip.rafActive || stAfterSkip.activeTimerCount !== 0 || stAfterSkip.activeWebGLContexts !== 0) {
+        allSkipCleaned = false;
+      }
+    }
+    var pass02 = JSON.stringify(seqPts) === '[1,2,3,4]' && !anyGalaxyEarly && allSkipCleaned;
+    record('TC-02', pass02, '連續第 1~4 關（100 分）點數依序為 1,2,3,4 且未啟動銀河畫面',
+      '點數序列=' + JSON.stringify(seqPts) + ', 提早啟動銀河=' + anyGalaxyEarly + ', 跳過後資源全清=' + allSkipCleaned);
+
+    // TC-03A & TC-03B：第 5 關 100 分 → 立即啟動《超級瑪利歐銀河》並真實等待 10 秒準時關閉釋放
+    var t5Start = Date.now();
+    win.__JH_CAP_APP__.renderResult(makeMockResult(5, 5, 'tc03-sub-5'));
+    await wait(180);
+    var st5Open = win.MarioClearOverlay.getState();
+    var prog5 = win.MarioEvolution.getProgress();
+    var txt5 = overlayEl.textContent || '';
+    var pass03A = prog5.points === 5 && st5Open.visible === true && st5Open.eraKey === 'galaxy1' &&
+      st5Open.isMilestone === true && st5Open.milestonePoints === 5 && st5Open.durationMs === 10000 &&
+      txt5.indexOf('2007') >= 0 && txt5.indexOf('超級瑪利歐銀河') >= 0 && txt5.indexOf('Wii') >= 0 &&
+      txt5.indexOf('累計 5 點達成！') >= 0 &&
+      !!doc.getElementById('btn-mario-clear-skip') && !!doc.getElementById('mc-progress-fill');
+    record('TC-03A', pass03A, '第 5 關（100 分）立即啟動《超級瑪利歐銀河》10 秒畫面',
+      'points=' + prog5.points + ', eraKey=' + st5Open.eraKey + ', milestone=' + st5Open.milestonePoints + '（等待真實 10 秒自動關閉…）');
+
+    await wait(10150);
+    var elapsed5 = Date.now() - t5Start;
+    var st5Close = win.MarioClearOverlay.getState();
+    var pass03B = st5Close.visible === false && overlayEl.classList.contains('hidden') &&
+      st5Close.lastCloseReason === 'timeout' && st5Close.rafActive === false &&
+      st5Close.activeTimerCount === 0 && st5Close.activeWebGLContexts === 0 &&
+      doc.body.classList.contains('mode-home');
+    record('TC-03B', pass03B, '第 5 關《銀河》於 10 秒後準時關閉、釋放資源並返回路線圖',
+      '實測經過=' + elapsed5 + 'ms, reason=' + st5Close.lastCloseReason + ', rafActive=' + st5Close.rafActive +
+      ', activeTimers=' + st5Close.activeTimerCount + ', overlayWebGL=' + st5Close.activeWebGLContexts + ', 返回路線圖=' + doc.body.classList.contains('mode-home'));
+
+    // TC-03C：同 submissionId 重送防重複觸發
+    win.__JH_CAP_APP__.renderResult(makeMockResult(5, 5, 'tc03-sub-5'));
+    await wait(180);
+    var st5Dup = win.MarioClearOverlay.getState();
+    var prog5Dup = win.MarioEvolution.getProgress();
+    var pass03C = st5Dup.visible === false && prog5Dup.points === 5 &&
+      JSON.stringify(prog5Dup.triggeredMilestones) === '[5]';
+    record('TC-03C', pass03C, '第 5 點里程碑防重複觸發與同卷去重',
+      '重送後 visible=' + st5Dup.visible + ', points=' + prog5Dup.points + ', triggeredMilestones=' + JSON.stringify(prog5Dup.triggeredMilestones));
+
+    // TC-04：第 6~10 關 100 分 → 第 10 關啟動《超級瑪利歐銀河 2》並真實等待 10 秒關閉釋放
+    var seq6to9 = [];
+    for (var j = 6; j <= 9; j++) {
+      win.__JH_CAP_APP__.renderResult(makeMockResult(5, 5, 'tc04-sub-' + j));
+      await wait(130);
+      seq6to9.push(win.MarioEvolution.getProgress().points);
+      var sk = doc.getElementById('btn-mario-clear-skip');
+      if (sk) sk.click();
+      await wait(100);
+    }
+    var t10Start = Date.now();
+    win.__JH_CAP_APP__.renderResult(makeMockResult(5, 5, 'tc04-sub-10'));
+    await wait(180);
+    var st10Open = win.MarioClearOverlay.getState();
+    var prog10 = win.MarioEvolution.getProgress();
+    var txt10 = overlayEl.textContent || '';
+    var pass04Open = JSON.stringify(seq6to9) === '[6,7,8,9]' && prog10.points === 10 &&
+      st10Open.visible === true && st10Open.eraKey === 'galaxy2' && st10Open.isMilestone === true &&
+      st10Open.milestonePoints === 10 && st10Open.durationMs === 10000 &&
+      txt10.indexOf('2010') >= 0 && txt10.indexOf('超級瑪利歐銀河 2') >= 0 &&
+      txt10.indexOf('Wii') >= 0 && txt10.indexOf('累計 10 點達成！') >= 0;
+    record('TC-04A', pass04Open, '第 6~10 關（100 分）於第 10 點啟動《超級瑪利歐銀河 2》',
+      '6~9點=' + JSON.stringify(seq6to9) + ', points=' + prog10.points + ', eraKey=' + st10Open.eraKey + '（等待真實 10 秒自動關閉…）');
+
+    await wait(10150);
+    var elapsed10 = Date.now() - t10Start;
+    var st10Close = win.MarioClearOverlay.getState();
+    var prog10Final = win.MarioEvolution.getProgress();
+    var pass04Close = st10Close.visible === false && overlayEl.classList.contains('hidden') &&
+      st10Close.lastCloseReason === 'timeout' && st10Close.rafActive === false &&
+      st10Close.activeTimerCount === 0 && st10Close.activeWebGLContexts === 0 &&
+      JSON.stringify(prog10Final.triggeredMilestones) === '[5,10]' &&
+      doc.body.classList.contains('mode-home');
+    record('TC-04B', pass04Close, '第 10 關《銀河 2》於 10 秒後準時關閉、釋放資源並返回路線圖',
+      '實測經過=' + elapsed10 + 'ms, reason=' + st10Close.lastCloseReason + ', triggeredMilestones=' + JSON.stringify(prog10Final.triggeredMilestones) +
+      ', rafActive=' + st10Close.rafActive + ', activeTimers=' + st10Close.activeTimerCount + ', overlayWebGL=' + st10Close.activeWebGLContexts);
+
+    // TC-05：8 大世代演進史純函式 1~8 關與第 9、17 關循環斷言
+    var expectedYears = [1996, 2002, 2007, 2010, 2011, 2013, 2017, 2021];
+    var actualYears = [];
+    for (var s = 1; s <= 8; s++) {
+      var e = win.MarioEvolution.getEvolutionByStage(s);
+      actualYears.push(e ? e.year : null);
+    }
+    var era9 = win.MarioEvolution.getEvolutionByStage(9);
+    var era17 = win.MarioEvolution.getEvolutionByStage(17);
+    var pass05 = JSON.stringify(actualYears) === JSON.stringify(expectedYears) &&
+      era9 && era9.index === 0 && era9.year === 1996 && era9.title === '超級瑪利歐64' &&
+      era17 && era17.index === 0 && era17.year === 1996;
+    record('TC-05', pass05, '8 大世代演進史（1996~2021）與第 9 / 17 關循環回 1996 超級瑪利歐64',
+      '1~8關年份=' + JSON.stringify(actualYears) + ', 第9關=' + (era9 && (era9.year + ' ' + era9.title)) +
+      ', 第17關=' + (era17 && (era17.year + ' ' + era17.title)));
+
+    // TC-06：跨裝置視口零跑版 ＋ 切頁 WebGL 歸零 ＋ CSS 3D 降級
+    var viewports = [
+      { label: '手機360x640', w: 360, h: 640 },
+      { label: '平板768x1024', w: 768, h: 1024 },
+      { label: '筆電1280x720', w: 1280, h: 720 }
+    ];
+    var vpNotes = [];
+    var vpOk = true;
+    for (var v = 0; v < viewports.length; v++) {
+      var vp = viewports[v];
+      frame.style.width = vp.w + 'px';
+      frame.style.height = vp.h + 'px';
+      await wait(140);
+      var noHorizOverflow = doc.documentElement.scrollWidth <= win.innerWidth + 1;
+      var rewardBarVisible = !!doc.getElementById('galaxy-reward-bar');
+      if (!noHorizOverflow || !rewardBarVisible) vpOk = false;
+      vpNotes.push(vp.label + ':' + (noHorizOverflow ? 'OK' : 'OVERFLOW'));
+    }
+    frame.style.width = '100%';
+    frame.style.height = '640px';
+    win.__JH_CAP_APP__.show('view-quiz');
+    await wait(100);
+    var stageQuizStats = win.MarioStage3D.getStats();
+    var pass06 = vpOk && stageQuizStats.activeWebGLContexts === 0 && stageQuizStats.rafActive === false;
+    record('TC-06', pass06, '手機／平板／筆電無跑版與切頁 WebGL 釋放檢查',
+      vpNotes.join('｜') + '；切至測驗頁 WebGL=' + stageQuizStats.activeWebGLContexts + ', rAF=' + stageQuizStats.rafActive);
+
+    // TC-07：全程主控台零報錯總稽核
+    var pass07 = runtimeErrors.length === 0 && consoleErrors.length === 0;
+    record('TC-07', pass07, '全程執行零執行期與主控台報錯',
+      'runtimeErrors=' + runtimeErrors.length + ', consoleErrors=' + consoleErrors.length);
+
+    var passedCount = cases.filter(function (c) { return c.ok; }).length;
+    var failedCount = cases.length - passedCount;
+    window.__BOUNDARY_TEST_REPORT__ = {
+      passed: passedCount,
+      failed: failedCount,
+      total: cases.length,
+      durationMs: Date.now() - tAllStart,
+      cases: cases,
+      runtimeErrors: runtimeErrors,
+      consoleErrors: consoleErrors
+    };
+    summaryPill.className = 'summary-pill ' + (failedCount === 0 ? 'ok' : 'err');
+    summaryPill.textContent = failedCount === 0
+      ? ('✅ 全部通過 ' + passedCount + ' / ' + cases.length)
+      : ('❌ 失敗 ' + failedCount + ' 項（通過 ' + passedCount + '/' + cases.length + '）');
+    runBtn.disabled = false;
+  }
+
+  runBtn.addEventListener('click', runAllTests);
+})();
+</script>
+</body>
+</html>
