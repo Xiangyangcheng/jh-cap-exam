@@ -61,24 +61,32 @@
     return false;
   }
 
+  var webglSupportCache = null;
+
   function probeWebGLSupport() {
+    if (webglSupportCache !== null) return webglSupportCache;
     try {
       var testCanvas = document.createElement('canvas');
       var gl = testCanvas.getContext('webgl', { failIfMajorPerformanceCaveat: false }) ||
                testCanvas.getContext('experimental-webgl');
-      if (!gl) return false;
+      if (!gl) {
+        webglSupportCache = false;
+        return false;
+      }
       var ext = gl.getExtension && gl.getExtension('WEBGL_lose_context');
       if (ext && typeof ext.loseContext === 'function') {
         try { ext.loseContext(); } catch (e) {}
       }
+      webglSupportCache = true;
       return true;
     } catch (e) {
+      webglSupportCache = false;
       return false;
     }
   }
 
   function shouldUseWebGL(gfxTier) {
-    if (gfxTier === 'off') return false;
+    if (gfxTier !== 'full') return false;
     if (isReducedMotion() || isLowMemoryDevice()) return false;
     if (state.threeFailed) return false;
     return probeWebGLSupport();
@@ -361,10 +369,17 @@
     return tex;
   }
 
-  function createQuestionBlockMesh(THREE, locked, isCurrent, toonGrad) {
+  function createQuestionBlockMesh(THREE, locked, isCurrent, toonGrad, sharedCache) {
     var group = new THREE.Group();
-    var tex = createQuestionTexture(THREE, locked);
-    var geom = new THREE.BoxGeometry(19, 19, 19);
+    var texKey = locked ? 'qLocked' : 'qOpen';
+    var tex = (sharedCache && sharedCache[texKey])
+      ? sharedCache[texKey]
+      : createQuestionTexture(THREE, locked);
+    if (sharedCache && !sharedCache[texKey]) sharedCache[texKey] = tex;
+    var geom = (sharedCache && sharedCache.qBoxGeom)
+      ? sharedCache.qBoxGeom
+      : new THREE.BoxGeometry(19, 19, 19);
+    if (sharedCache && !sharedCache.qBoxGeom) sharedCache.qBoxGeom = geom;
     var mat = makeCartoonMat(THREE, {
       map: tex,
       emissive: isCurrent ? 0xb45309 : 0x000000,
@@ -552,12 +567,13 @@
     scene.add(rimLight);
 
     var toonGrad = createToonGradientMap(THREE);
+    var sharedCache = {};
     var entries = [];
     (nodes || []).forEach(function (n, idx) {
       var type = normalizeObjectType(n.objectType);
       var meshGroup = type === 'castle'
         ? createBrickCastleMesh(THREE, toonGrad)
-        : (type === 'star' ? createStarTrophyMesh(THREE, toonGrad) : createQuestionBlockMesh(THREE, !!n.locked, !!n.current, toonGrad));
+        : (type === 'star' ? createStarTrophyMesh(THREE, toonGrad) : createQuestionBlockMesh(THREE, !!n.locked, !!n.current, toonGrad, sharedCache));
 
       meshGroup.position.set(n.x, -n.y, 0);
       meshGroup.rotation.x = type === 'castle' ? 0.24 : 0.28;
@@ -636,13 +652,19 @@
       state.resizeObserver.observe(hostEl);
     }
 
-    // 動畫主迴圈（lite 級節流至 ~30fps、full 級 60fps，低發熱省電）
+    // 動畫主迴圈（lite 級節流至 ~30fps、full 級 60fps，暫停或切背景時真停 rAF 零空轉）
     var minFrameMs = gfxTier === 'full' ? 16 : 33;
     state.lastTime = 0;
     function tick(now) {
-      if (state.mode !== 'webgl' || !state.renderer || !state.scene || !state.camera) return;
+      if (state.mode !== 'webgl' || !state.renderer || !state.scene || !state.camera) {
+        state.rafId = null;
+        return;
+      }
+      if (state.paused || (typeof document !== 'undefined' && document.hidden)) {
+        state.rafId = null;
+        return;
+      }
       state.rafId = global.requestAnimationFrame(tick);
-      if (state.paused || (typeof document !== 'undefined' && document.hidden)) return;
       if (state.lastTime && (now - state.lastTime) < minFrameMs) return;
       var dt = state.lastTime ? Math.min(0.05, (now - state.lastTime) / 1000) : 0.016;
       state.lastTime = now;
@@ -679,6 +701,7 @@
       }
       state.renderer.render(state.scene, state.camera);
     }
+    state.tickFn = tick;
     state.rafId = global.requestAnimationFrame(tick);
     return true;
   }
@@ -751,6 +774,7 @@
     state.camera = null;
     state.canvas = null;
     state.entries = [];
+    state.tickFn = null;
     state.activeWebGLContexts = 0;
   }
 
@@ -830,10 +854,20 @@
 
   function pause() {
     state.paused = true;
+    if (state.rafId != null) {
+      try { global.cancelAnimationFrame(state.rafId); } catch (e) {}
+      state.rafId = null;
+    }
   }
 
   function resume() {
     state.paused = false;
+    if (state.mode === 'webgl' && state.tickFn && state.rafId == null &&
+        state.renderer && state.scene && state.camera &&
+        !(typeof document !== 'undefined' && document.hidden)) {
+      state.lastTime = 0;
+      state.rafId = global.requestAnimationFrame(state.tickFn);
+    }
   }
 
   function dispose() {

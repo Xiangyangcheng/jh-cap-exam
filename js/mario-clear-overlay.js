@@ -93,7 +93,9 @@
     sharedTextures: [],
     contextLostHandler: null,
     activeWebGLContexts: 0,
-    disposedWebGLCount: 0
+    disposedWebGLCount: 0,
+    domRefs: null,
+    lastTimerStr: ''
   };
 
   function shouldTriggerPerfectClear(graded) {
@@ -870,60 +872,71 @@
   function updateFrame(elapsedMs, durationMs, staticMode) {
     var progress = Math.max(0, Math.min(1, elapsedMs / Math.max(1, durationMs)));
     var remainSec = Math.max(0, (durationMs - elapsedMs) / 1000);
+    var refs = state.domRefs || {};
 
-    var barFill = state.overlayEl && state.overlayEl.querySelector('#mc-progress-fill');
-    var timerTxt = state.overlayEl && state.overlayEl.querySelector('#mc-timer-text');
-    if (barFill) barFill.style.width = ((1 - progress) * 100).toFixed(1) + '%';
-    if (timerTxt) timerTxt.textContent = remainSec.toFixed(1) + 's';
+    var barFill = refs.barFill || (state.overlayEl && state.overlayEl.querySelector('#mc-progress-fill'));
+    var timerTxt = refs.timerTxt || (state.overlayEl && state.overlayEl.querySelector('#mc-timer-text'));
+    if (barFill) {
+      barFill.style.transform = 'scaleX(' + Math.max(0, 1 - progress).toFixed(4) + ')';
+    }
+    if (timerTxt) {
+      var nextTimerStr = remainSec.toFixed(1) + 's';
+      if (nextTimerStr !== state.lastTimerStr) {
+        state.lastTimerStr = nextTimerStr;
+        timerTxt.textContent = nextTimerStr;
+      }
+    }
 
     if (staticMode) return;
     var t = elapsedMs * 0.001;
     var eraKey = state.era ? state.era.visualKey : '';
     var style = getVisualRecipe(state.era || eraKey);
 
-    // 驅動 SVG 降級／底層輕量運鏡與位移（全世代低耗電立體節奏）
-    var heroObj = state.overlayEl && state.overlayEl.querySelector('#mc-hero-obj');
-    if (heroObj) {
-      var bob = Math.sin(t * 2.8) * 6;
-      if (eraKey === 'galaxy1') {
-        var ang = t * 1.15;
-        var ox = 180 + Math.cos(ang) * 104;
-        var oy = 108 + Math.sin(ang) * 32;
-        heroObj.setAttribute('transform', 'translate(' + ox.toFixed(1) + ' ' + oy.toFixed(1) + ')');
-      } else if (eraKey === 'sm64' || eraKey === 'land3d') {
-        var hop = Math.abs(Math.sin(t * 3.2)) * -10;
-        heroObj.setAttribute('transform', 'translate(180 ' + (108 + hop).toFixed(1) + ')');
-      } else if (eraKey === 'odyssey') {
-        var px = 180 + Math.sin(t * 2.1) * 26;
-        var py = 108 - Math.abs(Math.cos(t * 2.1)) * 16;
-        heroObj.setAttribute('transform', 'translate(' + px.toFixed(1) + ' ' + py.toFixed(1) + ')');
-      } else {
-        heroObj.setAttribute('transform', 'translate(180 ' + (104 + bob).toFixed(1) + ')');
+    // 僅在非 WebGL 模式更新底層 SVG（WebGL 模式時底層 SVG 已遮蔽，略過可省每幀 DOM 操作）
+    if (state.renderMode !== 'webgl') {
+      var heroObj = refs.heroObj || (state.overlayEl && state.overlayEl.querySelector('#mc-hero-obj'));
+      if (heroObj) {
+        var bob = Math.sin(t * 2.8) * 6;
+        if (eraKey === 'galaxy1') {
+          var ang = t * 1.15;
+          var ox = 180 + Math.cos(ang) * 104;
+          var oy = 108 + Math.sin(ang) * 32;
+          heroObj.setAttribute('transform', 'translate(' + ox.toFixed(1) + ' ' + oy.toFixed(1) + ')');
+        } else if (eraKey === 'sm64' || eraKey === 'land3d') {
+          var hop = Math.abs(Math.sin(t * 3.2)) * -10;
+          heroObj.setAttribute('transform', 'translate(180 ' + (108 + hop).toFixed(1) + ')');
+        } else if (eraKey === 'odyssey') {
+          var px = 180 + Math.sin(t * 2.1) * 26;
+          var py = 108 - Math.abs(Math.cos(t * 2.1)) * 16;
+          heroObj.setAttribute('transform', 'translate(' + px.toFixed(1) + ' ' + py.toFixed(1) + ')');
+        } else {
+          heroObj.setAttribute('transform', 'translate(180 ' + (104 + bob).toFixed(1) + ')');
+        }
       }
-    }
 
-    var dynA = state.overlayEl && state.overlayEl.querySelector('#mc-dyn-a');
-    if (dynA) {
-      if (eraKey === 'galaxy1' || eraKey === 'galaxy2') {
-        var spdA = eraKey === 'galaxy2' ? 0.85 : 0.48;
-        var pA = (t * spdA) % 1;
-        dynA.setAttribute('transform', 'translate(' + (-20 + pA * 400).toFixed(1) + ' ' + (20 + pA * 120).toFixed(1) + ')');
-      } else if (eraKey === 'sunshine') {
-        var bub = (t * 26) % 36;
-        dynA.setAttribute('transform', 'translate(0 ' + (-bub).toFixed(1) + ')');
-      } else if (eraKey === 'world3d') {
-        var pulse = 0.55 + Math.abs(Math.sin(t * 3.4)) * 0.45;
-        dynA.setAttribute('opacity', pulse.toFixed(2));
-      } else if (eraKey === 'bowsers_fury') {
-        var sunOp = 0.14 + Math.min(1, progress * 1.45) * 0.52;
-        dynA.setAttribute('opacity', sunOp.toFixed(2));
+      var dynA = refs.dynA || (state.overlayEl && state.overlayEl.querySelector('#mc-dyn-a'));
+      if (dynA) {
+        if (eraKey === 'galaxy1' || eraKey === 'galaxy2') {
+          var spdA = eraKey === 'galaxy2' ? 0.85 : 0.48;
+          var pA = (t * spdA) % 1;
+          dynA.setAttribute('transform', 'translate(' + (-20 + pA * 400).toFixed(1) + ' ' + (20 + pA * 120).toFixed(1) + ')');
+        } else if (eraKey === 'sunshine') {
+          var bub = (t * 26) % 36;
+          dynA.setAttribute('transform', 'translate(0 ' + (-bub).toFixed(1) + ')');
+        } else if (eraKey === 'world3d') {
+          var pulse = 0.55 + Math.abs(Math.sin(t * 3.4)) * 0.45;
+          dynA.setAttribute('opacity', pulse.toFixed(2));
+        } else if (eraKey === 'bowsers_fury') {
+          var sunOp = 0.14 + Math.min(1, progress * 1.45) * 0.52;
+          dynA.setAttribute('opacity', sunOp.toFixed(2));
+        }
       }
-    }
-    var dynB = state.overlayEl && state.overlayEl.querySelector('#mc-dyn-b');
-    if (dynB && (eraKey === 'galaxy1' || eraKey === 'galaxy2')) {
-      var spdB = eraKey === 'galaxy2' ? 1.05 : 0.62;
-      var pB = ((t * spdB) + 0.45) % 1;
-      dynB.setAttribute('transform', 'translate(' + (-20 + pB * 400).toFixed(1) + ' ' + (120 + pB * 75).toFixed(1) + ')');
+      var dynB = refs.dynB || (state.overlayEl && state.overlayEl.querySelector('#mc-dyn-b'));
+      if (dynB && (eraKey === 'galaxy1' || eraKey === 'galaxy2')) {
+        var spdB = eraKey === 'galaxy2' ? 1.05 : 0.62;
+        var pB = ((t * spdB) + 0.45) % 1;
+        dynB.setAttribute('transform', 'translate(' + (-20 + pB * 400).toFixed(1) + ' ' + (120 + pB * 75).toFixed(1) + ')');
+      }
     }
 
     // 若啟用單一 WebGL 程式化 3D，同步更新分世代運鏡、卡通動態打光與多色粒子
@@ -1079,6 +1092,8 @@
       state.overlayEl.classList.add('hidden');
       state.overlayEl.innerHTML = '';
     }
+    state.domRefs = null;
+    state.lastTimerStr = '';
     state.renderMode = 'idle';
 
     var cb = state.onComplete;
@@ -1174,6 +1189,14 @@
     }
 
     overlayEl.classList.remove('hidden', 'is-fading');
+    state.lastTimerStr = '';
+    state.domRefs = {
+      barFill: overlayEl.querySelector('#mc-progress-fill'),
+      timerTxt: overlayEl.querySelector('#mc-timer-text'),
+      heroObj: overlayEl.querySelector('#mc-hero-obj'),
+      dynA: overlayEl.querySelector('#mc-dyn-a'),
+      dynB: overlayEl.querySelector('#mc-dyn-b')
+    };
 
     // full 級且支援 WebGL 時嘗試掛載單一低面數 Three.js（否則無縫保留 CSS 3D + SVG）
     var stageFrame = overlayEl.querySelector('#mc-stage-frame');

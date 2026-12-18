@@ -52,7 +52,10 @@
     fallbackCount: 0,
     triggerCount: 0,
     cleanupCount: 0,
-    videoLoadCallCount: 0
+    videoLoadCallCount: 0,
+    progressFillEl: null,
+    timerTxtEl: null,
+    lastTimerStr: ''
   };
 
   function shouldAllowEpicVideo(envOverride) {
@@ -313,6 +316,9 @@
 
     var cb = state.onComplete;
     state.onComplete = null;
+    state.progressFillEl = null;
+    state.timerTxtEl = null;
+    state.lastTimerStr = '';
     if (invokeComplete && typeof cb === 'function') {
       try {
         cb({
@@ -333,11 +339,15 @@
     var remainSec = Math.max(0, (state.maxDurationMs - elapsed) / 1000);
     var ratio = Math.max(0, Math.min(1, (state.maxDurationMs - elapsed) / Math.max(1, state.maxDurationMs)));
 
-    if (state.overlayEl) {
-      var fill = state.overlayEl.querySelector('#epic-progress-fill');
-      var txt = state.overlayEl.querySelector('#epic-timer-text');
-      if (fill) fill.style.transform = 'scaleX(' + ratio.toFixed(4) + ')';
-      if (txt) txt.textContent = remainSec.toFixed(1) + 's';
+    var fill = state.progressFillEl || (state.overlayEl && state.overlayEl.querySelector('#epic-progress-fill'));
+    var txt = state.timerTxtEl || (state.overlayEl && state.overlayEl.querySelector('#epic-timer-text'));
+    if (fill) fill.style.transform = 'scaleX(' + ratio.toFixed(4) + ')';
+    if (txt) {
+      var nextStr = remainSec.toFixed(1) + 's';
+      if (nextStr !== state.lastTimerStr) {
+        state.lastTimerStr = nextStr;
+        txt.textContent = nextStr;
+      }
     }
 
     if (elapsed < state.maxDurationMs) {
@@ -429,8 +439,12 @@
     var titleEl = overlayEl.querySelector('#epic-clear-title');
     if (titleEl) titleEl.textContent = titleText;
     var timerTxt = overlayEl.querySelector('#epic-timer-text');
-    if (timerTxt) timerTxt.textContent = (maxDurationMs / 1000).toFixed(1) + 's';
+    var initTimerStr = (maxDurationMs / 1000).toFixed(1) + 's';
+    state.timerTxtEl = timerTxt || null;
+    state.lastTimerStr = initTimerStr;
+    if (timerTxt) timerTxt.textContent = initTimerStr;
     var fill = overlayEl.querySelector('#epic-progress-fill');
+    state.progressFillEl = fill || null;
     if (fill) fill.style.transform = 'scaleX(1)';
 
     // 4. 清除舊來源並動態掛載 webm（優先）＋ mp4（保底）；僅於觸發當下暫切 preload="auto"，關閉時還原為 "none"

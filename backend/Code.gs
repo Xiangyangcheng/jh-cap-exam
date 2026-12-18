@@ -594,6 +594,15 @@ function doGet(e) {
   var fmt = String(params.format || '').trim().toLowerCase();
   var expectedToken = getProp_('API_TOKEN', '');
 
+  if (action === 'questions' || action === 'home' || action === 'check') {
+    return jsonOutput_({
+      ok: false,
+      unsupportedAction: action,
+      service: 'jh-cap-exam-backend',
+      message: '此端點僅提供成績同步與統計查詢，請使用前端題庫或離線快取'
+    });
+  }
+
   if (action === 'records' || action === 'wrongs' || action === 'stats' || action === 'dryrun' || fmt === 'json') {
     if (expectedToken && String(params.token || '').trim() !== expectedToken) {
       return jsonOutput_({ ok: false, error: '未授權的存取權杖 (token)' });
@@ -900,34 +909,8 @@ function handleExamSubmitted_(data) {
     };
   }
 
-  var mailStatus = '未設定管理者信箱';
   var adminEmail = getAdminEmail_();
-  if (adminEmail) {
-    try {
-      var mailSubject = '【國二段考交卷】' + studentName + ' ' + todayStr + ' ' + weekdaySubject +
-        '【' + tierLabel + '】' + score + ' 分（答對 ' + correctCount + '/' + totalCount + '）';
-      var mailBody = [
-        '管理者您好，考生已完成今日國二段考闖關並即時交卷：',
-        '',
-        '• 交卷編號：' + submissionId,
-        '• 日期／時間：' + todayStr + '（' + submittedAt + '）',
-        '• 考生資訊：' + studentName + '（' + grade + '年級）',
-        '• 當日輪替科目：' + weekdaySubject,
-        '• 挑戰層次：' + tierLabel + '（' + tier + '）',
-        '• 測驗成績：' + score + ' 分（答對 ' + correctCount + ' / ' + totalCount + ' 題，答對率 ' + accuracyRate + '%，答錯率 ' + wrongRate + '%）',
-        '• 錯題數量：' + wrongList.length + ' 題',
-        '',
-        '--- 錯題摘要 ---',
-        wrongSummaryText,
-        '',
-        '（後台「' + SHEET_SUMMARY + '」與網頁統計看板已同步更新）'
-      ].join('\n');
-      MailApp.sendEmail(adminEmail, mailSubject, mailBody);
-      mailStatus = '已寄信 (' + formatTaipeiDateTime_(new Date()) + ')';
-    } catch (mailErr) {
-      mailStatus = '寄信失敗: ' + (mailErr && mailErr.message ? mailErr.message : String(mailErr));
-    }
-  }
+  var mailStatus = adminEmail ? '寄信處理中' : '未設定管理者信箱';
 
   var rowValues = [[
     sanitizeFormulaText_(submissionId),
@@ -955,6 +938,39 @@ function handleExamSubmitted_(data) {
   range.setNumberFormat('@');
   range.setValues(rowValues);
   SpreadsheetApp.flush();
+
+  if (adminEmail) {
+    try {
+      var mailSubject = '【國二段考交卷】' + studentName + ' ' + todayStr + ' ' + weekdaySubject +
+        '【' + tierLabel + '】' + score + ' 分（答對 ' + correctCount + '/' + totalCount + '）';
+      var mailBody = [
+        '管理者您好，考生已完成今日國二段考闖關並即時交卷：',
+        '',
+        '• 交卷編號：' + submissionId,
+        '• 日期／時間：' + todayStr + '（' + submittedAt + '）',
+        '• 考生資訊：' + studentName + '（' + grade + '年級）',
+        '• 當日輪替科目：' + weekdaySubject,
+        '• 挑戰層次：' + tierLabel + '（' + tier + '）',
+        '• 測驗成績：' + score + ' 分（答對 ' + correctCount + ' / ' + totalCount + ' 題，答對率 ' + accuracyRate + '%，答錯率 ' + wrongRate + '%）',
+        '• 錯題數量：' + wrongList.length + ' 題',
+        '',
+        '--- 錯題摘要 ---',
+        wrongSummaryText,
+        '',
+        '（後台「' + SHEET_SUMMARY + '」與網頁統計看板已同步更新）'
+      ].join('\n');
+      MailApp.sendEmail(adminEmail, mailSubject, mailBody);
+      mailStatus = '已寄信 (' + formatTaipeiDateTime_(new Date()) + ')';
+    } catch (mailErr) {
+      mailStatus = '寄信失敗: ' + (mailErr && mailErr.message ? mailErr.message : String(mailErr));
+    }
+    try {
+      var mailCell = sheet.getRange(targetRow, DETAILS_HEADERS.length);
+      mailCell.setNumberFormat('@');
+      mailCell.setValue(sanitizeFormulaText_(mailStatus));
+      SpreadsheetApp.flush();
+    } catch (updateMailErr) {}
+  }
 
   rebuildAdminSummarySheet_(ss);
 

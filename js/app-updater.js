@@ -35,6 +35,7 @@
     var bannerEl = null;
     var visListener = null;
     var idleTimer = null;
+    var idleHandle = null;
     var lastCheckResult = null;
     var reloadTriggeredCount = 0;
 
@@ -376,12 +377,21 @@
     function scheduleIdle(fn) {
       try {
         if (win && typeof win.requestIdleCallback === 'function') {
-          win.requestIdleCallback(fn, { timeout: 2500 });
+          idleHandle = win.requestIdleCallback(function () {
+            idleHandle = null;
+            fn();
+          }, { timeout: 2500 });
         } else {
-          idleTimer = setTimeout(fn, 600);
+          idleTimer = setTimeout(function () {
+            idleTimer = null;
+            fn();
+          }, 600);
         }
       } catch (e) {
-        idleTimer = setTimeout(fn, 600);
+        idleTimer = setTimeout(function () {
+          idleTimer = null;
+          fn();
+        }, 600);
       }
     }
 
@@ -415,6 +425,10 @@
     function destroy() {
       try {
         if (idleTimer) { clearTimeout(idleTimer); idleTimer = null; }
+        if (idleHandle != null) {
+          try { if (win && typeof win.cancelIdleCallback === 'function') win.cancelIdleCallback(idleHandle); } catch (e) {}
+          idleHandle = null;
+        }
         if (doc && visListener && typeof doc.removeEventListener === 'function') {
           doc.removeEventListener('visibilitychange', visListener);
         }
