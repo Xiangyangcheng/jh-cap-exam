@@ -38,6 +38,16 @@
   body {
     padding-bottom: env(safe-area-inset-bottom, 0px);
   }
+  /* P0 學生安全：手機低規格不橫向溢出；只渲染必要內容由既有 defer/lazy 載入負責 */
+  img, svg, canvas, video, iframe { max-width: 100%; }
+  canvas, video { height: auto; }
+  table, pre, code { max-width: 100%; }
+  pre { overflow-x: auto; }
+  p, h1, h2, h3, button, .task-line { overflow-wrap: break-word; }
+  #error-box .retry-btn { margin-left: 8px; min-height: 40px; padding: 6px 14px; cursor: pointer; }
+  @media (max-width: 480px) {
+    main.app-shell { padding-left: 8px; padding-right: 8px; }
+  }
 
   /* 根容器與響應式佈局（已移除頂部紫色標題橫幅，倒數卡片直接置頂） */
   main.app-shell {
@@ -2019,6 +2029,71 @@ window.JH_FEATURE_FLAGS = Object.assign({
   var MAX_QUESTIONS_PER_TIER = 5;
   var CORE_SUBJECTS = ['國文', '英文', '數學', '自然', '社會'];
 
+  // P0 學生安全：track/subject 穩定代碼 registry（畫面仍顯示中文標籤；代碼供 URL hash 等非敏感狀態使用）
+  var TRACK_REGISTRY = {
+    cap: { code: 'cap', label: '國中會考' }
+  };
+  var SUBJECT_REGISTRY = {
+    chinese: { code: 'chinese', label: '國文' },
+    english: { code: 'english', label: '英文' },
+    math: { code: 'math', label: '數學' },
+    social: { code: 'social', label: '社會' },
+    science: { code: 'science', label: '自然' },
+    encyclopedia: { code: 'encyclopedia', label: '生活百科' }
+  };
+  var SUBJECT_CODE_BY_LABEL = { '百科': 'encyclopedia' };
+  Object.keys(SUBJECT_REGISTRY).forEach(function (code) {
+    SUBJECT_CODE_BY_LABEL[SUBJECT_REGISTRY[code].label] = code;
+  });
+  function subjectCodeOf(labelOrCode) {
+    var v = String(labelOrCode || '').trim();
+    if (SUBJECT_REGISTRY[v]) return v;
+    return SUBJECT_CODE_BY_LABEL[v] || '';
+  }
+  function subjectLabelOf(codeOrLabel) {
+    var code = subjectCodeOf(codeOrLabel);
+    return code ? SUBJECT_REGISTRY[code].label : String(codeOrLabel || '');
+  }
+
+  // P0 學生安全：URL hash 只存 mode/subject/unit 等非敏感狀態，
+  // 絕不寫入答案、成績、個資或 token；既有 hash 中的敏感鍵一律剝除。
+  var HASH_MODE_WHITELIST = { home: 1, quiz: 1, result: 1, daily: 1, sprint: 1, cross_wrong: 1, weak_boost: 1, review: 1 };
+  function buildSafeHash(state) {
+    var st = state || {};
+    var parts = [];
+    var mode = String(st.mode || '').trim();
+    if (HASH_MODE_WHITELIST[mode]) parts.push('mode=' + encodeURIComponent(mode));
+    var subjCode = subjectCodeOf(st.subject);
+    if (subjCode) parts.push('subject=' + encodeURIComponent(subjCode));
+    var unit = String(st.unit || '').trim();
+    if (/^[a-z0-9][a-z0-9_-]{0,31}$/.test(unit)) parts.push('unit=' + encodeURIComponent(unit));
+    return parts.length ? ('#' + parts.join('&')) : '';
+  }
+  function writeHashState(state) {
+    try {
+      var safeHash = buildSafeHash(state);
+      if (window.location.hash !== safeHash && window.history && typeof window.history.replaceState === 'function') {
+        window.history.replaceState(null, '', window.location.pathname + window.location.search + safeHash);
+      }
+    } catch (e) {}
+  }
+  function sanitizeHashState() {
+    try {
+      var raw = String(window.location.hash || '').replace(/^#/, '');
+      if (!raw) return;
+      var params = new URLSearchParams(raw);
+      writeHashState({ mode: params.get('mode') || '', subject: params.get('subject') || '', unit: params.get('unit') || '' });
+    } catch (e) {}
+  }
+
+  // P0 學生安全：載入／空／錯誤三狀態標記（loading / empty / error / ready）
+  function setLoadState(state) {
+    try {
+      document.body.dataset.loadState = state;
+      document.body.setAttribute('aria-busy', state === 'loading' ? 'true' : 'false');
+    } catch (e) {}
+  }
+
   var DAILY_ROTATION = {
     0: { subject: '跨科錯題總檢', short: '錯題', mode: 'cross_wrong', filterSubj: '' },
     1: { subject: '國文', short: '國', mode: 'daily', filterSubj: '國文' },
@@ -2143,6 +2218,8 @@ window.JH_FEATURE_FLAGS = Object.assign({
       window.history.replaceState(null, '', cleanUrl);
     } catch (e) {}
   }
+  // P0：hash 只保留 mode/subject/unit 白名單，其餘（含 token/答案/成績）一律剝除
+  sanitizeHashState();
 
   var els = {};
   ['view-home','view-quiz','view-result','error-box','countdown-card','btn-open-exam-modal','countdown','sync-pill',
@@ -3374,13 +3451,33 @@ window.JH_FEATURE_FLAGS = Object.assign({
     else if (viewId === 'view-result') document.body.classList.add('mode-result');
     else document.body.classList.add('mode-home');
     hideError();
+    // P0：hash 只存 mode/subject 代碼/unit，不存答案、成績、個資、token
+    writeHashState({
+      mode: viewId === 'view-quiz' ? 'quiz' : (viewId === 'view-result' ? 'result' : 'home'),
+      subject: (appState.quiz && appState.quiz.subject) || (appState.homeState && appState.homeState.subject) || '',
+      unit: (appState.quiz && appState.quiz.tier) || ''
+    });
     var rightPane = document.querySelector('.hud-right');
     if (rightPane) rightPane.scrollTop = 0;
     window.scrollTo(0, 0);
   }
-  function showError(msg) {
-    els['error-box'].textContent = msg;
-    els['error-box'].classList.remove('hidden');
+  function showError(msg, opts) {
+    var box = els['error-box'];
+    box.textContent = '';
+    var span = document.createElement('span');
+    span.textContent = msg;
+    box.appendChild(span);
+    // P0：錯誤狀態可重試（僅在呼叫端明確標記 retry 時顯示按鈕，不影響交卷/語音等既有錯誤提示）
+    if (opts && opts.retry) {
+      setLoadState('error');
+      var btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'retry-btn';
+      btn.textContent = '重新載入';
+      btn.onclick = function () { hideError(); loadHome(); };
+      box.appendChild(btn);
+    }
+    box.classList.remove('hidden');
   }
   function hideError() { els['error-box'].classList.add('hidden'); }
 
@@ -4014,7 +4111,9 @@ window.JH_FEATURE_FLAGS = Object.assign({
     var rawId = raw.id != null ? raw.id : (raw.qid != null ? raw.qid : raw['ID']);
     return {
       id: Guard.normalizeQuestionId(rawId, 'Q-' + (idx + 1)),
+      trackCode: TRACK_REGISTRY.cap.code,
       subject: subj,
+      subjectCode: subjectCodeOf(subj),
       topic: trimStr(raw.topic || raw.chapter || raw.node || raw['單元']),
       difficulty: normalizeDifficulty(raw.difficulty || raw['難度'], qText, formulaStr),
       scenario: trimStr(raw.scenario || raw['情境'] || ''),
@@ -4853,6 +4952,7 @@ window.JH_FEATURE_FLAGS = Object.assign({
 
   function loadHome() {
     show('view-home');
+    setLoadState('loading');
     renderHome(fallbackHome());
     var pendingDraft = loadDraft();
     updateStartBtnForDraft();
@@ -4869,6 +4969,7 @@ window.JH_FEATURE_FLAGS = Object.assign({
       transition('CLOUD_POOL_SET', { pool: normalizeQuestionList(pool) });
       transition('DAILY_CACHE_SET', { cache: { data: storedDaily.data, at: storedDaily.at, dateKey: todayStr } });
       setSyncPill('☁️ 已快取同步（' + storedDaily.data.questions.length + '題）', false);
+      setLoadState(storedDaily.data.questions.length ? 'ready' : 'empty');
       renderHome(mergeHome(storedDaily.data));
       updateStartBtnForDraft();
       return;
@@ -4876,9 +4977,18 @@ window.JH_FEATURE_FLAGS = Object.assign({
     var homeSession = appState.sessionId;
     fetchDaily().then(function (d) {
       if (homeSession !== appState.sessionId || appState.view !== 'home') return;
+      if (!d || !Array.isArray(d.questions) || !d.questions.length) {
+        setLoadState('empty');
+        showError('目前沒有可用題目，請稍後重試。', { retry: true });
+      } else {
+        setLoadState('ready');
+      }
       renderHome(mergeHome(d));
       updateStartBtnForDraft();
-    }).catch(function () {});
+    }).catch(function () {
+      if (homeSession !== appState.sessionId || appState.view !== 'home') return;
+      showError('題目載入失敗，請檢查網路後重試。', { retry: true });
+    });
   }
 
   function launchTierChallenge(tierKey) {
@@ -4935,7 +5045,8 @@ window.JH_FEATURE_FLAGS = Object.assign({
       cappedQs = getBuiltinQuestionsForSubject(subject, MAX_QUESTIONS_PER_TIER);
     }
     if (!cappedQs.length) {
-      showError('目前暫無可用題目，請稍後重試。');
+      setLoadState('empty');
+      showError('目前沒有可用題目，請稍後重試。', { retry: true });
       return false;
     }
     applyTheme(subject || (appState.homeState && appState.homeState.subject), mode === 'sprint' || !!(appState.homeState && appState.homeState.inSprint));
@@ -4962,6 +5073,8 @@ window.JH_FEATURE_FLAGS = Object.assign({
     };
     transition('QUIZ_START', { quiz: nextQuiz });
     show('view-quiz');
+    // P0：hash 只存 mode/subject 代碼/unit（tier），不存答案與成績
+    writeHashState({ mode: HASH_MODE_WHITELIST[mode] ? mode : 'quiz', subject: subject, unit: tk });
     renderLevel();
     saveDraft(true);
     return true;
@@ -5617,14 +5730,17 @@ window.JH_FEATURE_FLAGS = Object.assign({
       if (!isActiveQuizSession(activeSid, activeQuiz, activeIdx)) return;
       activeQuiz.phase = 'feedback';
       revealTranscript();
+      // P0：交卷前不顯示正確答案與解析；草稿 results 亦不重複保存答案/解析。
+      // 本機題批改 fallback 至題目本身（離線契約）；僅伺服器專屬題保留回傳值，否則無法批改。
+      var keepServerOnly = !(q && q.answer);
       activeQuiz.results[q.id] = {
         answer: answer,
         timeMs: timeMs,
         marked: false,
         status: 'neutral',
-        correctAnswer: correctAns || '',
-        explanation: expText || q.explanation || '',
-        formula: formulaText || q.formula || ''
+        correctAnswer: keepServerOnly ? (correctAns || '') : '',
+        explanation: keepServerOnly ? (expText || '') : '',
+        formula: keepServerOnly ? (formulaText || '') : ''
       };
       saveDraft(true);
       renderLevelNodes();
