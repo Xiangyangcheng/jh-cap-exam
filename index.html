@@ -424,6 +424,12 @@
     min-width: min(100%, 195px);
   }
   .listen-btn.slow { flex: 0 1 auto; background: #0f766e; padding: 8px 12px; }
+  .listen-btn.stop { flex: 0 1 auto; background: #fff; color: #b91c1c; border: 1.5px solid #fca5a5; padding: 8px 12px; }
+  .listen-rate-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 8px; max-width: 100%; box-sizing: border-box; }
+  .listen-rate-label { font-size: 12.5px; font-weight: 800; color: #1d4ed8; }
+  .listen-rate-btn { flex: 1 1 64px; min-height: 44px; max-width: 100%; border: 1.5px solid #93c5fd; border-radius: 999px; background: #fff; color: #1d4ed8; font-size: 13px; font-weight: 800; padding: 8px 10px; cursor: pointer; box-sizing: border-box; }
+  .listen-rate-btn[aria-pressed="true"] { background: #2563eb; color: #fff; border-color: #2563eb; }
+  .listening-panel, .listen-btn-row, .listen-btn { max-width: 100%; box-sizing: border-box; overflow-wrap: anywhere; }
   .listen-btn.transcript-toggle {
     flex: 1 1 118px;
     background: #fff;
@@ -449,6 +455,7 @@
     font-size: 13.5px;
     line-height: 1.55;
     color: #1e293b;
+    max-width: 100%; box-sizing: border-box; overflow-wrap: anywhere; word-break: break-word;
   }
   .transcript-line { margin: 2px 0; }
   .speaker-tag { font-weight: 800; color: #1d4ed8; margin-right: 4px; }
@@ -4089,6 +4096,55 @@ window.JH_FEATURE_FLAGS = Object.assign({
   }
 
   // ---------- 前後台題庫欄位正規化與空白列防崩潰（向下相容舊題庫＋自動難度歸類） ----------
+  // 英文聽力逐字稿備援（2026-12-20 盤點）：40 題中 15 題逐字稿在「題目」欄（Transcript：…問題：），
+  // 下列 25 題逐字稿在試算表「備註」欄，GAS questions 目前未回傳 transcript，故前端內嵌備援；
+  // 後端日後回傳 raw.transcript/audioText 時以即時資料優先，本表僅作 fallback。逐字稿交卷前不渲染到 DOM。
+  var LISTENING_TRANSCRIPT_FALLBACK = {
+    "JH-E8-0016": "A: Shall we have a picnic in the park this Saturday? B: The weather report says it will rain all day on Saturday, but Sunday will be sunny. A: Then let's meet on Sunday morning instead. B: Good idea. I'll bring some fruit. 音檔待補。主要覆蓋：理論覆蓋；聽力三選一修正（2026-12-11）",
+    "JH-E8-0017": "A: Oh no, the 7:10 bus just left. B: Don't worry. The next bus comes at 7:25, and we can still get to school before eight. A: Great, let's wait here. 音檔待補。主要覆蓋：規則覆蓋；聽力三選一修正（2026-12-11）",
+    "JH-E8-0018": "A: I'd like the chicken rice, please. B: Sorry, the chicken rice is sold out today. We have beef noodles and vegetable soup. A: Then I'll have the beef noodles, and please make it less spicy. B: Sure. 音檔待補。主要覆蓋：判讀過程覆蓋；聽力三選一修正（2026-12-11）",
+    "JH-E8-0019": "A: This library book is due on Friday. B: But the library will be closed on Friday for a holiday. A: Then I'll return it on Thursday after school. B: That's a good plan. 音檔待補。主要覆蓋：理論覆蓋；聽力三選一修正（2026-12-11）",
+    "JH-E8-0020": "A: How much is this shirt? B: It was 600 dollars, but today everything is twenty percent off. A: So I pay 480 dollars? B: That's right. 音檔待補。主要覆蓋：規則覆蓋；聽力三選一修正（2026-12-11）",
+    "JH-E8-0021": "A: Doctor, I have had a cough for three days, but I don't have a fever. B: Take the blue medicine after meals, three times a day. Take the white medicine before bed, not at midnight. A: Blue after meals, white before bed. I see. B: And drink more water. 音檔待補。主要覆蓋：判讀過程覆蓋；聽力三選一修正（2026-12-11）",
+    "JH-E8-0022": "A: Excuse me, where is the train to Tainan? B: It was at Platform 2, but it has moved to Platform 5. It leaves at 10:40. A: Platform 5. Thank you! 音檔待補。主要覆蓋：理論覆蓋；聽力三選一修正（2026-12-11）",
+    "JH-E8-0023": "A: I want to buy flowers for Mom's birthday. B: But Mom sneezes when she smells flowers. How about a scarf? She gets cold easily. A: Good idea. I'll buy a warm scarf for her. 音檔待補。主要覆蓋：規則覆蓋；聽力三選一修正（2026-12-11）",
+    "JH-E8-0024": "A: Is math class on Tuesday this week? B: No. Our math teacher has a meeting on Tuesday, so math class moves to Thursday. A: Thanks for telling me. 音檔待補。主要覆蓋：判讀過程覆蓋；聽力三選一修正（2026-12-11）",
+    "JH-E8-0025": "A: Hello, this is the dentist's office. Your appointment is on Monday at three. B: Sorry, I have a class then. Can I change it? A: How about Wednesday at four? B: Wednesday at four is perfect. 音檔待補。主要覆蓋：理論覆蓋；聽力三選一修正（2026-12-11）",
+    "JH-E8-0026": "A: Excuse me, where is the post office? B: It's not next to the bank. Walk past the bakery, turn left, and you'll see it across from the park. A: Across from the park. Thank you. 音檔待補。主要覆蓋：規則覆蓋；聽力三選一修正（2026-12-11）",
+    "JH-E8-0027": "A: The action movie at seven is full. B: There's a comedy at 7:30. A: I like comedies. Let's watch that one. B: OK, two tickets for the comedy, please. 音檔待補。主要覆蓋：判讀過程覆蓋；聽力三選一修正（2026-12-11）",
+    "JH-E8-0028": "A: I can't find my umbrella. B: What does it look like? A: It's black with a blue handle. I think I left it in the library. B: Let's ask the librarian. 音檔待補。主要覆蓋：理論覆蓋；聽力三選一修正（2026-12-11）",
+    "JH-E8-0029": "A: I'd like a double room from Friday to Sunday. B: That's two nights. Breakfast is included. You can check in after three in the afternoon. A: Great. See you on Friday. 音檔待補。主要覆蓋：規則覆蓋；聽力三選一修正（2026-12-11）",
+    "JH-E8-0030": "A: I want to join the swimming club. B: The Monday and Wednesday classes are full. But the badminton club on Friday still has places. A: Then I'll join badminton on Friday. 音檔待補。主要覆蓋：判讀過程覆蓋；聽力三選一修正（2026-12-11）",
+    "JH-E8-0031": "A: Tomorrow's science fair will not be in the school yard. B: Why not? A: It may rain, so we will hold it in the gym. Please bring your poster there. B: OK, I'll take my poster to the gym. 音檔待補。主要覆蓋：理論覆蓋；聽力三選一修正（2026-12-11）",
+    "JH-E8-0032": "A: We need eggs and milk for dinner. B: The eggs are sold out, but we still have milk. A: Then let's buy some tofu instead of eggs. B: Good idea. 音檔待補。主要覆蓋：規則覆蓋；聽力三選一修正（2026-12-11）",
+    "JH-E8-0033": "A: I'm going to Taipei this weekend. B: It is sunny here in Kaohsiung, but the report says Taipei will be rainy and cold. A: Then I'll pack a raincoat and a jacket. B: Good idea. 音檔待補。主要覆蓋：判讀過程覆蓋；聽力三選一修正（2026-12-11）",
+    "JH-E8-0034": "A: What will you do at the animal shelter on Saturday? B: I'll feed the cats and clean their boxes. Another volunteer will walk the dogs. A: That sounds like hard work, but fun. 音檔待補。主要覆蓋：理論覆蓋；聽力三選一修正（2026-12-11）",
+    "JH-E8-0035": "A: Please put your homework on my desk before lunch. I'll return it tomorrow with my comments, and we'll go over the questions you missed in class. B: Yes, Ms. Lin. Will this part be on Friday's test? A: Yes, so review page 32 tonight. B: OK, I will. 音檔待補。主要覆蓋：規則覆蓋；聽力三選一修正（2026-12-11）",
+    "JH-E8-0076": "Boy: Are you going straight home after school? Girl: Not yet. First, I'll return a book to the library. Then I'll buy a birthday cake, and after that I'll visit my grandmother. 音檔待補。；生活情境；變化題待查核，尚未入庫",
+    "JH-E8-0077": "Woman: The notebook is ninety dollars, and the pen is sixty dollars. Man: OK, I'll take both. Woman: That's one hundred and fifty dollars in total. 音檔待補。；生活情境；變化題待查核，尚未入庫",
+    "JH-E8-0078": "Girl: Shall we play basketball after class? Boy: Look outside. It's raining heavily, and the outdoor court is all wet. Girl: Then let's study in the classroom instead. 音檔待補。；生活情境；變化題待查核，尚未入庫",
+    "JH-E8-0079": "Man: The meeting starts at ten. The nine o'clock train might be too late. Woman: I'd rather arrive early than be late, so let's take the eight o'clock train. 音檔待補。；生活情境；變化題待查核，尚未入庫",
+    "JH-E8-0080": "Man: Could I see the menu, please? Woman: Sure. Today's special is tomato beef noodles. Man: I'll have that, but less spicy, please. 音檔待補。；生活情境；變化題待查核，尚未入庫"
+};
+  function parseListeningTranscript(raw, qText, qid) {
+    var direct = trimStr((raw && (raw.transcript || raw.audioText)) || '');
+    if (direct) return direct;
+    var note = trimStr((raw && (raw.note || raw['備註'])) || '');
+    var nm = note.match(/逐字稿[:：]\s*([\s\S]*)/);
+    if (nm && trimStr(nm[1])) return trimStr(nm[1]);
+    var qm = String(qText || '').match(/Transcript[:：]\s*([\s\S]*?)(?:\s*問題[:：]|$)/);
+    if (qm && trimStr(qm[1])) return trimStr(qm[1]);
+    return trimStr(LISTENING_TRANSCRIPT_FALLBACK[qid] || '');
+  }
+  function listeningPromptText(qText) {
+    var t = trimStr(qText);
+    var m = t.match(/問題[:：]\s*([\s\S]*)$/);
+    if (m && trimStr(m[1])) return trimStr(m[1]);
+    m = t.match(/回答問題[:：]\s*([\s\S]*)$/);
+    if (m && trimStr(m[1])) return trimStr(m[1]);
+    return t.replace(/^請(?:先)?聽[^。]*。\s*/, '').trim() || t;
+  }
+
   function normalizeQuestion(raw, idx) {
     if (!raw || typeof raw !== 'object') return null;
     var qText = trimStr(raw.question || raw.stem || raw['題目']);
@@ -4104,20 +4160,27 @@ window.JH_FEATURE_FLAGS = Object.assign({
       opts.C = trimStr(raw.optionC || raw['選項C'] || raw['選項 C']);
       opts.D = trimStr(raw.optionD || raw['選項D'] || raw['選項 D']);
     }
-    var subj = trimStr(raw.subject || raw['科目']);
-    var isEng = subj === '英文';
-    var audioText = trimStr(raw.audioText || raw.transcript || (isEng ? qText : ''));
+    var subj = trimStr(raw.subject || raw['科目'] || raw['考科']);
     var formulaStr = trimStr(raw.formula || '');
     var rawId = raw.id != null ? raw.id : (raw.qid != null ? raw.qid : raw['ID']);
+    var qidNorm = Guard.normalizeQuestionId(rawId, 'Q-' + (idx + 1));
+    var topicNorm = trimStr(raw.topic || raw.chapter || raw.node || raw['單元'] || raw['章節']);
+    var type1Norm = trimStr(raw.type1 || raw['題型'] || raw['題型1']);
+    var transcriptNorm = parseListeningTranscript(raw, qText, qidNorm);
+    // 只有真正的聽力題才進聽力面板；一般英文閱讀/文法題不再被誤判為聽力。
+    var isListening = type1Norm === '聽力題' || raw.listeningFirst === true ||
+      /聽力/.test(topicNorm) || !!LISTENING_TRANSCRIPT_FALLBACK[qidNorm] ||
+      (subj === '英文' && !!transcriptNorm && transcriptNorm !== qText);
+    var displayQuestion = isListening ? listeningPromptText(qText) : qText;
     return {
-      id: Guard.normalizeQuestionId(rawId, 'Q-' + (idx + 1)),
+      id: qidNorm,
       trackCode: TRACK_REGISTRY.cap.code,
       subject: subj,
       subjectCode: subjectCodeOf(subj),
-      topic: trimStr(raw.topic || raw.chapter || raw.node || raw['單元']),
+      topic: topicNorm,
       difficulty: normalizeDifficulty(raw.difficulty || raw['難度'], qText, formulaStr),
       scenario: trimStr(raw.scenario || raw['情境'] || ''),
-      question: qText,
+      question: displayQuestion,
       options: opts,
       answer: trimStr(raw.answer || raw.correctAnswer || raw['正確答案']),
       explanation: trimStr(raw.explanation || raw['解析']),
@@ -4126,11 +4189,11 @@ window.JH_FEATURE_FLAGS = Object.assign({
       mnemonic: trimStr(raw.mnemonic || raw.chant || raw['記憶口訣'] || ''),
       feynmanUrl: trimStr(raw.feynmanUrl || ''),
       formula: formulaStr,
-      type1: trimStr(raw.type1 || raw['題型'] || (isEng ? '聽力題' : '')),
-      listeningFirst: typeof raw.listeningFirst === 'boolean' ? raw.listeningFirst : isEng,
+      type1: type1Norm || (isListening ? '聽力題' : ''),
+      listeningFirst: isListening,
       audioUrl: trimStr(raw.audioUrl || ''),
-      audioText: audioText,
-      transcript: trimStr(raw.transcript || audioText)
+      audioText: isListening ? transcriptNorm : '',
+      transcript: isListening ? transcriptNorm : ''
     };
   }
   function normalizeQuestionList(arr) {
@@ -5286,7 +5349,7 @@ window.JH_FEATURE_FLAGS = Object.assign({
       var chunks = splitTtsChunks(text, 170);
       if (!chunks.length) { reject(new Error('EMPTY_TEXT')); return; }
       var tl = String(lang || 'en-US').toLowerCase().indexOf('en') === 0 ? 'en-US' : 'zh-TW';
-      var playRate = (rate === 0.8 || rate === 1.0) ? rate : (rate < 0.9 ? 0.8 : 1.0);
+      var playRate = Math.min(1.2, Math.max(0.8, Number(rate) || 1.0));
       var idx = 0;
 
       function playNext() {
@@ -5367,43 +5430,15 @@ window.JH_FEATURE_FLAGS = Object.assign({
     }).join('');
   }
 
-  function setTranscriptModeVisible(visible, autoSwitched) {
-    var qz = appState.quiz;
-    var q = qz && qz.questions && qz.questions[qz.index];
-    if (visible && q && qz) {
-      if (!qz.transcriptUsed) qz.transcriptUsed = {};
-      qz.transcriptUsed[q.id] = true;
-      saveDraft(true);
-    }
-    var box = document.getElementById('transcript-box');
-    if (box) box.classList.toggle('hidden', !visible);
-    var rev = document.getElementById('eng-question-reveal');
-    if (rev) rev.classList.toggle('hidden', !visible);
-    var heading = document.getElementById('eng-question-heading');
-    if (heading) heading.classList.toggle('hidden', !!visible);
-    var toggleBtn = document.getElementById('btn-toggle-transcript');
-    if (toggleBtn) {
-      toggleBtn.textContent = visible ? '🙈 隱藏逐字稿' : '📝 顯示逐字稿';
-      toggleBtn.classList.toggle('active', !!visible);
-      toggleBtn.setAttribute('aria-expanded', visible ? 'true' : 'false');
-    }
+  // 逐字稿交卷前不顯示：語音失敗只提示換瀏覽器/重試，逐字稿於交卷後解析區才出現。
+  function degradeListeningToText() {
     var note = document.getElementById('listen-hidden-note');
     if (note) {
-      if (autoSwitched) {
-        note.textContent = '📝 語音無法播放，已自動展開逐字稿供閱讀作答。';
-        note.style.color = '#1d4ed8';
-        note.style.fontWeight = '700';
-        note.classList.remove('hidden');
-      } else {
-        note.textContent = '';
-        note.classList.add('hidden');
-      }
+      note.textContent = '🔇 語音暫時無法播放，請確認音量後再按「播放」，或改用 Chrome 開啟；逐字稿會在交卷後的解析顯示。';
+      note.style.color = '#b91c1c';
+      note.style.fontWeight = '700';
+      note.classList.remove('hidden');
     }
-  }
-
-  // 第三層：語音失敗或無 TTS 引擎時，自動啟用「📝 逐字稿備選模式」並展開英文逐字稿與題幹
-  function degradeListeningToText() {
-    setTranscriptModeVisible(true, true);
   }
 
   function speakText(text, lang, rate, opts) {
@@ -5442,8 +5477,8 @@ window.JH_FEATURE_FLAGS = Object.assign({
     els['feedback-box'].className = 'hidden';
     els['feedback-box'].innerHTML = '';
 
-    var isEngListening = !!(q.listeningFirst || q.subject === '英文' || q.type1 === '聽力題' || q.audioUrl || q.transcript);
-    var speakSource = q.audioText || q.transcript || q.question;
+    var isEngListening = !!(q.listeningFirst || q.type1 === '聽力題');
+    var speakSource = trimStr(q.transcript || q.audioText);
     var flagKey = normalizeFlagKey(q && q.id);
     var isFlagged = !!(qz.flagged && flagKey && qz.flagged[flagKey]);
 
@@ -5456,28 +5491,25 @@ window.JH_FEATURE_FLAGS = Object.assign({
       html += '<div class="scenario-box"><strong>🌏 生活情境：</strong>' + esc(q.scenario) + '</div>';
     }
     if (isEngListening) {
-      var prevUsedTranscript = !!(qz.transcriptUsed && qz.transcriptUsed[q.id]);
+      var curRate = Number(appState.listenRate) || 1.0;
       html += '<div class="listening-panel">' +
-        '<p class="listening-title">🎧 英文聽力</p>';
+        '<p class="listening-title">🎧 英文聽力（按播放聽對話，逐字稿交卷後才顯示）</p>';
       if (q.audioUrl && /^https?:\/\//i.test(String(q.audioUrl).trim())) {
         html += '<audio controls preload="none" src="' + esc(String(q.audioUrl).trim()) + '"></audio>';
       }
       html += '<div class="listen-btn-row">' +
-        '<button class="listen-btn" type="button" id="btn-read">🔊 朗讀 / 重聽（剩餘 2 次）</button>' +
-        '<button class="listen-btn transcript-toggle' + (prevUsedTranscript ? ' active' : '') + '" type="button" id="btn-toggle-transcript" aria-expanded="' + (prevUsedTranscript ? 'true' : 'false') + '">' +
-          (prevUsedTranscript ? '🙈 隱藏逐字稿' : '📝 顯示逐字稿') + '</button>' +
-        '<button class="listen-btn slow" type="button" id="btn-read-slow">🐢 慢速 0.8x</button>' +
+        '<button class="listen-btn" type="button" id="btn-read">🔊 播放 / 重聽（剩餘 2 次）</button>' +
+        '<button class="listen-btn stop" type="button" id="btn-stop-speech">⏹ 停止</button>' +
+      '</div>';
+      html += '<div class="listen-rate-row" role="group" aria-label="朗讀語速">' +
+        '<span class="listen-rate-label">語速</span>' +
+        [0.8, 1.0, 1.2].map(function (r) {
+          return '<button class="listen-rate-btn" type="button" data-listen-rate="' + r + '" aria-pressed="' + (curRate === r ? 'true' : 'false') + '">' + (r === 0.8 ? '🐢 0.8x' : (r === 1.2 ? '🐇 1.2x' : '▶ 1.0x')) + '</button>';
+        }).join('') +
       '</div>';
       html += '<p class="listen-hidden-note hidden" id="listen-hidden-note"></p>';
-      html += '<div class="transcript-drawer' + (prevUsedTranscript ? '' : ' hidden') + '" id="transcript-box" aria-label="英文生活對話逐字稿">' +
-        formatTranscriptHtml(speakSource) + '</div>';
       html += '</div>';
-      if (q.subject === '英文') {
-        html += '<h2 id="eng-question-heading" class="muted' + (prevUsedTranscript ? ' hidden' : '') + '" style="font-size:14.5px;color:#0f172a">🎧 請依語音內容作答</h2>';
-        html += '<div id="eng-question-reveal" class="' + (prevUsedTranscript ? '' : 'hidden') + '" style="margin:6px 0;font-weight:800;font-size:15px">' + esc(q.question) + '</div>';
-      } else {
-        html += '<h2>' + esc(q.question) + '</h2>';
-      }
+      html += '<h2>' + esc(q.question) + '</h2>';
     } else {
       html += '<h2>' + esc(q.question) + '</h2>';
     }
@@ -5519,56 +5551,48 @@ window.JH_FEATURE_FLAGS = Object.assign({
       };
     }
     var readBtn = document.getElementById('btn-read');
-    var slowBtn = document.getElementById('btn-read-slow');
-    var toggleTranscriptBtn = document.getElementById('btn-toggle-transcript');
-    if (toggleTranscriptBtn) {
-      toggleTranscriptBtn.onclick = function () {
-        var box = document.getElementById('transcript-box');
-        var willShow = box ? box.classList.contains('hidden') : true;
-        setTranscriptModeVisible(willShow, false);
+    var stopBtn = document.getElementById('btn-stop-speech');
+    var rateBtns = Array.prototype.slice.call(els['quiz-body'].querySelectorAll('[data-listen-rate]'));
+    rateBtns.forEach(function (btn) {
+      btn.onclick = function () {
+        appState.listenRate = Number(btn.getAttribute('data-listen-rate')) || 1.0;
+        rateBtns.forEach(function (b) { b.setAttribute('aria-pressed', String(b === btn)); });
       };
-    }
+    });
+    if (stopBtn) stopBtn.onclick = function () { stopSpeech(); };
     function updateReplayBtns() {
       if (!readBtn) return;
       if (qz.phase === 'answer') {
         readBtn.textContent = qz.replaysLeft > 0
-          ? ('🔊 朗讀 / 重聽（剩餘 ' + qz.replaysLeft + ' 次）')
+          ? ('🔊 播放 / 重聽（剩餘 ' + qz.replaysLeft + ' 次）')
           : '🔇 重聽次數已用完';
         readBtn.disabled = qz.replaysLeft <= 0;
-        if (slowBtn) slowBtn.disabled = qz.replaysLeft <= 0;
       } else {
-        readBtn.textContent = '🔊 檢討重聽 1.0x';
+        readBtn.textContent = '🔊 檢討重聽';
         readBtn.disabled = false;
-        if (slowBtn) slowBtn.disabled = false;
       }
     }
     if (readBtn) {
-      var langCode = (q.subject || qz.subject) === '英文' ? 'en-US' : 'zh-TW';
-      var fullSpeak = (q.audioText && q.question && q.audioText !== q.question)
-        ? (q.audioText + ' ... Question: ' + q.question) : speakSource;
-      function triggerSpeakWithRate(rateVal) {
+      var fullSpeak = speakSource
+        ? (speakSource + ' ... Question: ' + q.question) : q.question;
+      readBtn.onclick = function () {
+        var rateVal = Number(appState.listenRate) || 1.0;
+        var consumed = false;
         if (qz.phase === 'answer') {
           if (qz.replaysLeft <= 0) return;
           qz.replaysLeft -= 1;
+          consumed = true;
           updateReplayBtns();
         }
-        speakText(fullSpeak, langCode, rateVal, { onAllFailed: degradeListeningToText });
-      }
-      readBtn.onclick = function () { triggerSpeakWithRate(1.0); };
-      if (slowBtn) {
-        slowBtn.onclick = function () { triggerSpeakWithRate(0.8); };
-      }
-      if (q.subject === '英文') {
-        speakText(fullSpeak, 'en-US', 1.0, {
+        var note = document.getElementById('listen-hidden-note');
+        if (note) { note.textContent = ''; note.classList.add('hidden'); }
+        speakText(fullSpeak, 'en-US', rateVal, {
           onAllFailed: function () {
-            var note = document.getElementById('listen-hidden-note');
-            if (note && (!appState.quiz || !appState.quiz.transcriptUsed || !appState.quiz.transcriptUsed[q.id])) {
-              note.textContent = '🔊 瀏覽器限制自動播放，請點擊「朗讀」開始聽力。';
-              note.classList.remove('hidden');
-            }
+            if (consumed && qz.phase === 'answer') { qz.replaysLeft += 1; updateReplayBtns(); }
+            degradeListeningToText();
           }
         });
-      }
+      };
     }
     els['btn-action'].disabled = !qz.selected;
     els['btn-action'].textContent = '確認挑戰';
@@ -5604,22 +5628,9 @@ window.JH_FEATURE_FLAGS = Object.assign({
   }
 
   function revealTranscript() {
-    var box = document.getElementById('transcript-box');
-    if (box) box.classList.remove('hidden');
-    var rev = document.getElementById('eng-question-reveal');
-    if (rev) rev.classList.remove('hidden');
-    var heading = document.getElementById('eng-question-heading');
-    if (heading) heading.classList.add('hidden');
-    var toggleBtn = document.getElementById('btn-toggle-transcript');
-    if (toggleBtn) {
-      toggleBtn.textContent = '🙈 隱藏逐字稿';
-      toggleBtn.classList.add('active');
-      toggleBtn.setAttribute('aria-expanded', 'true');
-    }
+    // 作答後（交卷前）仍不顯示逐字稿；僅開放檢討重聽，逐字稿在交卷後解析區顯示。
     var readBtn = document.getElementById('btn-read');
-    var slowBtn = document.getElementById('btn-read-slow');
-    if (readBtn) { readBtn.disabled = false; readBtn.textContent = '🔊 檢討重聽 1.0x'; }
-    if (slowBtn) slowBtn.disabled = false;
+    if (readBtn) { readBtn.disabled = false; readBtn.textContent = '🔊 檢討重聽'; }
   }
   function lockOptions(check) {
     var qz = appState.quiz;
@@ -6221,7 +6232,7 @@ window.JH_FEATURE_FLAGS = Object.assign({
               '<div>' + esc(enriched.feynman) + '</div>' +
               (formulaText ? '<div style="margin-top:4px"><strong>關鍵式：</strong>' + esc(formulaText) + '</div>' : '') +
               (isEng && transcriptText ? '<div style="margin-top:6px;padding-top:6px;border-top:1px dashed #93c5fd"><strong>📜 英文逐字稿：</strong><div class="transcript-drawer" style="margin-top:4px">' + formatTranscriptHtml(transcriptText) + '</div>' +
-                '<div style="margin-top:6px"><button type="button" class="quiz-mini-btn" data-eng-replay="1.0">🔊 重聽 1.0x</button> <button type="button" class="quiz-mini-btn" data-eng-replay="0.8">🐢 慢速 0.8x</button></div></div>' : '') +
+                '<div style="margin-top:6px"><button type="button" class="quiz-mini-btn" data-eng-replay="1.0">🔊 重聽 1.0x</button> <button type="button" class="quiz-mini-btn" data-eng-replay="0.8">🐢 慢速 0.8x</button> <button type="button" class="quiz-mini-btn" data-eng-replay="1.2">🐇 1.2x</button></div></div>' : '') +
             '</div>' +
             '<div class="feynman-layer tip">' +
               '<span class="layer-label">② 考場秒殺技巧</span>' +
