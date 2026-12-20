@@ -1910,6 +1910,16 @@
           <div class="week" id="week"></div>
         </div>
       </div>
+      <div class="card learning-portal-card" id="learning-portal-card" aria-label="學習資源">
+        <div class="week-head" style="margin-bottom:8px;">
+          <h2 style="margin:0;font-size:14px;color:var(--theme);">📚 互動學習資源</h2>
+          <span class="week-head-right" id="lp-offline-badge" style="display:none;">
+            <span style="font-size:10.5px;color:#b42318;background:#fef2f2;padding:2px 6px;border-radius:4px;border:1px solid #fca5a5;">🔌 目前離線</span>
+          </span>
+        </div>
+        <div id="learning-portal-content" style="display:flex;flex-direction:column;gap:8px;">
+        </div>
+      </div>
     </div>
 
     <div id="view-quiz" class="hidden">
@@ -2014,6 +2024,7 @@ window.JH_FEATURE_FLAGS = Object.assign({
 <script src="js/epic-audio-controller.js?v=20261217.2" defer></script>
 <script src="js/epic-clear-overlay.js?v=20261217.2" defer></script>
 <script src="js/app-updater.js?v=20261217.2" defer></script>
+<script src="js/learning-resources.js?v=20261220.1" defer></script>
 <script>
 (function () {
   'use strict';
