@@ -1,0 +1,77 @@
+/* battle-skin.css */
+body.battle-mode-active .battle-hide { display: none !important; }
+.battle-enemy-container {
+    display: flex; justify-content: center; align-items: center; margin: 12px 0;
+    perspective: 800px;
+    position: relative;
+}
+.battle-enemy {
+    transition: transform 0.35s cubic-bezier(0.175, 0.885, 0.32, 1.275), opacity 0.3s ease;
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 10px;
+    border-radius: 12px;
+}
+.battle-enemy.is-elite {
+    border: 3px solid #fbbf24;
+    background: #fffbeb;
+    box-shadow: 0 0 12px rgba(251,191,36,0.6);
+}
+.battle-enemy.hit {
+    transform: scale(0) rotate(45deg);
+    opacity: 0;
+}
+.battle-enemy.miss {
+    animation: battle-shake 0.4s cubic-bezier(.36,.07,.19,.97) both;
+    border: 2px solid #ef4444; 
+    border-radius: 8px;
+}
+.battle-enemy-status {
+    text-align: center;
+    font-size: 13px;
+    font-weight: bold;
+    color: #ef4444;
+    margin-top: 4px;
+    margin-bottom: 8px;
+    min-height: 20px;
+}
+@keyframes battle-shake {
+    10%, 90% { transform: translate3d(-2px, 0, 0); }
+    20%, 80% { transform: translate3d(4px, 0, 0); }
+    30%, 50%, 70% { transform: translate3d(-6px, 0, 0); }
+    40%, 60% { transform: translate3d(6px, 0, 0); }
+}
+.battle-elite-crown {
+    position: absolute; top: -16px; right: -16px; width: 36px; height: 36px;
+    filter: drop-shadow(0 2px 4px rgba(250,204,21,0.6));
+    z-index: 2;
+}
+.battle-toggle-btn {
+    min-height: 48px; min-width: 48px; padding: 8px 12px;
+    border-radius: 999px; background: #f8fafc; color: #1e293b; 
+    border: 1px solid #cbd5e1; font-size: 11px; font-weight: 800;
+    cursor: pointer; display: inline-flex; align-items: center; justify-content: center;
+}
+@media (prefers-reduced-motion: reduce) {
+    .battle-enemy.hit, .battle-enemy.miss { animation: none !important; transition: opacity 0.2s !important; transform: none !important; }
+}
+body.battle-anim-off .battle-enemy.hit { transform: none !important; opacity: 0; transition: opacity 0.1s !important; }
+body.battle-anim-off .battle-enemy.miss { animation: none !important; }
+
+.battle-combo-text {
+    position: absolute;
+    top: 50%; left: 50%;
+    transform: translate(-50%, -50%);
+    color: #f59e0b; font-weight: 900; font-size: 24px;
+    text-shadow: 0 2px 4px rgba(0,0,0,0.5);
+    animation: combo-pop 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+    pointer-events: none;
+    z-index: 10;
+}
+@keyframes combo-pop {
+    0% { transform: translate(-50%, -50%) scale(0.5); opacity: 0; }
+    50% { transform: translate(-50%, -50%) scale(1.2); opacity: 1; }
+    100% { transform: translate(-50%, -50%) scale(1); opacity: 1; }
+}
