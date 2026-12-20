@@ -1,5 +1,15 @@
 # jh-cap-exam 開發與維運進度 (PROGRESS.md)
 
+## 2026-12-20（第九輪）：國中會考輕量對戰皮膚（A 方案）實作
+- **已更新/新增檔案**：
+  - 新建 `css/battle-skin.css`：處理對戰模式純 transform/opacity 動畫、震動、Combo 字樣。
+  - 新建 `js/battle-assets.js`：五科原創內嵌輕量 SVG 幾何敵人與金邊皇冠菁英怪判定。
+  - 新建 `js/battle-mode.js`：負責 ?battle=1 強制開啟、2027-01-21 自動啟用之 Feature Flag、DOM Mutation 監聽以動態替換「開始戰鬥/結束戰鬥」文案、攔截答題選項點擊 (`.opt`) 禁止當題連點、展示動畫與結算 Payload 寫入 `[UI:Battle_v1]` 標記。
+  - 修改 `index.html`：掛載 css/battle-skin.css 與 JS 檔案，確保無破壞性注入。
+- **特點與合規性**：
+  - 零扣血、不中斷作答流程；錯題自動放入既有錯題本（敵人逃跑），符合資料層零破壞。
+  - 低規友善，內建 `prefers-reduced-motion` 降級且附有關閉動畫切換按鈕。
+  
 ## 2026-12-16（第八輪）：日式瑪利歐銀河電影版地圖 ＋ 三級特效探測器 ＋ 零依賴 Web Audio 音效引擎與全端防呆除錯
 - **已更新檔案**：`~/jh-cap-exam/index.html`、`~/stitch-gemini-3d/index.html`、`~/central-ai-skills/skills/retro-mario-chiptune-audio/SKILL.md`。
 - **核心升級與除錯落地**：
