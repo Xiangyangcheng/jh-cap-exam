@@ -3,6 +3,7 @@
   
   var BATTLE_PREF_KEY = 'jh_cap_battle_anim_off';
   var comboCount = 0;
+  var activeBattleTimers = [];
   var crownSVG = '<svg class="battle-elite-crown" viewBox="0 0 24 24" fill="#fbbf24" stroke="#d97706" stroke-width="1.5"><path d="M2 19h20v2H2v-2zm1-2l2-10 4 3 3-7 3 7 4-3 2 10H3z"/></svg>';
 
   var svgDict = {
@@ -65,12 +66,25 @@
     }
   }
 
+  function clearBattleTimers() {
+    activeBattleTimers.forEach(function(t) { clearTimeout(t); });
+    activeBattleTimers = [];
+  }
+
   function initBattleMode() {
     if (!isBattleModeEnabled()) return;
     document.body.classList.add('battle-mode-active');
     if (localStorage.getItem(BATTLE_PREF_KEY) === '1') {
       document.body.classList.add('battle-anim-off');
     }
+
+    // 監聽按鈕點擊以清除計時器（點擊下一題或結束戰鬥）
+    document.addEventListener('click', function(e) {
+      var btn = e.target.closest('button');
+      if (btn && (btn.id === 'btn-action' || btn.classList.contains('obo-nav-btn') || btn.classList.contains('quiz-mini-btn'))) {
+         clearBattleTimers();
+      }
+    }, true);
 
     var observer = new MutationObserver(function(mutations) {
       var startBtn = document.getElementById('btn-start');
@@ -130,6 +144,7 @@
       var opts = qEl.querySelectorAll('.opt');
       opts.forEach(function(o) { o.style.pointerEvents = 'none'; });
 
+      // 立刻判定動畫
       setTimeout(function() {
         var enemy = qEl.querySelector('.battle-enemy');
         var status = qEl.querySelector('.battle-enemy-status');
@@ -151,17 +166,29 @@
         }
 
         if (isCorrect) {
-          enemy.classList.add('hit');
+          enemy.classList.add('hit', 'enemy-hit');
           comboCount++;
           if (comboCount > 1) {
             enemy.parentElement.insertAdjacentHTML('beforeend', '<div class="battle-combo-text">Combo x' + comboCount + '!</div>');
           }
           if (status) status.textContent = '';
         } else {
-          enemy.classList.add('miss');
+          enemy.classList.add('miss', 'enemy-counter');
           comboCount = 0;
           if (status) status.textContent = '敵人逃走（已收入錯題本）';
         }
+
+        // 統一設為 5000 毫秒（5秒）後移除動畫與狀態，選項維持鎖定（嚴禁當場重答）
+        var timerId = setTimeout(function() {
+          if (enemy) {
+            enemy.classList.remove('hit', 'enemy-hit', 'miss', 'enemy-counter');
+          }
+          if (status) status.textContent = '';
+          var comboText = qEl.querySelector('.battle-combo-text');
+          if (comboText) comboText.remove();
+        }, 5000);
+        
+        activeBattleTimers.push(timerId);
       }, 50);
     }, true);
 
