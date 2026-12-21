@@ -4301,7 +4301,8 @@ window.JH_FEATURE_FLAGS = Object.assign({
     { name: '門得列夫', field: '化學', cls: 'chemistry', desc: '排出元素週期表，預測未知元素', hair: 'beard', hairColor: '#e7e5e4', outfit: '#4a3b31', bg: '#fae8ff', prop: 'grid' },
     { name: '巴斯德', field: '自然', cls: 'nature', desc: '證明細菌致病，發明疫苗與殺菌法', hair: 'beard', hairColor: '#d6d3d1', outfit: '#365314', bg: '#dcfce7', prop: 'flask' },
     { name: '達爾文', field: '自然', cls: 'nature', desc: '提出天擇演化論，解釋物種起源', hair: 'baldbeard', hairColor: '#f5f5f4', outfit: '#6b4f35', bg: '#fef9c3', prop: 'finch' },
-    { name: '孟德爾', field: '自然', cls: 'nature', desc: '以豌豆實驗發現遺傳定律', hair: 'side', hairColor: '#292524', outfit: '#3b2f2f', bg: '#d1fae5', prop: 'pea' }
+    { name: '孟德爾', field: '自然', cls: 'nature', desc: '以豌豆實驗發現遺傳定律', hair: 'side', hairColor: '#292524', outfit: '#3b2f2f', bg: '#d1fae5', prop: 'pea' },
+    { name: '格雷姆', field: '化學', cls: 'chemistry', desc: '膠體化學之父，研究擴散與透析', hair: 'side', hairColor: '#6b4a2f', outfit: '#134e4a', bg: '#ccfbf1', prop: 'dialysis' }
   ];
   var SCIENTIST_QUOTES = {
     '牛頓': [
@@ -4348,10 +4349,20 @@ window.JH_FEATURE_FLAGS = Object.assign({
       '我的時代終將來臨。（傳）',
       '實驗的價值，在於耐心地一代一代觀察下去。（傳）',
       '不要害怕數不清的數字，規律就藏在其中。（傳）'
+    ],
+    '格雷姆': [
+      '鹽離子穿過半透膜，蛋白質留在原處——這就是透析。',
+      '輕的氣體擴散快，重的氣體擴散慢。',
+      '膠體粒子比溶液大、比懸浮液小，會散射光線。'
     ]
   };
   function todayScientist() {
-    var dayNum = Math.floor(todayLocal().getTime() / 86400000);
+    var now = todayLocal();
+    // 格雷姆化學史紀念日（12/20–12/21）特選顯示，其餘日期照每日輪替
+    if (now.getMonth() === 11 && (now.getDate() === 20 || now.getDate() === 21)) {
+      for (var i = 0; i < SCIENTISTS.length; i++) if (SCIENTISTS[i].name === '格雷姆') return SCIENTISTS[i];
+    }
+    var dayNum = Math.floor(now.getTime() / 86400000);
     return SCIENTISTS[((dayNum % SCIENTISTS.length) + SCIENTISTS.length) % SCIENTISTS.length];
   }
   function todayHero() { return todayScientist(); }
@@ -4365,6 +4376,7 @@ window.JH_FEATURE_FLAGS = Object.assign({
       [0,1,2].map(function(r){ return [0,1,2].map(function(c){ var cols=['#fca5a5','#fcd34d','#86efac','#93c5fd','#c4b5fd','#f9a8d4','#67e8f9','#fda4af','#bef264']; return '<rect x="'+(66.5+c*7)+'" y="'+(64.5+r*7)+'" width="5.5" height="5.5" rx="1" fill="'+cols[r*3+c]+'"/>'; }).join(''); }).join('') + '</g>';
     if (prop === 'finch') return '<ellipse cx="75" cy="76" rx="9" ry="7" fill="#f59e0b"/><circle cx="82" cy="69" r="5.5" fill="#fbbf24"/><polygon points="87,68 93,70 87,72" fill="#92400e"/><circle cx="83" cy="68" r="1.4" fill="#1c1917"/><path d="M68 74 q-6-4-9-1 q4 4 9 4" fill="#d97706"/><path d="M73 83 v4 M78 83 v4" stroke="#92400e" stroke-width="2" stroke-linecap="round"/>';
     if (prop === 'pea') return '<path d="M76 88 v-16" stroke="#16a34a" stroke-width="3" stroke-linecap="round"/><path d="M76 76 q-9-1-11-9 q9 0 11 9 M76 72 q9-1 11-9 q-9 0-11 9" fill="#4ade80"/><circle cx="70" cy="84" r="4" fill="#86efac"/><circle cx="78" cy="86" r="4" fill="#4ade80"/><circle cx="84" cy="82" r="3.4" fill="#bbf7d0"/>';
+    if (prop === 'dialysis') return '<path d="M63 62 h26 l-2.5 24 a3 3 0 0 1-3 2.7 h-15 a3 3 0 0 1-3-2.7 z" fill="#ecfeff" stroke="#0f766e" stroke-width="2"/><path d="M64.5 74 h23 l-1.4 12 a3 3 0 0 1-3 2.7 h-14.2 a3 3 0 0 1-3-2.7 z" fill="#99f6e4"/><path d="M76 62 v26" stroke="#0f766e" stroke-width="1.6" stroke-dasharray="3 2.4"/><circle cx="69" cy="79" r="1.8" fill="#0d9488"/><circle cx="72" cy="83" r="1.4" fill="#0d9488"/><circle cx="82" cy="80" r="2.6" fill="#f59e0b"/><circle cx="84" cy="85" r="2" fill="#fbbf24"/>';
     return '';
   }
   function scientistInner(p, withBg, bob) {
