@@ -2013,18 +2013,18 @@ window.JH_FEATURE_FLAGS = Object.assign({
   autoUpdateNotice: true,
   idleDeferral: true,
   reviewMode: 'post',
-  assetVersion: '20261217.2'
+  assetVersion: '20261221.3'
 }, window.JH_FEATURE_FLAGS || {});
 </script>
-<script src="js/exam-sync-guard.js?v=20261217.2"></script>
-<script src="js/app-safety-net.js?v=20261217.2"></script>
-<script src="js/mario-evolution-data.js?v=20261217.2"></script>
-<script src="./questions-data.js?v=20261217.2"></script>
-<script src="js/mario-stage-3d.js?v=20261217.2"></script>
-<script src="js/mario-clear-overlay.js?v=20261217.2" defer></script>
-<script src="js/epic-audio-controller.js?v=20261217.2" defer></script>
-<script src="js/epic-clear-overlay.js?v=20261217.2" defer></script>
-<script src="js/app-updater.js?v=20261217.2" defer></script>
+<script src="js/exam-sync-guard.js?v=20261221.3"></script>
+<script src="js/app-safety-net.js?v=20261221.3"></script>
+<script src="js/mario-evolution-data.js?v=20261221.3"></script>
+<script src="./questions-data.js?v=20261221.3"></script>
+<script src="js/mario-stage-3d.js?v=20261221.3"></script>
+<script src="js/mario-clear-overlay.js?v=20261221.3" defer></script>
+<script src="js/epic-audio-controller.js?v=20261221.3" defer></script>
+<script src="js/epic-clear-overlay.js?v=20261221.3" defer></script>
+<script src="js/app-updater.js?v=20261221.3" defer></script>
 <script src="js/learning-resources.js?v=20261220.1" defer></script>
 <script src="js/battle-assets.js?v=20261220.2" defer></script>
 <script>
@@ -2218,11 +2218,15 @@ window.JH_FEATURE_FLAGS = Object.assign({
   var qsStudent = qsParams ? String(qsParams.get('student') || '').trim() : '';
   var qsToken = qsParams ? String(qsParams.get('token') || '').trim() : '';
   var validQsWebhook = qsWebhook ? Guard.validateGasExecUrl(qsWebhook) : { ok: false, url: '' };
-  var validStoredWebhook = stored.webhookUrl ? Guard.validateGasExecUrl(stored.webhookUrl) : { ok: false, url: '' };
+  // 設定版本遷移 v2：舊 stored token/webhook 不再覆蓋新版預設值（避免舊設定永久優先）
+  var CONFIG_VERSION = 2;
+  var storedCfgCurrent = Number(stored.configVersion) >= CONFIG_VERSION;
+  var validStoredWebhook = (storedCfgCurrent && stored.webhookUrl) ? Guard.validateGasExecUrl(stored.webhookUrl) : { ok: false, url: '' };
   var cfg = {
+    configVersion: CONFIG_VERSION,
     apiUrl: DEFAULT_CONFIG.apiUrl,
     webhookUrl: validQsWebhook.ok ? validQsWebhook.url : (validStoredWebhook.ok ? validStoredWebhook.url : DEFAULT_CONFIG.webhookUrl),
-    token: qsToken || (stored.token ? String(stored.token).trim() : '') || DEFAULT_CONFIG.token,
+    token: qsToken || ((storedCfgCurrent && stored.token) ? String(stored.token).trim() : '') || DEFAULT_CONFIG.token,
     studentName: Guard.safeSlice(Guard.trimText(qsStudent || stored.studentName || DEFAULT_CONFIG.studentName), 40) || '考生',
     grade: DEFAULT_CONFIG.grade,
     studentId: stored.studentId || ('stu-' + Math.random().toString(36).slice(2, 10)),
@@ -3121,6 +3125,12 @@ window.JH_FEATURE_FLAGS = Object.assign({
     }
     return list.length;
   }
+  function removeOutboxItem(dedupKey) {
+    if (!dedupKey) return loadOutbox().length;
+    var filtered = loadOutbox().filter(function (it) { return it && String(it.dedupKey || '') !== String(dedupKey); });
+    saveOutbox(filtered);
+    return filtered.length;
+  }
   function clearOverdueOutboxItems(dateStr) {
     var list = loadOutbox();
     var filtered = list.filter(function (it) {
@@ -3157,8 +3167,14 @@ window.JH_FEATURE_FLAGS = Object.assign({
     var todayStr = (payload && payload.date) || getTaipeiNow().dateStr;
     var subId = (payload && (payload.submissionId || payload.alertId)) || '';
     var wrongCnt = (payload && Array.isArray(payload.wrongQuestions)) ? payload.wrongQuestions.length : null;
+    // Write-ahead：POST 前先持久化到 outbox，GAS 回 ok:true 才刪除；關頁/鎖屏也不遺失，下次開啟自動補傳
+    var dedupKey = (payload && (payload.submissionId || payload.alertId)) || '';
+    if (!options.fromOutbox) enqueueOutbox(eventType, payload);
+    if (!options.silent && eventType === 'EXAM_SUBMITTED') {
+      setNotifyBanner('⏳ 同步中…請勿關閉頁面（已先存本機佇列）', 'pending');
+    }
     if (!endpoint) {
-      var pendingNoEp = options.fromOutbox ? loadOutbox().length : enqueueOutbox(eventType, payload);
+      var pendingNoEp = loadOutbox().length;
       Guard.logSyncEvent({
         kind: eventType,
         submissionId: subId,
@@ -3181,6 +3197,7 @@ window.JH_FEATURE_FLAGS = Object.assign({
     var lastHttpStatus = null;
     return fetchWithTimeout(endpoint, {
       method: 'POST',
+      keepalive: true,
       headers: { 'Content-Type': 'text/plain;charset=utf-8' },
       body: JSON.stringify(envelope)
     }, API_TIMEOUT_MS).then(function (r) {
@@ -3210,18 +3227,19 @@ window.JH_FEATURE_FLAGS = Object.assign({
       } else if (eventType === 'OVERDUE_2100_ALERT') {
         store.setItem(OVERDUE_SENT_PREFIX + todayStr, (payload && payload.detectedAt) || getTaipeiNow().iso);
       }
+      var pendingAfterOk = removeOutboxItem(dedupKey);
       Guard.logSyncEvent({
         kind: eventType,
         submissionId: subId,
         httpStatus: lastHttpStatus || 200,
         ok: true,
         queued: false,
-        pendingCount: loadOutbox().length,
+        pendingCount: pendingAfterOk,
         wrongCount: wrongCnt
       });
       return { ok: true, httpStatus: lastHttpStatus || 200, response: res };
     }).catch(function (err) {
-      var pendingCnt = options.fromOutbox ? loadOutbox().length : enqueueOutbox(eventType, payload);
+      var pendingCnt = loadOutbox().length; // write-ahead 已入佇列，失敗保留待補傳
       var reason = (err && err.message) ? String(err.message) : String(err || 'UNKNOWN_ERR');
       Guard.logSyncEvent({
         kind: eventType,
@@ -6070,6 +6088,9 @@ window.JH_FEATURE_FLAGS = Object.assign({
 
       // 步驟 3：立即渲染結算與 One-by-One 費曼錯題解析（離線亦絕不空白）
       renderResult(graded);
+      if (els['result-meta']) {
+        els['result-meta'].textContent = '⏳ 同步中…請勿關閉頁面・' + tierMeta.label + '・編號：' + submissionId;
+      }
     } catch (err) {
       if (appState.view === 'quiz') {
         transition('QUIZ_SUBMIT_RESTORE', { quiz: finishedQuiz });
@@ -6704,6 +6725,7 @@ window.JH_FEATURE_FLAGS = Object.assign({
     var html = '<div class="milestone-editor">' +
       '<div class="diag-kv"><span>儲存引擎狀態</span><strong>' + esc(stInfo.mode === 'memoryStore' ? '🧠 memoryStore 備援中' : '💾 localStorage 正常') + (stInfo.lastError ? ('（' + esc(stInfo.lastError) + '）') : '') + '</strong></div>' +
       '<div class="diag-kv"><span>後台 /exec 端點檢核</span><strong>' + esc(epCheck.ok ? '✅ 合法 /exec 端點' : ('⚠️ ' + epCheck.reason)) + '</strong></div>' +
+      '<div class="diag-kv"><span>頁面版本</span><strong>' + esc((window.JH_FEATURE_FLAGS && window.JH_FEATURE_FLAGS.assetVersion) || '未知') + '</strong></div>' +
       '<div class="diag-kv"><span>待補傳佇列筆數</span><strong>' + pending.length + ' 筆</strong></div>' +
       '<div class="diag-kv"><span>本地保存錯題解析</span><strong>' + wrongBank.length + ' 題</strong></div>' +
       '<div class="diag-actions">' +
@@ -6900,6 +6922,7 @@ window.JH_FEATURE_FLAGS = Object.assign({
   setInterval(function () {
     if (typeof document !== 'undefined' && document.hidden) return;
     checkMidnightRollover();
+    flushOutbox(); // 定時補傳：退避到期自動喚醒，不必等重開頁面
     checkOverdue2100();
   }, 60000);
 
