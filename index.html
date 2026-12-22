@@ -2013,7 +2013,7 @@ window.JH_FEATURE_FLAGS = Object.assign({
   autoUpdateNotice: true,
   idleDeferral: true,
   reviewMode: 'post',
-  assetVersion: '20261222.1'
+  assetVersion: '20261222.5'
 }, window.JH_FEATURE_FLAGS || {});
 </script>
 <script src="js/exam-sync-guard.js?v=20261222.1"></script>
@@ -2027,6 +2027,25 @@ window.JH_FEATURE_FLAGS = Object.assign({
 <script src="js/app-updater.js?v=20261222.1" defer></script>
 <script src="js/learning-resources.js?v=20261220.1" defer></script>
 <script src="js/battle-assets.js?v=20261220.2" defer></script>
+<script>
+(function () { // p20 錯誤邊界：計數上限、防錯誤風暴，不吞交卷流程
+  var errCount = 0, MAX_ERR = 20;
+  function note(kind, msg) {
+    if (errCount >= MAX_ERR) return;
+    errCount += 1;
+    try { console.warn('[JHDefense]', kind, String(msg || '').slice(0, 200)); } catch (e) {}
+    try {
+      var el = document.getElementById('error-box');
+      if (el && errCount === 1) { el.textContent = '⚠️ 頁面發生異常，已保留作答；請重新整理後再試。'; el.classList.remove('hidden'); }
+    } catch (e) {}
+  }
+  window.addEventListener('error', function (ev) { note('error', ev && ev.message); });
+  window.addEventListener('unhandledrejection', function (ev) {
+    note('rejection', ev && ev.reason && (ev.reason.message || ev.reason));
+  });
+  window.JHDefense = { version: 'p20-2026-12-22', errorCount: function () { return errCount; } };
+})();
+</script>
 <script>
 (function () {
   'use strict';
@@ -2046,6 +2065,21 @@ window.JH_FEATURE_FLAGS = Object.assign({
   var AUDIO_MUTE_KEY = 'jh_g8_audio_mute_v1';
   var STITCH_FALLBACK_URL = 'https://xiangyangcheng.github.io/stitch-gemini-3d/';
   var API_TIMEOUT_MS = 10000;
+  // p20 防禦：溢位／迴圈／異常輸入上限（2026-12-22）
+  var DEFENSE = { maxPayloadBytes: 131072, maxResponseBytes: 5242880, maxOutboxItems: 30,
+    maxFlushPerRun: 10, maxCloudPool: 500, maxAnswers: 50, maxLoop: 1000 };
+  function defenseByteLen(str) {
+    var t = String(str == null ? '' : str);
+    try { return new Blob([t]).size; } catch (e) { return t.length * 3; }
+  }
+  function defenseJsonBytes(obj) {
+    try { return defenseByteLen(JSON.stringify(obj || {})); } catch (e) { return Infinity; }
+  }
+  function defenseClampInt(v, lo, hi, fallback) {
+    var n = Math.floor(Number(v));
+    if (!isFinite(n)) n = fallback;
+    return Math.min(hi, Math.max(lo, n));
+  }
   var MAX_QUESTIONS_PER_TIER = 5;
   var CORE_SUBJECTS = ['國文', '英文', '數學', '自然', '社會'];
 
@@ -2410,7 +2444,7 @@ window.JH_FEATURE_FLAGS = Object.assign({
         appState.dailyCache = null;
         return null;
       case 'CLOUD_POOL_SET':
-        appState.cloudQuestionPool = Array.isArray(p.pool) ? p.pool : [];
+        appState.cloudQuestionPool = Array.isArray(p.pool) ? p.pool.slice(0, DEFENSE.maxCloudPool) : [];
         if (typeof p.gasReachable === 'boolean') appState.gasReachable = p.gasReachable;
         if (p.source === 'cloud' || p.source === 'builtin') appState.questionSource = p.source;
         return appState.cloudQuestionPool;
@@ -3009,12 +3043,16 @@ window.JH_FEATURE_FLAGS = Object.assign({
     appState.activeAudio = null;
   }
 
-  function stopSpeech() {
+  function stopSpeech(soft) {
     transition('SPEECH_STOP');
     releaseActiveAudio();
     try {
       if (typeof window !== 'undefined' && window.speechSynthesis) {
-        window.speechSynthesis.cancel();
+        var synth = window.speechSynthesis;
+        // soft: 即將重新朗讀時，若目前沒在唸就不要 cancel，避免 Android Chrome
+        // cancel 後立刻 speak 把新 utterance 靜默丟掉（沒聲音主因之一）。
+        if (!soft || synth.speaking || synth.pending) synth.cancel();
+        if (synth.paused && typeof synth.resume === 'function') synth.resume();
       }
     } catch (e) {}
   }
@@ -3115,14 +3153,21 @@ window.JH_FEATURE_FLAGS = Object.assign({
   }
   function loadOutbox() {
     var arr = store.getJson(OUTBOX_KEY, []);
-    return Array.isArray(arr) ? arr : [];
+    if (!Array.isArray(arr)) return [];
+    return arr.filter(function (it) {
+      return it && typeof it === 'object' && defenseJsonBytes(it) <= DEFENSE.maxPayloadBytes;
+    }).slice(-DEFENSE.maxOutboxItems);
   }
   function saveOutbox(arr) {
-    store.setJson(OUTBOX_KEY, (Array.isArray(arr) ? arr : []).slice(-30));
+    var clean = (Array.isArray(arr) ? arr : []).filter(function (it) {
+      return it && typeof it === 'object' && defenseJsonBytes(it) <= DEFENSE.maxPayloadBytes;
+    }).slice(-DEFENSE.maxOutboxItems);
+    store.setJson(OUTBOX_KEY, clean);
   }
   function enqueueOutbox(eventType, payload) {
     var list = loadOutbox();
     var dedupKey = (payload && (payload.submissionId || payload.alertId)) || (eventType + '-' + Date.now());
+    if (defenseJsonBytes(payload) > DEFENSE.maxPayloadBytes) return -1;
     var exists = list.some(function (it) { return it && it.dedupKey === dedupKey; });
     if (!exists) {
       list.push({ dedupKey: dedupKey, eventType: eventType, payload: payload, queuedAt: getTaipeiNow().iso, retries: 0 });
@@ -3174,6 +3219,10 @@ window.JH_FEATURE_FLAGS = Object.assign({
     var wrongCnt = (payload && Array.isArray(payload.wrongQuestions)) ? payload.wrongQuestions.length : null;
     // Write-ahead：POST 前先持久化到 outbox，GAS 回 ok:true 才刪除；關頁/鎖屏也不遺失，下次開啟自動補傳
     var dedupKey = (payload && (payload.submissionId || payload.alertId)) || '';
+    if (defenseJsonBytes(payload) > DEFENSE.maxPayloadBytes) {
+      if (!options.silent) setNotifyBanner('⚠️ 交卷資料異常過大，已保留本機成績，請通知管理員', 'warn');
+      return Promise.resolve({ ok: false, queued: false, reason: 'PAYLOAD_TOO_LARGE' });
+    }
     if (!options.fromOutbox) enqueueOutbox(eventType, payload);
     if (!options.silent && eventType === 'EXAM_SUBMITTED') {
       setNotifyBanner('⏳ 同步中…請勿關閉頁面（已先存本機佇列）', 'pending');
@@ -3209,6 +3258,7 @@ window.JH_FEATURE_FLAGS = Object.assign({
       lastHttpStatus = r.status;
       if (!r.ok) throw new Error('HTTP_' + r.status);
       return r.text().then(function (txt) {
+        if (defenseByteLen(txt) > DEFENSE.maxResponseBytes) throw new Error('RESPONSE_TOO_LARGE');
         var trimmed = String(txt || '').trim();
         if (!trimmed) throw new Error('EMPTY_RESPONSE');
         var parsed;
@@ -3297,6 +3347,7 @@ window.JH_FEATURE_FLAGS = Object.assign({
       var nextAt = Number(item.nextRetryAt) || 0;
       return !nextAt || nowTs >= nextAt;
     });
+    dueItems = dueItems.slice(0, DEFENSE.maxFlushPerRun);
     if (!dueItems.length) {
       return Promise.resolve({ ok: true, inProgress: false, sent: 0, pending: snapshot.length, reason: 'NO_DUE_ITEMS' });
     }
@@ -3659,10 +3710,12 @@ window.JH_FEATURE_FLAGS = Object.assign({
 
     function stopClearAudio() {
       clearAudioSeq += 1;
-      while (clearAudioTimers.length) {
+      var guardN = 0;
+      while (clearAudioTimers.length && guardN++ < DEFENSE.maxLoop) {
         clearTimeout(clearAudioTimers.pop());
       }
-      while (clearActiveOscs.length) {
+      guardN = 0;
+      while (clearActiveOscs.length && guardN++ < DEFENSE.maxLoop) {
         var o = clearActiveOscs.pop();
         try { o.stop(); } catch (e) {}
         try { o.disconnect(); } catch (e) {}
@@ -4938,8 +4991,13 @@ window.JH_FEATURE_FLAGS = Object.assign({
 
   // ---------- 後台同步 API（逾時中止 + 外部 AbortSignal 聯動 + 防重複去重 + 離線本機快取降級） ----------
   function fetchWithTimeout(url, options, timeoutMs, externalSignal) {
-    var ms = timeoutMs || API_TIMEOUT_MS;
-    if (typeof AbortController === 'undefined') return fetch(url, options);
+    var ms = defenseClampInt(timeoutMs || API_TIMEOUT_MS, 1000, 30000, API_TIMEOUT_MS);
+    if (typeof AbortController === 'undefined') {
+      return Promise.race([fetch(url, options),
+        new Promise(function (_, reject) {
+          setTimeout(function () { reject(new Error('後台連線逾時')); }, ms);
+        })]);
+    }
     var ctrl = new AbortController();
     var abortedByExternal = false;
     var onExternalAbort = function () {
@@ -4997,6 +5055,9 @@ window.JH_FEATURE_FLAGS = Object.assign({
         throw httpErr;
       }
       return r.text().then(function (txt) {
+        if (defenseByteLen(txt) > DEFENSE.maxResponseBytes) {
+          var bigErr = new Error('RESPONSE_TOO_LARGE'); bigErr.code = 'RESPONSE_TOO_LARGE'; throw bigErr;
+        }
         var trimmed = String(txt || '').trim();
         try { return JSON.parse(trimmed); } catch (e) {
           var jsonErr = new Error('NON_JSON_RESPONSE');
@@ -5424,6 +5485,15 @@ window.JH_FEATURE_FLAGS = Object.assign({
     return chunks;
   }
 
+  function cleanTtsText(text) {
+    return String(text || '')
+      .replace(/音檔待補[\s\S]*$/, '')
+      .replace(/主要覆蓋：[\s\S]*$/, '')
+      .replace(/(^|\s)[A-Z]:\s*/g, '$1')
+      .replace(/\s+/g, ' ')
+      .trim();
+  }
+
   // 第一層：Web Speech API（等待語音包最多 500ms；找不到 voice 僅設 lang='en-US' 交由系統預設引擎）
   function playWebSpeechLayer1(text, lang, rate, mySeq) {
     return new Promise(function (resolve, reject) {
@@ -5431,77 +5501,70 @@ window.JH_FEATURE_FLAGS = Object.assign({
         reject(new Error('NO_WEB_SPEECH'));
         return;
       }
-      waitForSpeechVoices(500).then(function (voices) {
-        if (mySeq !== appState.speechSeq) { resolve('CANCELED'); return; }
-        var settled = false;
-        var started = false;
-        var startGuard = null;
-        var maxGuard = null;
-        var cancelPoll = null;
-        function cleanup() {
-          if (startGuard) { clearTimeout(startGuard); startGuard = null; }
-          if (maxGuard) { clearTimeout(maxGuard); maxGuard = null; }
-          if (cancelPoll) { clearInterval(cancelPoll); cancelPoll = null; }
+      // 必須在點擊手勢內同步 speak：先 await 語音包會脫離手勢，
+      // Android/iOS 常直接靜默擋下（沒聲音主因）。語音包用快取即可。
+      var voices = refreshSpeechVoices();
+      var chunks = splitTtsChunks(cleanTtsText(text), 160);
+      if (!chunks.length) { reject(new Error('EMPTY_TEXT')); return; }
+      var settled = false;
+      var started = false;
+      var endedCount = 0;
+      var startGuard = null;
+      var maxGuard = null;
+      function cleanup() {
+        if (startGuard) { clearTimeout(startGuard); startGuard = null; }
+        if (maxGuard) { clearTimeout(maxGuard); maxGuard = null; }
+      }
+      function finishResolve(val) { if (!settled) { settled = true; cleanup(); resolve(val); } }
+      function finishReject(err) { if (!settled) { settled = true; cleanup(); reject(err); } }
+      startGuard = setTimeout(function () {
+        if (settled) return;
+        if (mySeq !== appState.speechSeq) { finishResolve('CANCELED'); return; }
+        if (!started) {
+          try { window.speechSynthesis.cancel(); } catch (e) {}
+          finishReject(new Error('WEB_SPEECH_SILENT_STALL'));
         }
-        function finishResolve(val) {
-          if (settled) return;
-          settled = true;
-          cleanup();
-          resolve(val);
-        }
-        function finishReject(err) {
-          if (settled) return;
-          settled = true;
-          cleanup();
-          reject(err);
-        }
-        try {
-          var u = new SpeechSynthesisUtterance(text);
+      }, 1600);
+      var totalLen = chunks.join(' ').length;
+      var estMs = Math.max(10000, Math.min(60000, Math.ceil((totalLen * 160) / Math.max(0.5, rate || 1)) + 6000));
+      maxGuard = setTimeout(function () {
+        if (settled) return;
+        if (mySeq !== appState.speechSeq) { finishResolve('CANCELED'); return; }
+        finishResolve(started ? 'WEB_SPEECH_TIMEOUT' : 'WEB_SPEECH_SILENT_STALL');
+      }, estMs);
+      try {
+        chunks.forEach(function (chunk) {
+          var u = new SpeechSynthesisUtterance(chunk);
           u.lang = lang || 'en-US';
           u.rate = rate || 1.0;
+          u.volume = 1;
           var matched = pickRelaxedVoice(voices, u.lang);
           if (matched) u.voice = matched;
-          cancelPoll = setInterval(function () {
-            if (settled) { cleanup(); return; }
-            if (mySeq !== appState.speechSeq) finishResolve('CANCELED');
-          }, 150);
-          startGuard = setTimeout(function () {
-            if (settled) return;
-            if (mySeq !== appState.speechSeq) { finishResolve('CANCELED'); return; }
-            if (!started) {
-              try { window.speechSynthesis.cancel(); } catch (e) {}
-              finishReject(new Error('WEB_SPEECH_SILENT_STALL'));
-            }
-          }, 1400);
-          var estMs = Math.max(8000, Math.min(25000, Math.ceil((String(text || '').length * 140) / Math.max(0.5, u.rate)) + 4000));
-          maxGuard = setTimeout(function () {
-            if (settled) return;
-            if (mySeq !== appState.speechSeq) { finishResolve('CANCELED'); return; }
-            try { window.speechSynthesis.cancel(); } catch (e) {}
-            finishResolve('WEB_SPEECH_TIMEOUT');
-          }, estMs);
           u.onstart = function () {
             started = true;
             if (startGuard) { clearTimeout(startGuard); startGuard = null; }
           };
           u.onend = function () {
-            finishResolve('WEB_SPEECH_OK');
+            endedCount += 1;
+            if (endedCount >= chunks.length) finishResolve('WEB_SPEECH_OK');
           };
           u.onerror = function (ev) {
             var errCode = ev && ev.error ? String(ev.error) : 'SPEECH_ERR';
             if (mySeq !== appState.speechSeq || errCode === 'canceled' || errCode === 'interrupted') {
               finishResolve('CANCELED');
-            } else {
+            } else if (!started) {
               finishReject(new Error(errCode));
+            } else {
+              endedCount += 1;
+              if (endedCount >= chunks.length) finishResolve('WEB_SPEECH_OK');
             }
           };
           window.speechSynthesis.speak(u);
-        } catch (err) {
-          finishReject(err);
-        }
-      }).catch(function (err) {
-        reject(err);
-      });
+        });
+        if (window.speechSynthesis.paused) window.speechSynthesis.resume();
+      } catch (err) {
+        finishReject(err);
+      }
     });
   }
 
@@ -5510,7 +5573,7 @@ window.JH_FEATURE_FLAGS = Object.assign({
     return new Promise(function (resolve, reject) {
       if (typeof Audio === 'undefined') { reject(new Error('NO_AUDIO')); return; }
       if (typeof navigator !== 'undefined' && navigator.onLine === false) { reject(new Error('OFFLINE')); return; }
-      var chunks = splitTtsChunks(text, 170);
+      var chunks = splitTtsChunks(cleanTtsText(text), 170);
       if (!chunks.length) { reject(new Error('EMPTY_TEXT')); return; }
       var tl = String(lang || 'en-US').toLowerCase().indexOf('en') === 0 ? 'en-US' : 'zh-TW';
       var playRate = Math.min(1.2, Math.max(0.8, Number(rate) || 1.0));
@@ -5598,7 +5661,7 @@ window.JH_FEATURE_FLAGS = Object.assign({
   function degradeListeningToText() {
     var note = document.getElementById('listen-hidden-note');
     if (note) {
-      note.textContent = '🔇 語音暫時無法播放，請確認音量後再按「播放」，或改用 Chrome 開啟；逐字稿會在交卷後的解析顯示。';
+      note.textContent = '🔇 沒聽到聲音？請確認媒體音量後再按播放，或按「TTS 備援」；逐字稿會在交卷後的解析顯示。';
       note.style.color = '#b91c1c';
       note.style.fontWeight = '700';
       note.classList.remove('hidden');
@@ -5606,13 +5669,24 @@ window.JH_FEATURE_FLAGS = Object.assign({
   }
 
   function speakText(text, lang, rate, opts) {
-    stopSpeech();
+    stopSpeech(true);
     var mySeq = appState.speechSeq;
     var options = opts || {};
     var targetLang = lang || 'en-US';
     var targetRate = rate || 1.0;
     if (!text) return Promise.resolve('EMPTY');
 
+    if (options.preferAudio) {
+      return playAudioTtsLayer2(text, targetLang, targetRate, mySeq).catch(function () {
+        if (mySeq !== appState.speechSeq) return 'CANCELED';
+        return playWebSpeechLayer1(text, targetLang, targetRate, mySeq);
+      }).catch(function (err) {
+        if (mySeq !== appState.speechSeq) return 'CANCELED';
+        if (typeof options.onAllFailed === 'function') options.onAllFailed(err);
+        else degradeListeningToText();
+        return 'DEGRADED';
+      });
+    }
     return playWebSpeechLayer1(text, targetLang, targetRate, mySeq).catch(function () {
       if (mySeq !== appState.speechSeq) return 'CANCELED';
       return playAudioTtsLayer2(text, targetLang, targetRate, mySeq);
@@ -5625,6 +5699,51 @@ window.JH_FEATURE_FLAGS = Object.assign({
       }
       return 'DEGRADED';
     });
+  }
+
+  // 預生成 MP3 為主（裝置不支援 TTS 也能聽），失敗才退 TTS。
+  function playListeningAudio(q, fullSpeak, rate, opts) {
+    var options = opts || {};
+    stopSpeech(true);
+    var mySeq = appState.speechSeq;
+    var qid = trimStr(q && q.id);
+    function fallbackTts() {
+      if (mySeq !== appState.speechSeq) return;
+      speakText(fullSpeak, 'en-US', rate, { onAllFailed: options.onAllFailed });
+    }
+    if (!qid || typeof Audio === 'undefined') { fallbackTts(); return; }
+    // 音檔以 base64 文字檔存放（GitHub snapshot 僅支援 UTF-8），逐題載入轉 Blob 播放。
+    var fellBack = false;
+    function onErr() {
+      if (fellBack || mySeq !== appState.speechSeq) return;
+      fellBack = true;
+      releaseActiveAudio();
+      fallbackTts();
+    }
+    try {
+      fetch('audio/' + encodeURIComponent(qid) + '.b64?v=20261222.5')
+        .then(function (resp) { if (!resp.ok) throw new Error('AUDIO_HTTP_' + resp.status); return resp.text(); })
+        .then(function (b64) {
+          if (mySeq !== appState.speechSeq) return;
+          var bin = atob(String(b64 || '').trim());
+          var bytes = new Uint8Array(bin.length);
+          for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+          var url = URL.createObjectURL(new Blob([bytes], { type: 'audio/mpeg' }));
+          var audio = new Audio();
+          audio.preload = 'auto';
+          audio.src = url;
+          audio.playbackRate = Math.min(1.2, Math.max(0.8, Number(rate) || 1.0));
+          appState.activeAudio = audio;
+          audio.onerror = onErr;
+          audio.onended = function () {
+            try { URL.revokeObjectURL(url); } catch (e) {}
+            if (mySeq === appState.speechSeq) releaseActiveAudio();
+          };
+          var pr = audio.play();
+          if (pr && typeof pr.catch === 'function') pr.catch(onErr);
+        })
+        .catch(onErr);
+    } catch (e) { onErr(); }
   }
 
   function renderLevel() {
@@ -5664,6 +5783,7 @@ window.JH_FEATURE_FLAGS = Object.assign({
       html += '<div class="listen-btn-row">' +
         '<button class="listen-btn" type="button" id="btn-read">🔊 播放 / 重聽（剩餘 2 次）</button>' +
         '<button class="listen-btn stop" type="button" id="btn-stop-speech">⏹ 停止</button>' +
+        '<button class="listen-btn" type="button" id="btn-read-backup">🔈 沒聲音？TTS 備援</button>' +
       '</div>';
       html += '<div class="listen-rate-row" role="group" aria-label="朗讀語速">' +
         '<span class="listen-rate-label">語速</span>' +
@@ -5750,12 +5870,22 @@ window.JH_FEATURE_FLAGS = Object.assign({
         }
         var note = document.getElementById('listen-hidden-note');
         if (note) { note.textContent = ''; note.classList.add('hidden'); }
-        speakText(fullSpeak, 'en-US', rateVal, {
+        playListeningAudio(q, fullSpeak, rateVal, {
           onAllFailed: function () {
             if (consumed && qz.phase === 'answer') { qz.replaysLeft += 1; updateReplayBtns(); }
             degradeListeningToText();
           }
         });
+      };
+    }
+    var backupBtn = document.getElementById('btn-read-backup');
+    if (backupBtn) {
+      backupBtn.onclick = function () {
+        var rateVal = Number(appState.listenRate) || 1.0;
+        var note = document.getElementById('listen-hidden-note');
+        if (note) { note.textContent = ''; note.classList.add('hidden'); }
+        // TTS 備援：在點擊手勢內同步朗讀；不扣重聽次數。
+        speakText(fullSpeak, 'en-US', rateVal, { onAllFailed: degradeListeningToText });
       };
     }
     els['btn-action'].disabled = !qz.selected;
@@ -5976,6 +6106,7 @@ window.JH_FEATURE_FLAGS = Object.assign({
     var wrongQuestions = [];
     var topicBuckets = {};
     var correctCount = 0;
+    var unknownCount = 0;
 
     qs.forEach(function (q, idx) {
       var qid = Guard.normalizeQuestionId(q && (q.id != null ? q.id : q.qid), 'Q-' + (idx + 1));
@@ -5997,6 +6128,7 @@ window.JH_FEATURE_FLAGS = Object.assign({
         isCorrect = false;
       }
       if (isCorrect === true) correctCount += 1;
+      if (isCorrect === null) unknownCount += 1;
 
       var subj = trimStr(srv.subject || q.subject || (quizState && quizState.subject) || '國二綜合');
       var topic = trimStr(srv.topic || srv.chapter || q.topic || '核心觀念');
@@ -6106,6 +6238,8 @@ window.JH_FEATURE_FLAGS = Object.assign({
       wrongRate: wrongRate,
       passed: passed,
       correctCount: correctCount,
+      unknownCount: unknownCount,
+      gradingPending: unknownCount > 0,
       totalCount: totalCount,
       review: review,
       wrongQuestions: wrongQuestions,
@@ -6115,7 +6249,38 @@ window.JH_FEATURE_FLAGS = Object.assign({
     };
   }
 
+  // 批改修復(2026-12-22)：雲端題不含答案，交卷前對缺正解題逐題向GAS check補查；
+  // 查不到就中止交卷保留作答，絕不以0分/全錯寫入統計與後台。
   function submitQuiz() {
+    var qz = appState.quiz;
+    if (!qz || appState.isSubmitting || qz.submitting) return;
+    var missing = (qz.questions || []).filter(function (q) {
+      var r = (qz.results && qz.results[q.id]) || {};
+      return !normalizeAnswerKey(q.answer, q.options) && !normalizeAnswerKey(r.correctAnswer, q.options)
+        && r.status !== 'passed' && r.status !== 'retry';
+    });
+    if (!missing.length) { submitQuizSettled(); return; }
+    if (els['btn-action']) { els['btn-action'].disabled = true; els['btn-action'].textContent = '批改核對中…'; }
+    Promise.all(missing.map(function (q) {
+      var r = (qz.results && qz.results[q.id]) || {};
+      var ans = normalizeAnswerKey(r.answer, q.options);
+      return apiGet('check', { question_id: q.id, answer: ans || 'A' }).then(function (d) {
+        if (typeof d.isCorrect !== 'boolean' || !d.correctAnswer) throw new Error('check回傳格式不符');
+        var normCorrect = normalizeAnswerKey(d.correctAnswer, q.options) || d.correctAnswer;
+        qz.results[q.id] = { answer: ans, timeMs: r.timeMs || 0, marked: ans !== normCorrect,
+          status: ans === normCorrect ? 'passed' : 'retry', correctAnswer: normCorrect,
+          explanation: d.explanation || '', formula: d.formula || '' };
+      });
+    })).then(function () {
+      saveDraft(true);
+      submitQuizSettled();
+    }).catch(function () {
+      if (els['btn-action']) { els['btn-action'].disabled = false; els['btn-action'].textContent = '交卷看成績'; }
+      saveDraft(true);
+      showError('後台批改暫時未回應，作答已暫存，請確認連網後再按交卷（不會以0分計算）。', { retry: true });
+    });
+  }
+  function submitQuizSettled() {
     var finishedQuiz = appState.quiz;
     if (!finishedQuiz || appState.isSubmitting || finishedQuiz.submitting) return;
     var prevActionText = els['btn-action'] ? els['btn-action'].textContent : '交卷看成績';
@@ -6202,10 +6367,12 @@ window.JH_FEATURE_FLAGS = Object.assign({
         score: graded.score,
         accuracyRate: graded.accuracyRate,
         wrongRate: graded.wrongRate,
+        unknownCount: graded.unknownCount || 0,
+        gradingPending: !!graded.gradingPending,
         wrongQuestions: sanitizedWrongs,
         answers: answers,
         payloadVersion: '20261222.1',
-        assetVersion: '20261222.1',
+        assetVersion: '20261222.5',
         subjectStats: statsSnap.subjectStats,
         tierStats: statsSnap.tierStats,
         test: !!cfg.testMode
