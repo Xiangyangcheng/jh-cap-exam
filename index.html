@@ -2013,7 +2013,7 @@ window.JH_FEATURE_FLAGS = Object.assign({
   autoUpdateNotice: true,
   idleDeferral: true,
   reviewMode: 'post',
-  assetVersion: '20261222.5'
+  assetVersion: '20261222.6'
 }, window.JH_FEATURE_FLAGS || {});
 </script>
 <script src="js/exam-sync-guard.js?v=20261222.1"></script>
@@ -5721,7 +5721,7 @@ window.JH_FEATURE_FLAGS = Object.assign({
       fallbackTts();
     }
     try {
-      fetch('audio/' + encodeURIComponent(qid) + '.b64?v=20261222.5')
+      fetch('audio/' + encodeURIComponent(qid) + '.b64?v=20261222.6')
         .then(function (resp) { if (!resp.ok) throw new Error('AUDIO_HTTP_' + resp.status); return resp.text(); })
         .then(function (b64) {
           if (mySeq !== appState.speechSeq) return;
@@ -5811,12 +5811,48 @@ window.JH_FEATURE_FLAGS = Object.assign({
         if (qz.phase !== 'answer') return;
         qz.selected = btn.getAttribute('data-opt');
         qz.optBtns.forEach(function (b) { b.setAttribute('aria-pressed', String(b === btn)); });
-        els['btn-action'].disabled = false;
         MarioAudioEngine.play('jump');
-        saveDraft(true);
         if (getReviewMode() === 'instant') {
+          els['btn-action'].disabled = false;
+          saveDraft(true);
           confirmLevel();
+          return;
         }
+        // 指定流程(2026-12-22)：點選答案自動下一題；最後一題點選後顯示交卷鈕，
+        // 點交卷才立即批改給成績（交卷前不顯示對錯/解析）。
+        var activeSid = appState.sessionId;
+        var activeIdx = qz.index;
+        var isLastQ = activeIdx >= qz.questions.length - 1;
+        qz.phase = 'moving';
+        lockOptions(null);
+        var prevR = (qz.results && qz.results[q.id]) || {};
+        qz.results[q.id] = {
+          answer: qz.selected,
+          timeMs: Math.max(0, Date.now() - qz.levelShownAt),
+          marked: false,
+          status: 'neutral',
+          correctAnswer: prevR.correctAnswer || '',
+          explanation: prevR.explanation || '',
+          formula: prevR.formula || ''
+        };
+        saveDraft(true);
+        renderLevelNodes();
+        if (isLastQ) {
+          qz.phase = 'feedback';
+          showFeedback('neutral', '全部題目已作答完成', '<div>請點「交卷看成績」，系統立即批改給成績。</div>');
+          return;
+        }
+        els['btn-action'].disabled = true;
+        els['btn-action'].textContent = '自動前往下一題…';
+        var advTimer = setTimeout(function () {
+          appState.movingTimer = null;
+          if (!isActiveQuizSession(activeSid, qz, activeIdx)) return;
+          qz.index += 1;
+          qz.selected = '';
+          saveDraft(true);
+          renderLevel();
+        }, 400);
+        transition('QUIZ_MOVING_START', { timerId: advTimer });
       };
     });
     var flagBtn = document.getElementById('btn-flag-question');
@@ -5888,8 +5924,17 @@ window.JH_FEATURE_FLAGS = Object.assign({
         speakText(fullSpeak, 'en-US', rateVal, { onAllFailed: degradeListeningToText });
       };
     }
-    els['btn-action'].disabled = !qz.selected;
-    els['btn-action'].textContent = '確認挑戰';
+    if (getReviewMode() === 'instant') {
+      els['btn-action'].disabled = !qz.selected;
+      els['btn-action'].textContent = '確認挑戰';
+    } else if (qz.index >= qz.questions.length - 1 && qz.selected) {
+      els['btn-action'].disabled = false;
+      els['btn-action'].textContent = '交卷看成績';
+    } else {
+      els['btn-action'].disabled = true;
+      els['btn-action'].textContent = (qz.index >= qz.questions.length - 1)
+        ? '點選答案後交卷' : '點選答案自動下一題';
+    }
     if (getReviewMode() === 'instant' && prevRes && (prevRes.status === 'passed' || prevRes.status === 'retry' || prevRes.status === 'neutral')) {
       qz.phase = 'feedback';
       revealTranscript();
@@ -6372,7 +6417,7 @@ window.JH_FEATURE_FLAGS = Object.assign({
         wrongQuestions: sanitizedWrongs,
         answers: answers,
         payloadVersion: '20261222.1',
-        assetVersion: '20261222.5',
+        assetVersion: '20261222.6',
         subjectStats: statsSnap.subjectStats,
         tierStats: statsSnap.tierStats,
         test: !!cfg.testMode
@@ -6429,7 +6474,11 @@ window.JH_FEATURE_FLAGS = Object.assign({
   els['btn-action'].onclick = function () {
     var qz = appState.quiz;
     if (!qz || appState.isSubmitting) return;
-    if (qz.phase === 'answer') { confirmLevel(); return; }
+    if (qz.phase === 'answer') {
+      if (getReviewMode() === 'instant') { confirmLevel(); return; }
+      if (qz.index >= qz.questions.length - 1 && qz.selected) { submitQuiz(); }
+      return;
+    }
     if (qz.phase === 'feedback') {
       if (qz.index < qz.questions.length - 1) {
         var heroEl = document.getElementById('level-hero');
