@@ -2013,7 +2013,7 @@ window.JH_FEATURE_FLAGS = Object.assign({
   autoUpdateNotice: true,
   idleDeferral: true,
   reviewMode: 'post',
-  assetVersion: '20261222.7'
+  assetVersion: '20261222.8'
 }, window.JH_FEATURE_FLAGS || {});
 </script>
 <script src="js/exam-sync-guard.js?v=20261222.1"></script>
@@ -2070,7 +2070,8 @@ window.JH_FEATURE_FLAGS = Object.assign({
     maxFlushPerRun: 10, maxCloudPool: 500, maxAnswers: 50, maxLoop: 1000,
     // 記憶體/容量上限（2026-12-22）：每日快取、outbox 總量、音檔、錯題本掃描皆有界
     maxDailyCachePool: 120, maxDailyCacheBytes: 524288, maxOutboxTotalBytes: 1048576,
-    maxAudioB64Chars: 1000000, maxWrongBankScan: 60, maxTtsChunks: 24 };
+    // 錯題掃描上限 300（仍有界）：60 太小，前段皆今日已用/欄位不全時會漏掉後段有效錯題而誤以弱科補位
+    maxAudioB64Chars: 1000000, maxWrongBankScan: 300, maxTtsChunks: 24 };
   function defenseByteLen(str) {
     var t = String(str == null ? '' : str);
     try { return new Blob([t]).size; } catch (e) { return t.length * 3; }
@@ -2333,6 +2334,7 @@ window.JH_FEATURE_FLAGS = Object.assign({
     lastObservedDateStr: '',
     currentWrongIdx: 0,
     lastResultWrongList: [],
+    lastResultUnknownCount: 0,
     homeState: null,
     lastHomeKey: '',
     dailyCache: null,
@@ -2462,6 +2464,7 @@ window.JH_FEATURE_FLAGS = Object.assign({
         return '';
       case 'RESULT_SET':
         appState.lastResultWrongList = Array.isArray(p.wrong) ? p.wrong : [];
+        appState.lastResultUnknownCount = Math.max(0, Math.floor(Number(p.unknownCount) || 0));
         appState.currentWrongIdx = 0;
         return appState.lastResultWrongList.length;
       case 'WRONG_INDEX_SET':
@@ -2841,7 +2844,9 @@ window.JH_FEATURE_FLAGS = Object.assign({
         });
       } catch (eSat) { wrongCntSat = 0; }
       displaySubject = wrongCntSat > 0
-        ? '錯題重測（本地錯題 ' + wrongCntSat + ' 題跨科優先' + (wrongCntSat < MAX_QUESTIONS_PER_TIER ? '，不足以弱科' + getWeakestSubject() + '補位' : '') + '）'
+        ? '錯題重測（本地錯題 ' + Math.min(wrongCntSat, MAX_QUESTIONS_PER_TIER) + ' 題跨科優先' +
+          (wrongCntSat > MAX_QUESTIONS_PER_TIER ? '，共 ' + wrongCntSat + ' 題待重測' : '') +
+          (wrongCntSat < MAX_QUESTIONS_PER_TIER ? '，不足以弱科' + getWeakestSubject() + '補位' : '') + '）'
         : '錯題重測（無本地錯題，弱科' + getWeakestSubject() + '補位）';
     }
     return {
@@ -3160,6 +3165,7 @@ window.JH_FEATURE_FLAGS = Object.assign({
       selected: qz.selected || '',
       results: qz.results || {},
       transcriptUsed: qz.transcriptUsed || {},
+      replayLeftById: qz.replayLeftById || {},
       flagged: sanitizeFlaggedMap(qz.flagged),
       questions: qz.questions,
       inProgress: typeof inProgressFlag === 'boolean' ? inProgressFlag : true,
@@ -3176,13 +3182,15 @@ window.JH_FEATURE_FLAGS = Object.assign({
   function loadOutbox() {
     var arr = store.getJson(OUTBOX_KEY, []);
     if (!Array.isArray(arr)) return [];
+    // 項目含 dedupKey/queuedAt/retries 包裝，須比 payload 上限多留包裝空間，
+    // 否則 payload 剛好貼近上限的交卷 write-ahead 後讀回即被濾掉遺失。
     return arr.filter(function (it) {
-      return it && typeof it === 'object' && defenseJsonBytes(it) <= DEFENSE.maxPayloadBytes;
+      return it && typeof it === 'object' && defenseJsonBytes(it) <= DEFENSE.maxPayloadBytes + 4096;
     }).slice(-DEFENSE.maxOutboxItems);
   }
   function saveOutbox(arr) {
     var clean = (Array.isArray(arr) ? arr : []).filter(function (it) {
-      return it && typeof it === 'object' && defenseJsonBytes(it) <= DEFENSE.maxPayloadBytes;
+      return it && typeof it === 'object' && defenseJsonBytes(it) <= DEFENSE.maxPayloadBytes + 4096;
     }).slice(-DEFENSE.maxOutboxItems);
     // 總量上限：避免 outbox 塞爆 localStorage 配額連帶其他紀錄退回 memoryStore。
     // 超量時先移除最舊的逾期提醒，其次最舊項目；最新交卷永遠保留。
@@ -3249,6 +3257,13 @@ window.JH_FEATURE_FLAGS = Object.assign({
     var todayStr = (payload && payload.date) || getTaipeiNow().dateStr;
     var subId = (payload && (payload.submissionId || payload.alertId)) || '';
     var wrongCnt = (payload && Array.isArray(payload.wrongQuestions)) ? payload.wrongQuestions.length : null;
+    // 無 ID 的 payload 先補穩定 ID 再入佇列：否則 enqueue 用時間戳 key、
+    // 成功後 removeOutboxItem('') 刪不掉，flush 會重送一筆無 ID 的重複紀錄。
+    if (payload && typeof payload === 'object' && !payload.submissionId && !payload.alertId) {
+      if (eventType === 'EXAM_SUBMITTED') payload.submissionId = createSubmissionId();
+      else payload.alertId = eventType + '-' + Date.now() + '-' + Math.random().toString(36).slice(2, 8);
+      subId = payload.submissionId || payload.alertId;
+    }
     // Write-ahead：POST 前先持久化到 outbox，GAS 回 ok:true 才刪除；關頁/鎖屏也不遺失，下次開啟自動補傳
     var dedupKey = (payload && (payload.submissionId || payload.alertId)) || '';
     if (defenseJsonBytes(payload) > DEFENSE.maxPayloadBytes) {
@@ -3281,11 +3296,14 @@ window.JH_FEATURE_FLAGS = Object.assign({
     });
     if (cfg.token) envelope.token = cfg.token;
     var lastHttpStatus = null;
+    var envelopeBody = JSON.stringify(envelope);
     return fetchWithTimeout(endpoint, {
       method: 'POST',
-      keepalive: true,
+      // keepalive 有約 64KB 上限，超限 fetch 直接拒絕且 outbox 重試永遠失敗；
+      // 大 payload 改一般傳輸（write-ahead 佇列仍保底補傳）。
+      keepalive: defenseByteLen(envelopeBody) <= 60000,
       headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-      body: JSON.stringify(envelope)
+      body: envelopeBody
     }, API_TIMEOUT_MS).then(function (r) {
       lastHttpStatus = r.status;
       if (!r.ok) throw new Error('HTTP_' + r.status);
@@ -3792,6 +3810,7 @@ window.JH_FEATURE_FLAGS = Object.assign({
 
     function scheduleTone(type, startFreq, endFreq, startOffset, duration, peakGain, trackForClear, filterHz) {
       if (!ctx || activeOscillators >= MAX_CONCURRENT_OSC) return;
+      var countedOsc = false;
       try {
         var now = ctx.currentTime + (startOffset || 0);
         var osc = ctx.createOscillator();
@@ -3816,9 +3835,10 @@ window.JH_FEATURE_FLAGS = Object.assign({
         }
         gain.connect(ctx.destination);
         activeOscillators += 1;
+        countedOsc = true;
         if (trackForClear) clearActiveOscs.push(osc);
         osc.onended = function () {
-          activeOscillators = Math.max(0, activeOscillators - 1);
+          if (countedOsc) { countedOsc = false; activeOscillators = Math.max(0, activeOscillators - 1); }
           if (trackForClear) {
             var idx = clearActiveOscs.indexOf(osc);
             if (idx >= 0) clearActiveOscs.splice(idx, 1);
@@ -3829,7 +3849,10 @@ window.JH_FEATURE_FLAGS = Object.assign({
         };
         osc.start(now);
         osc.stop(now + duration + 0.02);
-      } catch (e) {}
+      } catch (e) {
+        // start/stop 拋錯時 onended 可能永不觸發，計數必須回收，否則累積到上限後全站音效靜默
+        if (countedOsc) { countedOsc = false; activeOscillators = Math.max(0, activeOscillators - 1); }
+      }
     }
 
     function scheduleEraSequence(steps) {
@@ -4238,8 +4261,12 @@ window.JH_FEATURE_FLAGS = Object.assign({
       .filter(function (q) { return !isBuiltinQuestion(q); })
       .map(function (q) { q.source = isCloudJhQuestion(q) ? 'cloud' : (q.source || 'cloud'); return q; });
     var useBuiltin = allowBuiltin && !hasSameSubjectCloudJh(cloudPool, subjectFilter);
+    // 內建題庫為全域快取物件：必須複製再標 source/retestLabel，
+    // 否則週六「弱科補位」標籤會殘留在快取、平日出同一題也誤標並誤計 payload。
     var combined = useBuiltin
-      ? getNormalizedBuiltinBank().map(function (q) { q.source = 'builtin'; return q; })
+      ? getNormalizedBuiltinBank().map(function (q) {
+          return Object.assign({}, q, { source: 'builtin', options: Object.assign({}, q.options) });
+        })
       : cloudPool;
     // 週日跨科錯題總檢（subjectFilter === ''）優先將本地錯題本中對應題目置頂（僅在已選定來源池內）
     if (!subjectFilter && Guard && typeof Guard.loadWrongBank === 'function') {
@@ -5126,7 +5153,7 @@ window.JH_FEATURE_FLAGS = Object.assign({
       }
       externalSignal.addEventListener('abort', onExternalAbort, { once: true });
     }
-    var timer = setTimeout(function () { ctrl.abort(); }, ms);
+    var timer = setTimeout(function () { cleanup(); ctrl.abort(); }, ms);
     var opts = Object.assign({}, options || {}, { signal: ctrl.signal });
     function cleanup() {
       clearTimeout(timer);
@@ -5135,7 +5162,9 @@ window.JH_FEATURE_FLAGS = Object.assign({
       }
     }
     return fetch(url, opts).then(function (r) {
-      cleanup();
+      // headers 到達不取消計時：body（r.text()）卡住時仍須逾時中止，
+      // 否則 outbox flush 的 chain 永遠不結束、後續補傳全被 inProgress 擋下。
+      // body 已讀完後 abort 無作用；計時器最長 ms 後自行清理。
       return r;
     }, function (err) {
       cleanup();
@@ -5326,6 +5355,7 @@ window.JH_FEATURE_FLAGS = Object.assign({
       phase: 'answer',
       results: (draft.results && typeof draft.results === 'object') ? draft.results : {},
       transcriptUsed: (draft.transcriptUsed && typeof draft.transcriptUsed === 'object') ? draft.transcriptUsed : {},
+      replayLeftById: (draft.replayLeftById && typeof draft.replayLeftById === 'object') ? draft.replayLeftById : {},
       flagged: sanitizeFlaggedMap(draft.flagged),
       levelShownAt: Date.now(),
       submitting: false,
@@ -5482,6 +5512,7 @@ window.JH_FEATURE_FLAGS = Object.assign({
       phase: 'answer',
       results: {},
       transcriptUsed: {},
+      replayLeftById: {},
       flagged: {},
       levelShownAt: Date.now(),
       submitting: false,
@@ -5585,7 +5616,8 @@ window.JH_FEATURE_FLAGS = Object.assign({
 
   function splitTtsChunks(text, maxLen) {
     var limit = maxLen || 170;
-    var clean = String(text || '').replace(/\s+/g, ' ').trim();
+    // 總長有界：最多 maxTtsChunks 段，超長輸入先截斷，避免異常文字產生巨型 utterance/URL
+    var clean = String(text || '').replace(/\s+/g, ' ').trim().slice(0, limit * DEFENSE.maxTtsChunks);
     if (!clean) return [];
     if (clean.length <= limit) return [clean];
     var parts = clean.replace(/([.!?。！？])\s+/g, '$1\n').split('\n');
@@ -5602,6 +5634,12 @@ window.JH_FEATURE_FLAGS = Object.assign({
           var words = part.split(' ');
           var sub = '';
           words.forEach(function (w) {
+            // 無空白長字串（網址/連續英文）硬切，單段永不超過 limit
+            while (w.length > limit) {
+              if (sub) { chunks.push(sub); sub = ''; }
+              chunks.push(w.slice(0, limit));
+              w = w.slice(limit);
+            }
             if ((sub + ' ' + w).trim().length <= limit) sub = (sub ? sub + ' ' : '') + w;
             else { if (sub) chunks.push(sub); sub = w; }
           });
@@ -5849,7 +5887,7 @@ window.JH_FEATURE_FLAGS = Object.assign({
       fallbackTts();
     }
     try {
-      fetchWithTimeout('audio/' + encodeURIComponent(qid) + '.b64?v=20261222.7', null, API_TIMEOUT_MS)
+      fetchWithTimeout('audio/' + encodeURIComponent(qid) + '.b64?v=20261222.8', null, API_TIMEOUT_MS)
         .then(function (resp) { if (!resp.ok) throw new Error('AUDIO_HTTP_' + resp.status); return resp.text(); })
         .then(function (b64) {
           if (mySeq !== appState.speechSeq) return;
@@ -5866,11 +5904,24 @@ window.JH_FEATURE_FLAGS = Object.assign({
           audio.playbackRate = Math.min(1.2, Math.max(0.8, Number(rate) || 1.0));
           appState.activeAudio = audio;
           audio.onerror = onErr;
+          // 播放卡住（play() 不 settle、無 error）也要退 TTS，不得扣重聽次數後無聲卡死；
+          // 開始播放即清計時，releaseActiveAudio 統一清 audioLoadTimer。
+          appState.audioLoadTimer = setTimeout(function () {
+            appState.audioLoadTimer = null;
+            onErr();
+          }, 5500);
+          audio.onplaying = function () {
+            if (appState.audioLoadTimer) { clearTimeout(appState.audioLoadTimer); appState.audioLoadTimer = null; }
+          };
           audio.onended = function () {
             if (mySeq === appState.speechSeq) releaseActiveAudio();
           };
           var pr = audio.play();
-          if (pr && typeof pr.catch === 'function') pr.catch(onErr);
+          if (pr && typeof pr.then === 'function') {
+            pr.then(function () {
+              if (appState.audioLoadTimer) { clearTimeout(appState.audioLoadTimer); appState.audioLoadTimer = null; }
+            }, onErr);
+          }
         })
         .catch(onErr);
     } catch (e) { onErr(); }
@@ -5885,7 +5936,11 @@ window.JH_FEATURE_FLAGS = Object.assign({
     qz.selected = (prevRes && prevRes.answer) ? normalizeAnswerKey(prevRes.answer, q.options) : normalizeAnswerKey(qz.selected, q.options);
     qz.phase = 'answer';
     qz.levelShownAt = Date.now();
-    qz.replaysLeft = 2;
+    // 重聽次數依題保存：標記跳轉/暫停還原重渲染同一題不得重置為 2 次繞過上限。
+    if (!qz.replayLeftById || typeof qz.replayLeftById !== 'object') qz.replayLeftById = {};
+    qz.replaysLeft = typeof qz.replayLeftById[q.id] === 'number'
+      ? Math.max(0, Math.min(2, qz.replayLeftById[q.id])) : 2;
+    qz.replayLeftById[q.id] = qz.replaysLeft;
     renderLevelNodes();
     els['feedback-box'].className = 'hidden';
     els['feedback-box'].innerHTML = '';
@@ -5928,7 +5983,13 @@ window.JH_FEATURE_FLAGS = Object.assign({
     } else {
       html += '<h2>' + esc(q.question) + '</h2>';
     }
-    ['A', 'B', 'C', 'D'].forEach(function (key) {
+    // 聽力三選一等題型空白選項（如 D 空白）不渲染，避免點到空白選項自動下一題誤判錯答；
+    // 全部選項皆空白（資料異常）時才全渲染，保留可作答/交卷路徑。
+    var visibleOptKeys = ['A', 'B', 'C', 'D'].filter(function (key) {
+      return trimStr(q.options && q.options[key]) !== '';
+    });
+    if (!visibleOptKeys.length) visibleOptKeys = ['A', 'B', 'C', 'D'];
+    visibleOptKeys.forEach(function (key) {
       var pressed = qz.selected === key ? 'true' : 'false';
       html += '<button class="opt" type="button" data-opt="' + key + '" aria-pressed="' + pressed + '">' +
         '<span class="key">' + key + '</span><span>' + esc((q.options && q.options[key]) || '') + '</span></button>';
@@ -5939,7 +6000,7 @@ window.JH_FEATURE_FLAGS = Object.assign({
     qz.optBtns = Array.prototype.slice.call(els['quiz-body'].querySelectorAll('[data-opt]'));
     qz.optBtns.forEach(function (btn) {
       btn.onclick = function () {
-        if (qz.phase !== 'answer') return;
+        if (qz.phase !== 'answer' || qz.checkingAnswers || qz.submitting) return;
         qz.selected = btn.getAttribute('data-opt');
         qz.optBtns.forEach(function (b) { b.setAttribute('aria-pressed', String(b === btn)); });
         MarioAudioEngine.play('jump');
@@ -6027,11 +6088,15 @@ window.JH_FEATURE_FLAGS = Object.assign({
       var fullSpeak = speakSource
         ? (speakSource + ' ... Question: ' + q.question) : q.question;
       readBtn.onclick = function () {
+        if (qz.phase === 'moving' || qz.phase === 'checking' || qz.checkingAnswers) return;
         var rateVal = Number(appState.listenRate) || 1.0;
         var consumed = false;
+        var playShownAt = qz.levelShownAt;
+        var playIdx = qz.index;
         if (qz.phase === 'answer') {
           if (qz.replaysLeft <= 0) return;
           qz.replaysLeft -= 1;
+          if (qz.replayLeftById) qz.replayLeftById[q.id] = qz.replaysLeft;
           consumed = true;
           updateReplayBtns();
         }
@@ -6039,7 +6104,14 @@ window.JH_FEATURE_FLAGS = Object.assign({
         if (note) { note.textContent = ''; note.classList.add('hidden'); }
         playListeningAudio(q, fullSpeak, rateVal, {
           onAllFailed: function () {
-            if (consumed && qz.phase === 'answer') { qz.replaysLeft += 1; updateReplayBtns(); }
+            // 失敗回來時若已自動下一題/重渲染，退款與提示不得套到新題（重聽次數會變 3）。
+            var stillSame = appState.quiz === qz && qz.index === playIdx && qz.levelShownAt === playShownAt;
+            if (!stillSame) return;
+            if (consumed && qz.phase === 'answer') {
+              qz.replaysLeft = Math.min(2, qz.replaysLeft + 1);
+              if (qz.replayLeftById) qz.replayLeftById[q.id] = qz.replaysLeft;
+              updateReplayBtns();
+            }
             degradeListeningToText();
           }
         });
@@ -6048,11 +6120,16 @@ window.JH_FEATURE_FLAGS = Object.assign({
     var backupBtn = document.getElementById('btn-read-backup');
     if (backupBtn) {
       backupBtn.onclick = function () {
+        if (qz.phase === 'moving' || qz.phase === 'checking' || qz.checkingAnswers) return;
         var rateVal = Number(appState.listenRate) || 1.0;
+        var playShownAt = qz.levelShownAt;
+        var playIdx = qz.index;
         var note = document.getElementById('listen-hidden-note');
         if (note) { note.textContent = ''; note.classList.add('hidden'); }
         // TTS 備援：在點擊手勢內同步朗讀；不扣重聽次數。
-        speakText(fullSpeak, 'en-US', rateVal, { onAllFailed: degradeListeningToText });
+        speakText(fullSpeak, 'en-US', rateVal, { onAllFailed: function () {
+          if (appState.quiz === qz && qz.index === playIdx && qz.levelShownAt === playShownAt) degradeListeningToText();
+        } });
       };
     }
     if (getReviewMode() === 'instant') {
@@ -6138,11 +6215,14 @@ window.JH_FEATURE_FLAGS = Object.assign({
       if (raw >= 0 && raw <= 3) return numLetters[raw];
       if (raw >= 1 && raw <= 4) return numLetters[raw - 1];
     }
-    var s = trimStr(raw).toUpperCase();
+    // 全形英數/括號先轉半形（試算表手填「Ａ」「（Ｂ）」不得誤判為錯答）
+    var s = trimStr(raw).replace(/[Ａ-Ｚａ-ｚ０-９（）]/g, function (ch) {
+      return String.fromCharCode(ch.charCodeAt(0) - 0xFEE0);
+    }).toUpperCase();
     if (!s) return '';
     if (/^[ABCD]$/.test(s)) return s;
-    var bracketMatch = /^\(?([ABCD])\)?[\.、\s]?/.exec(s);
-    if (bracketMatch && s.length <= 3) return bracketMatch[1];
+    var bracketMatch = /^\(?([ABCD])\)?[\.、\s]?$/.exec(s);
+    if (bracketMatch) return bracketMatch[1];
     if (/^[0123]$/.test(s)) return ['A', 'B', 'C', 'D'][Number(s)];
     if (/^[1234]$/.test(s)) return ['A', 'B', 'C', 'D'][Number(s) - 1];
     if (options && typeof options === 'object') {
@@ -6152,6 +6232,9 @@ window.JH_FEATURE_FLAGS = Object.assign({
         if (optText && optText === s) return keys[i];
       }
     }
+    // 單一非 A-D 字母（如誤填 E）視為缺正解，交由交卷前 check 補查/待確認，
+    // 不得當成永遠答錯的正解寫入成績與錯題本。
+    if (/^[A-Z]$/.test(s)) return '';
     return s;
   }
 
@@ -6429,13 +6512,17 @@ window.JH_FEATURE_FLAGS = Object.assign({
   // 查不到就中止交卷保留作答，絕不以0分/全錯寫入統計與後台。
   function submitQuiz() {
     var qz = appState.quiz;
-    if (!qz || appState.isSubmitting || qz.submitting) return;
+    if (!qz || appState.isSubmitting || qz.submitting || qz.checkingAnswers) return;
     var missing = (qz.questions || []).filter(function (q) {
       var r = (qz.results && qz.results[q.id]) || {};
       return !normalizeAnswerKey(q.answer, q.options) && !normalizeAnswerKey(r.correctAnswer, q.options)
         && r.status !== 'passed' && r.status !== 'retry';
     });
     if (!missing.length) { submitQuizSettled(); return; }
+    // 非同步補查期間鎖定本卷：防連點重複 check，且暫停回首頁/另開新卷後
+    // 舊 Promise 回來不得誤交新卷（submitQuizSettled 以 appState.quiz 為準）。
+    var submitSid = appState.sessionId;
+    qz.checkingAnswers = true;
     if (els['btn-action']) { els['btn-action'].disabled = true; els['btn-action'].textContent = '批改核對中…'; }
     Promise.all(missing.map(function (q) {
       var r = (qz.results && qz.results[q.id]) || {};
@@ -6448,9 +6535,13 @@ window.JH_FEATURE_FLAGS = Object.assign({
           explanation: d.explanation || '', formula: d.formula || '' };
       });
     })).then(function () {
+      qz.checkingAnswers = false;
+      if (appState.quiz !== qz || appState.sessionId !== submitSid || appState.view !== 'quiz') return;
       saveDraft(true);
       submitQuizSettled();
     }).catch(function () {
+      qz.checkingAnswers = false;
+      if (appState.quiz !== qz || appState.sessionId !== submitSid || appState.view !== 'quiz') return;
       if (els['btn-action']) { els['btn-action'].disabled = false; els['btn-action'].textContent = '交卷看成績'; }
       saveDraft(true);
       showError('後台批改暫時未回應，作答已暫存，請確認連網後再按交卷（不會以0分計算）。', { retry: true });
@@ -6561,7 +6652,7 @@ window.JH_FEATURE_FLAGS = Object.assign({
         wrongRetestCount: answers.filter(function (a) { return a.retestLabel === '錯題重測'; }).length,
         weakFillCount: answers.filter(function (a) { return a.retestLabel.indexOf('弱科補位') === 0; }).length,
         payloadVersion: '20261222.1',
-        assetVersion: '20261222.7',
+        assetVersion: '20261222.8',
         subjectStats: statsSnap.subjectStats,
         tierStats: statsSnap.tierStats,
         test: !!cfg.testMode
@@ -6688,7 +6779,9 @@ window.JH_FEATURE_FLAGS = Object.assign({
     stopSpeech();
     var wrong = appState.lastResultWrongList || [];
     if (!wrong.length) {
-      els['result-wrong'].innerHTML = '<p>🌟 太棒了！本卷沒有答錯的題目，繼續收集星星往國二段考城堡前進！</p>';
+      els['result-wrong'].innerHTML = appState.lastResultUnknownCount > 0
+        ? '<p>⏳ 有 ' + appState.lastResultUnknownCount + ' 題批改待確認（正解暫時無法核對），不是全對；請稍後重新交卷或通知管理員。</p>'
+        : '<p>🌟 太棒了！本卷沒有答錯的題目，繼續收集星星往國二段考城堡前進！</p>';
       return;
     }
     transition('WRONG_INDEX_SET', { index: 0 });
@@ -6830,7 +6923,7 @@ window.JH_FEATURE_FLAGS = Object.assign({
       });
     }
     var right = review.filter(function (r) { return r && r.isCorrect === true; });
-    transition('RESULT_SET', { wrong: wrong });
+    transition('RESULT_SET', { wrong: wrong, unknownCount: d.unknownCount });
     renderWrongOneByOne(0);
 
     renderTierNextArea(d);
@@ -7006,7 +7099,11 @@ window.JH_FEATURE_FLAGS = Object.assign({
       var curWrong = appState.lastResultWrongList[Number(replayBtn.getAttribute('data-eng-idx')) || 0];
       if (curWrong) {
         var rRate = Number(replayBtn.getAttribute('data-eng-replay')) || 1.0;
-        speakText(curWrong.transcript || curWrong.audioText || curWrong.question, 'en-US', rRate, {
+        // 解析重聽與作答一致：預生成 MP3 為主，失敗才退 TTS（裝置不支援 TTS 也能重聽）。
+        var replaySpeak = (curWrong.transcript || curWrong.audioText)
+          ? ((curWrong.transcript || curWrong.audioText) + ' ... Question: ' + (curWrong.question || ''))
+          : (curWrong.question || '');
+        playListeningAudio(curWrong, replaySpeak, rRate, {
           onAllFailed: function () {
             showError('🔇 目前瀏覽器限制語音播放，請直接閱讀上方英文逐字稿（建議使用 Chrome 瀏覽器開啟以啟用英聽語音）。');
           }
@@ -7124,7 +7221,7 @@ window.JH_FEATURE_FLAGS = Object.assign({
   if (els['btn-jump-flagged']) {
     els['btn-jump-flagged'].onclick = function () {
       var qz = appState.quiz;
-      if (!qz || appState.isSubmitting || qz.phase === 'moving' || qz.phase === 'checking') return;
+      if (!qz || appState.isSubmitting || qz.checkingAnswers || qz.phase === 'moving' || qz.phase === 'checking') return;
       var idxs = getFlaggedIndices();
       if (!idxs.length) { updateFlagJumpButton(); return; }
       var nextIdx = getNextFlaggedIndex(idxs, qz.index);
