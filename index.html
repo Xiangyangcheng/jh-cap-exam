@@ -2013,18 +2013,18 @@ window.JH_FEATURE_FLAGS = Object.assign({
   autoUpdateNotice: true,
   idleDeferral: true,
   reviewMode: 'post',
-  assetVersion: '20261221.4'
+  assetVersion: '20261222.1'
 }, window.JH_FEATURE_FLAGS || {});
 </script>
-<script src="js/exam-sync-guard.js?v=20261221.4"></script>
-<script src="js/app-safety-net.js?v=20261221.4"></script>
-<script src="js/mario-evolution-data.js?v=20261221.4"></script>
-<script src="./questions-data.js?v=20261221.4"></script>
-<script src="js/mario-stage-3d.js?v=20261221.4"></script>
-<script src="js/mario-clear-overlay.js?v=20261221.4" defer></script>
-<script src="js/epic-audio-controller.js?v=20261221.4" defer></script>
-<script src="js/epic-clear-overlay.js?v=20261221.4" defer></script>
-<script src="js/app-updater.js?v=20261221.4" defer></script>
+<script src="js/exam-sync-guard.js?v=20261222.1"></script>
+<script src="js/app-safety-net.js?v=20261222.1"></script>
+<script src="js/mario-evolution-data.js?v=20261222.1"></script>
+<script src="./questions-data.js?v=20261222.1"></script>
+<script src="js/mario-stage-3d.js?v=20261222.1"></script>
+<script src="js/mario-clear-overlay.js?v=20261222.1" defer></script>
+<script src="js/epic-audio-controller.js?v=20261222.1" defer></script>
+<script src="js/epic-clear-overlay.js?v=20261222.1" defer></script>
+<script src="js/app-updater.js?v=20261222.1" defer></script>
 <script src="js/learning-resources.js?v=20261220.1" defer></script>
 <script src="js/battle-assets.js?v=20261220.2" defer></script>
 <script>
@@ -6204,6 +6204,8 @@ window.JH_FEATURE_FLAGS = Object.assign({
         wrongRate: graded.wrongRate,
         wrongQuestions: sanitizedWrongs,
         answers: answers,
+        payloadVersion: '20261222.1',
+        assetVersion: '20261222.1',
         subjectStats: statsSnap.subjectStats,
         tierStats: statsSnap.tierStats,
         test: !!cfg.testMode
