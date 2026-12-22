@@ -2003,7 +2003,7 @@ window.JH_FEATURE_FLAGS = Object.assign({
   autoUpdateNotice: true,
   idleDeferral: true,
   reviewMode: 'post',
-  assetVersion: '20261222.9'
+  assetVersion: '20261222.10'
 }, window.JH_FEATURE_FLAGS || {});
 </script>
 <script src="js/exam-sync-guard.js?v=20261222.1"></script>
@@ -5877,7 +5877,7 @@ window.JH_FEATURE_FLAGS = Object.assign({
       fallbackTts();
     }
     try {
-      fetchWithTimeout('audio/' + encodeURIComponent(qid) + '.b64?v=20261222.9', null, API_TIMEOUT_MS)
+      fetchWithTimeout('audio/' + encodeURIComponent(qid) + '.b64?v=20261222.10', null, API_TIMEOUT_MS)
         .then(function (resp) { if (!resp.ok) throw new Error('AUDIO_HTTP_' + resp.status); return resp.text(); })
         .then(function (b64) {
           if (mySeq !== appState.speechSeq) return;
@@ -6314,7 +6314,7 @@ window.JH_FEATURE_FLAGS = Object.assign({
       return;
     }
 
-    apiGet('check', { question_id: q.id, answer: answer }, getSessionSignal()).then(function (d) {
+    apiGet('check', { question_id: q.id, qid: q.id, answer: answer }, getSessionSignal()).then(function (d) {
       if (!isActiveQuizSession(activeSid, activeQuiz, activeIdx)) return;
       if (typeof d.isCorrect !== 'boolean') throw new Error('check 回傳格式不符');
       var normCorrect = normalizeAnswerKey(d.correctAnswer, q.options) || d.correctAnswer;
@@ -6517,7 +6517,7 @@ window.JH_FEATURE_FLAGS = Object.assign({
     Promise.all(missing.map(function (q) {
       var r = (qz.results && qz.results[q.id]) || {};
       var ans = normalizeAnswerKey(r.answer, q.options);
-      return apiGet('check', { question_id: q.id, answer: ans || 'A' }).then(function (d) {
+      return apiGet('check', { question_id: q.id, qid: q.id, answer: ans || 'A' }).then(function (d) {
         if (typeof d.isCorrect !== 'boolean' || !d.correctAnswer) throw new Error('check回傳格式不符');
         var normCorrect = normalizeAnswerKey(d.correctAnswer, q.options) || d.correctAnswer;
         qz.results[q.id] = { answer: ans, timeMs: r.timeMs || 0, marked: ans !== normCorrect,
@@ -6642,7 +6642,7 @@ window.JH_FEATURE_FLAGS = Object.assign({
         wrongRetestCount: answers.filter(function (a) { return a.retestLabel === '錯題重測'; }).length,
         weakFillCount: answers.filter(function (a) { return a.retestLabel.indexOf('弱科補位') === 0; }).length,
         payloadVersion: '20261222.1',
-        assetVersion: '20261222.9',
+        assetVersion: '20261222.10',
         subjectStats: statsSnap.subjectStats,
         tierStats: statsSnap.tierStats,
         test: !!cfg.testMode
