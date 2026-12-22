@@ -2003,7 +2003,7 @@ window.JH_FEATURE_FLAGS = Object.assign({
   autoUpdateNotice: true,
   idleDeferral: true,
   reviewMode: 'post',
-  assetVersion: '20261222.10'
+  assetVersion: '20261222.11'
 }, window.JH_FEATURE_FLAGS || {});
 </script>
 <script src="js/exam-sync-guard.js?v=20261222.1"></script>
@@ -5877,7 +5877,7 @@ window.JH_FEATURE_FLAGS = Object.assign({
       fallbackTts();
     }
     try {
-      fetchWithTimeout('audio/' + encodeURIComponent(qid) + '.b64?v=20261222.10', null, API_TIMEOUT_MS)
+      fetchWithTimeout('audio/' + encodeURIComponent(qid) + '.b64?v=20261222.11', null, API_TIMEOUT_MS)
         .then(function (resp) { if (!resp.ok) throw new Error('AUDIO_HTTP_' + resp.status); return resp.text(); })
         .then(function (b64) {
           if (mySeq !== appState.speechSeq) return;
@@ -6317,7 +6317,8 @@ window.JH_FEATURE_FLAGS = Object.assign({
     apiGet('check', { question_id: q.id, qid: q.id, answer: answer }, getSessionSignal()).then(function (d) {
       if (!isActiveQuizSession(activeSid, activeQuiz, activeIdx)) return;
       if (typeof d.isCorrect !== 'boolean') throw new Error('check 回傳格式不符');
-      var normCorrect = normalizeAnswerKey(d.correctAnswer, q.options) || d.correctAnswer;
+      var normCorrect = normalizeAnswerKey(d.correctAnswer, q.options);
+      if (!/^[ABCD]$/.test(normCorrect)) throw new Error('check 正解格式不符');
       if (isPostMode) {
         finishDeferred(normCorrect, d.explanation || '', d.formula || '');
       } else {
@@ -6362,10 +6363,13 @@ window.JH_FEATURE_FLAGS = Object.assign({
       var r = normResultsMap[qid] || (quizState && quizState.results && quizState.results[q.id]) || {};
       var srv = srvReviewMap[qid] || {};
       var studentAnswer = normalizeAnswerKey(srv.studentAnswer != null && srv.studentAnswer !== '' ? srv.studentAnswer : r.answer, q.options);
-      var correctAnswer = normalizeAnswerKey(
+      var correctAnswerNorm = normalizeAnswerKey(
         srv.correctAnswer || srv.answer || r.correctAnswer || q.answer,
         q.options
       );
+      // 非 A-D 的「正解」（誤填 E、未對應選項的長文字）視為批改待確認，
+      // 不得當成永遠答錯寫入成績/錯題本（交卷前 check 補查亦以此為準）。
+      var correctAnswer = /^[ABCD]$/.test(correctAnswerNorm) ? correctAnswerNorm : '';
       var isCorrect = null;
       if (typeof srv.isCorrect === 'boolean') {
         isCorrect = srv.isCorrect;
@@ -6503,9 +6507,39 @@ window.JH_FEATURE_FLAGS = Object.assign({
   function submitQuiz() {
     var qz = appState.quiz;
     if (!qz || appState.isSubmitting || qz.submitting || qz.checkingAnswers) return;
+    // 草稿還原可能只有 selected 尚無 result：先補寫目前題作答，避免交卷遺失該題。
+    var curQ = (qz.questions || [])[qz.index];
+    if (curQ && /^[ABCD]$/.test(normalizeAnswerKey(qz.selected, curQ.options))) {
+      if (!qz.results) qz.results = {};
+      var curR = qz.results[curQ.id] || {};
+      if (!/^[ABCD]$/.test(normalizeAnswerKey(curR.answer, curQ.options))) {
+        qz.results[curQ.id] = {
+          answer: normalizeAnswerKey(qz.selected, curQ.options),
+          timeMs: curR.timeMs || 0, marked: !!curR.marked, status: curR.status || 'neutral',
+          correctAnswer: curR.correctAnswer || '', explanation: curR.explanation || '', formula: curR.formula || ''
+        };
+      }
+    }
+    // 五題點完才交卷：標記跳轉/草稿還原跳過未答題時不得直接交卷計錯，
+    // 跳回第一題未答並保留全部作答。
+    var unansweredIdx = -1;
+    (qz.questions || []).forEach(function (q, idx) {
+      if (unansweredIdx >= 0) return;
+      var r0 = (qz.results && qz.results[q.id]) || {};
+      if (!/^[ABCD]$/.test(normalizeAnswerKey(r0.answer, q.options))) unansweredIdx = idx;
+    });
+    if (unansweredIdx >= 0) {
+      qz.index = unansweredIdx;
+      qz.selected = '';
+      renderLevel();
+      saveDraft(true);
+      showError('還有第 ' + (unansweredIdx + 1) + ' 題未作答，請點選答案後再交卷（已作答的題目都保留）。');
+      return;
+    }
     var missing = (qz.questions || []).filter(function (q) {
       var r = (qz.results && qz.results[q.id]) || {};
-      return !normalizeAnswerKey(q.answer, q.options) && !normalizeAnswerKey(r.correctAnswer, q.options)
+      return !/^[ABCD]$/.test(normalizeAnswerKey(q.answer, q.options))
+        && !/^[ABCD]$/.test(normalizeAnswerKey(r.correctAnswer, q.options))
         && r.status !== 'passed' && r.status !== 'retry';
     });
     if (!missing.length) { submitQuizSettled(); return; }
@@ -6519,7 +6553,8 @@ window.JH_FEATURE_FLAGS = Object.assign({
       var ans = normalizeAnswerKey(r.answer, q.options);
       return apiGet('check', { question_id: q.id, qid: q.id, answer: ans || 'A' }).then(function (d) {
         if (typeof d.isCorrect !== 'boolean' || !d.correctAnswer) throw new Error('check回傳格式不符');
-        var normCorrect = normalizeAnswerKey(d.correctAnswer, q.options) || d.correctAnswer;
+        var normCorrect = normalizeAnswerKey(d.correctAnswer, q.options);
+        if (!/^[ABCD]$/.test(normCorrect)) throw new Error('check正解格式不符');
         qz.results[q.id] = { answer: ans, timeMs: r.timeMs || 0, marked: ans !== normCorrect,
           status: ans === normCorrect ? 'passed' : 'retry', correctAnswer: normCorrect,
           explanation: d.explanation || '', formula: d.formula || '' };
@@ -6642,7 +6677,7 @@ window.JH_FEATURE_FLAGS = Object.assign({
         wrongRetestCount: answers.filter(function (a) { return a.retestLabel === '錯題重測'; }).length,
         weakFillCount: answers.filter(function (a) { return a.retestLabel.indexOf('弱科補位') === 0; }).length,
         payloadVersion: '20261222.1',
-        assetVersion: '20261222.10',
+        assetVersion: '20261222.11',
         subjectStats: statsSnap.subjectStats,
         tierStats: statsSnap.tierStats,
         test: !!cfg.testMode
@@ -7193,6 +7228,11 @@ window.JH_FEATURE_FLAGS = Object.assign({
 
   if (els['btn-pause-home']) {
     els['btn-pause-home'].onclick = function () {
+      // 交卷批改核對中暫停會使 check 結果被 session 守衛丟棄、須重查；鎖定至核對完成。
+      if (appState.isSubmitting || (appState.quiz && (appState.quiz.checkingAnswers || appState.quiz.submitting))) {
+        showError('批改核對中，請稍候完成後再回首頁（作答已保留）。');
+        return;
+      }
       transition('QUIZ_PAUSE');
       if (appState.quiz) saveDraft(false);
       show('view-home');
