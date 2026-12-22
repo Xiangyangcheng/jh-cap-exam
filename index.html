@@ -1911,16 +1911,6 @@
           <div class="week" id="week"></div>
         </div>
       </div>
-      <div class="card learning-portal-card" id="learning-portal-card" aria-label="學習資源">
-        <div class="week-head" style="margin-bottom:8px;">
-          <h2 style="margin:0;font-size:14px;color:var(--theme);">📚 互動學習資源</h2>
-          <span class="week-head-right" id="lp-offline-badge" style="display:none;">
-            <span style="font-size:10.5px;color:#b42318;background:#fef2f2;padding:2px 6px;border-radius:4px;border:1px solid #fca5a5;">🔌 目前離線</span>
-          </span>
-        </div>
-        <div id="learning-portal-content" style="display:flex;flex-direction:column;gap:8px;">
-        </div>
-      </div>
     </div>
 
     <div id="view-quiz" class="hidden">
@@ -2013,7 +2003,7 @@ window.JH_FEATURE_FLAGS = Object.assign({
   autoUpdateNotice: true,
   idleDeferral: true,
   reviewMode: 'post',
-  assetVersion: '20261222.8'
+  assetVersion: '20261222.9'
 }, window.JH_FEATURE_FLAGS || {});
 </script>
 <script src="js/exam-sync-guard.js?v=20261222.1"></script>
@@ -5887,7 +5877,7 @@ window.JH_FEATURE_FLAGS = Object.assign({
       fallbackTts();
     }
     try {
-      fetchWithTimeout('audio/' + encodeURIComponent(qid) + '.b64?v=20261222.8', null, API_TIMEOUT_MS)
+      fetchWithTimeout('audio/' + encodeURIComponent(qid) + '.b64?v=20261222.9', null, API_TIMEOUT_MS)
         .then(function (resp) { if (!resp.ok) throw new Error('AUDIO_HTTP_' + resp.status); return resp.text(); })
         .then(function (b64) {
           if (mySeq !== appState.speechSeq) return;
@@ -6652,7 +6642,7 @@ window.JH_FEATURE_FLAGS = Object.assign({
         wrongRetestCount: answers.filter(function (a) { return a.retestLabel === '錯題重測'; }).length,
         weakFillCount: answers.filter(function (a) { return a.retestLabel.indexOf('弱科補位') === 0; }).length,
         payloadVersion: '20261222.1',
-        assetVersion: '20261222.8',
+        assetVersion: '20261222.9',
         subjectStats: statsSnap.subjectStats,
         tierStats: statsSnap.tierStats,
         test: !!cfg.testMode
