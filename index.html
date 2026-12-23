@@ -1856,7 +1856,7 @@
 </style>
 <link rel="stylesheet" href="css/battle-skin.css?v=20261220.2" />
 </head>
-<body class="mode-home">
+<body class="mode-home" data-gfx-tier="full">
 <main class="app-shell">
   <!-- 左側 HUD（手機首頁置頂單屏區域：倒數卡 → 科學家＋史迪奇陪讀 → S 型立體地圖） -->
   <aside class="hud-left" aria-label="國二段考闖關地圖與倒數儀表板">
@@ -1878,7 +1878,6 @@
         <h2>🌌 銀河地圖</h2>
         <div class="map-controls-bar">
           <button type="button" class="map-ctrl-pill audio-on" id="btn-mario-audio" aria-pressed="true">🔊 銀河音效開</button>
-          <button type="button" class="map-ctrl-pill" id="btn-gfx-tier">✨ 自動</button>
         </div>
       </div>
       <div class="daily-quote" id="daily-quote" aria-label="今日科學家名言"><div class="quote-track" id="quote-track"></div></div>
@@ -2013,7 +2012,7 @@ window.JH_FEATURE_FLAGS = Object.assign({
   autoUpdateNotice: true,
   idleDeferral: true,
   reviewMode: 'post',
-  assetVersion: '20261223.4'
+  assetVersion: '20261223.5'
 }, window.JH_FEATURE_FLAGS || {});
 </script>
 <script src="js/exam-sync-guard.js?v=20261222.1"></script>
@@ -2296,7 +2295,7 @@ window.JH_FEATURE_FLAGS = Object.assign({
    'app-modal-backdrop','app-modal-title','btn-close-app-modal','app-modal-body','legend-castle',
    'week-card','btn-open-stats-modal',
    'tier-next-card','tier-badges-row','tier-next-area',
-   'btn-mario-audio','btn-gfx-tier',
+   'btn-mario-audio',
    'map-wrap','map-3d-viewport','map-3d-scene','map-3d-canvas-host','galaxy-reward-bar','map-toast',
    'week-month-pill','week','task-line','task-note','btn-start',
    'level-nodes','quiz-body','feedback-box','btn-action',
@@ -3685,45 +3684,27 @@ window.JH_FEATURE_FLAGS = Object.assign({
   }
 
   // ---------- 平板／手機特效三級自適應分級器（probeGraphicsTier / detectDeviceEffectsSupport） ----------
-  var memGfxPref = 'auto';
+  var memGfxPref = 'full'; // 一律完整模式；僅內部安全網可在當次工作階段降級，避免崩潰
   var memAudioMuted = false;
 
   function loadGfxPref() {
-    var v = store.getItem(GFX_TIER_KEY);
-    if (v === 'auto' || v === 'full' || v === 'lite' || v === 'off') { memGfxPref = v; return v; }
-    return memGfxPref;
+    // 不讀舊版儲存偏好：每次開啟一律完整模式，也不再提供切換按鈕。
+    return memGfxPref === 'off' ? 'off' : 'full';
   }
   function saveGfxPref(v) {
-    memGfxPref = v;
-    store.setItem(GFX_TIER_KEY, v);
+    // 僅供內部安全網 enterSafeMode 當次降級；不寫入儲存，下次開啟仍為完整模式。
+    memGfxPref = v === 'off' ? 'off' : 'full';
   }
   function probeGraphicsTier() {
-    var pref = loadGfxPref();
-    if (pref === 'full' || pref === 'lite' || pref === 'off') return pref;
-    var reduced = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
-    var mem = (typeof navigator !== 'undefined' && typeof navigator.deviceMemory === 'number') ? navigator.deviceMemory : null;
-    if (reduced || (mem !== null && mem <= 2)) return 'off';
-    if (mem !== null && mem <= 4) return 'lite';
-    var saveData = !!(typeof navigator !== 'undefined' && navigator.connection && navigator.connection.saveData);
-    if (saveData) return 'lite';
-    var cores = (typeof navigator !== 'undefined' && typeof navigator.hardwareConcurrency === 'number') ? navigator.hardwareConcurrency : null;
-    if (cores !== null && cores <= 4) return 'lite';
-    var wideScreen = typeof window !== 'undefined' && window.innerWidth >= 1024;
-    if (wideScreen && (mem === null || mem >= 6)) return 'full';
-    return 'lite';
+    return loadGfxPref();
   }
   function detectDeviceEffectsSupport() {
     var tier = probeGraphicsTier();
     return { tier: tier, effectsEnabled: tier !== 'off', fullGalaxy: tier === 'full' };
   }
   function applyGraphicsTier() {
-    var pref = loadGfxPref();
     var resolved = probeGraphicsTier();
     document.body.setAttribute('data-gfx-tier', resolved);
-    if (els['btn-gfx-tier']) {
-      var labels = { auto: '✨ 自動(' + (resolved === 'full' ? '全' : resolved === 'lite' ? '輕' : '關') + ')', full: '✨ 完整', lite: '✨ 輕量', off: '✨ 關閉' };
-      els['btn-gfx-tier'].textContent = labels[pref] || '✨ 自動';
-    }
     return resolved;
   }
 
@@ -6049,7 +6030,7 @@ window.JH_FEATURE_FLAGS = Object.assign({
       fallbackTts();
     }
     try {
-      fetchWithTimeout('audio/' + encodeURIComponent(qid) + '.b64?v=20261223.4', null, API_TIMEOUT_MS)
+      fetchWithTimeout('audio/' + encodeURIComponent(qid) + '.b64?v=20261223.5', null, API_TIMEOUT_MS)
         .then(function (resp) { if (!resp.ok) throw new Error('AUDIO_HTTP_' + resp.status); return resp.text(); })
         .then(function (b64) {
           if (mySeq !== appState.speechSeq) return;
@@ -6894,7 +6875,7 @@ window.JH_FEATURE_FLAGS = Object.assign({
         wrongRetestCount: answers.filter(function (a) { return a.retestLabel === '錯題重測'; }).length,
         weakFillCount: answers.filter(function (a) { return a.retestLabel.indexOf('弱科補位') === 0; }).length,
         payloadVersion: '20261222.1',
-        assetVersion: '20261223.4',
+        assetVersion: '20261223.5',
         subjectStats: statsSnap.subjectStats,
         tierStats: statsSnap.tierStats,
         test: !!cfg.testMode
@@ -7630,17 +7611,6 @@ window.JH_FEATURE_FLAGS = Object.assign({
   if (els['btn-mario-audio']) {
     els['btn-mario-audio'].onclick = function () {
       MarioAudioEngine.toggleMute();
-    };
-  }
-  if (els['btn-gfx-tier']) {
-    els['btn-gfx-tier'].onclick = function () {
-      var order = ['auto', 'full', 'lite', 'off'];
-      var cur = loadGfxPref();
-      var next = order[(order.indexOf(cur) + 1) % order.length];
-      saveGfxPref(next);
-      applyGraphicsTier();
-      if (appState.homeState) renderMap(appState.homeState, null);
-      MarioAudioEngine.play('jump');
     };
   }
 
