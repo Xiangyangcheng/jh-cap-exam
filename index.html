@@ -8,7 +8,7 @@
 <meta http-equiv="Cache-Control" content="no-cache">
 <script>
 /* 強制更新守衛：遠端版號較新時自動帶版號參數重載，避開舊快取 */
-(function(){try{var cur='20261223.7';fetch('./version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r&&r.ok?r.json():null}).then(function(v){if(!v||!v.version)return;var a=String(v.version).split('.'),b=cur.split('.'),newer=false;for(var i=0;i<Math.max(a.length,b.length);i++){var x=parseInt(a[i],10)||0,y=parseInt(b[i],10)||0;if(x!==y){newer=x>y;break}}if(newer&&location.search.indexOf('v='+v.version)<0){location.replace(location.pathname+'?v='+encodeURIComponent(v.version))}}).catch(function(){})}catch(e){}})();
+(function(){try{var cur='20261223.8';fetch('./version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r&&r.ok?r.json():null}).then(function(v){if(!v||!v.version)return;var a=String(v.version).split('.'),b=cur.split('.'),newer=false;for(var i=0;i<Math.max(a.length,b.length);i++){var x=parseInt(a[i],10)||0,y=parseInt(b[i],10)||0;if(x!==y){newer=x>y;break}}if(newer&&location.search.indexOf('v='+v.version)<0){location.replace(location.pathname+'?v='+encodeURIComponent(v.version))}}).catch(function(){})}catch(e){}})();
 </script>
 <link rel="preconnect" href="https://script.google.com" crossorigin>
 <link rel="preconnect" href="https://script.googleusercontent.com" crossorigin>
@@ -119,12 +119,15 @@
     cursor: pointer;
   }
   .countdown {
-    font-size: 22px;
+    flex: 1 1 auto;
+    min-width: 0;
+    white-space: nowrap;
+    font-size: clamp(15px, 4.6vw, 22px);
+    letter-spacing: -0.02em;
     font-weight: 800;
     line-height: 1.22;
     min-height: 1.22em;
-    min-width: 10ch;
-    margin: 0 0 4px;
+    margin: 0;
     color: #b42318;
     font-variant-numeric: tabular-nums;
   }
@@ -1698,7 +1701,7 @@
       max-height: 100%;
     }
     .countdown-card { padding: 7px 11px; }
-    .countdown { font-size: 19.5px; margin-bottom: 2px; }
+    .countdown { font-size: clamp(13.5px, 4.2vw, 19.5px); margin-bottom: 0; }
     .sync-pill { font-size: 10.5px; padding: 2px 7px; min-height: 26px; }
     .countdown-hint, .week-stats-pill { min-height: 26px; font-size: 10.5px; padding: 2px 8px; }
     .scientist-card { padding: 7px 10px; gap: 9px; }
@@ -2014,7 +2017,7 @@ window.JH_FEATURE_FLAGS = Object.assign({
   autoUpdateNotice: true,
   idleDeferral: true,
   reviewMode: 'post',
-  assetVersion: '20261223.7'
+  assetVersion: '20261223.8'
 }, window.JH_FEATURE_FLAGS || {});
 </script>
 <script src="js/exam-sync-guard.js?v=20261222.1"></script>
@@ -2025,7 +2028,7 @@ window.JH_FEATURE_FLAGS = Object.assign({
 <script src="js/mario-clear-overlay.js?v=20261222.1" defer></script>
 <script src="js/epic-audio-controller.js?v=20261222.1" defer></script>
 <script src="js/epic-clear-overlay.js?v=20261222.1" defer></script>
-<script src="js/app-updater.js?v=20261223.7" defer></script>
+<script src="js/app-updater.js?v=20261223.8" defer></script>
 <script src="js/learning-resources.js?v=20261220.1" defer></script>
 <script src="js/battle-assets.js?v=20261220.2" defer></script>
 <script>
@@ -5216,7 +5219,7 @@ window.JH_FEATURE_FLAGS = Object.assign({
     applyTheme(state.subject, state.inSprint || state.taskType === 'sprint');
     var activeMs = state.milestone || getActiveExamMilestone(new Date()).active;
     var cd = state.countdownDays;
-    els['countdown'].textContent = cd > 0 ? '距 ' + activeMs.shortName.replace('城堡', '') + '（' + activeMs.date.slice(5) + '）還有 ' + cd + ' 天'
+    els['countdown'].textContent = cd > 0 ? '距' + activeMs.shortName.replace('城堡', '') + '（' + activeMs.date.slice(5) + '）還有 ' + cd + ' 天'
       : cd === 0 ? activeMs.name + ' 就是今天！' : activeMs.name + '（' + activeMs.date + '）';
 
     renderMap(state, null);
@@ -6031,7 +6034,7 @@ window.JH_FEATURE_FLAGS = Object.assign({
       fallbackTts();
     }
     try {
-      fetchWithTimeout('audio/' + encodeURIComponent(qid) + '.b64?v=20261223.7', null, API_TIMEOUT_MS)
+      fetchWithTimeout('audio/' + encodeURIComponent(qid) + '.b64?v=20261223.8', null, API_TIMEOUT_MS)
         .then(function (resp) { if (!resp.ok) throw new Error('AUDIO_HTTP_' + resp.status); return resp.text(); })
         .then(function (b64) {
           if (mySeq !== appState.speechSeq) return;
@@ -6876,7 +6879,7 @@ window.JH_FEATURE_FLAGS = Object.assign({
         wrongRetestCount: answers.filter(function (a) { return a.retestLabel === '錯題重測'; }).length,
         weakFillCount: answers.filter(function (a) { return a.retestLabel.indexOf('弱科補位') === 0; }).length,
         payloadVersion: '20261222.1',
-        assetVersion: '20261223.7',
+        assetVersion: '20261223.8',
         subjectStats: statsSnap.subjectStats,
         tierStats: statsSnap.tierStats,
         test: !!cfg.testMode
