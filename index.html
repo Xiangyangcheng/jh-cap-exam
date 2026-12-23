@@ -720,7 +720,10 @@
     position: absolute;
     inset: 0;
     z-index: 3;
-    pointer-events: auto;
+    /* 3D 層只負責顯示：點擊穿透到下方 SVG 關卡節點，
+       避免 full 模式 WebGL canvas 全覆蓋、raycast 未命中就吞掉點擊。
+       CSS 3D 降級按鈕 (.stage-3d-css-node) 仍 pointer-events:auto。 */
+    pointer-events: none;
     transform-style: preserve-3d;
   }
   .stage-3d-webgl-canvas {
@@ -728,7 +731,7 @@
     inset: 0;
     width: 100%;
     height: 100%;
-    cursor: pointer;
+    pointer-events: none;
     touch-action: manipulation;
   }
   .stage-3d-css-layer {
@@ -1480,7 +1483,13 @@
     background: var(--feynman-mnemonic-bg, #f5f3ff);
     color: var(--feynman-mnemonic-text, #4c1d95);
   }
-  .quiz-action-row { display: flex; align-items: stretch; gap: 8px; margin-top: 8px; }
+  .quiz-action-row {
+    display: flex; align-items: stretch; gap: 8px; margin-top: 8px;
+    /* 解析展開後「下一關／交卷」黏在捲動區底部，不掉出首屏（712px 高度亦可見） */
+    position: sticky; bottom: 8px; z-index: 6;
+    background: #fff; padding: 6px; border-radius: 14px;
+    box-shadow: 0 -4px 16px rgba(15, 23, 42, .14);
+  }
   .quiz-action-row .big-btn { flex: 1 1 auto; margin-top: 0; }
   .flag-jump-btn {
     display: inline-flex;
@@ -2003,7 +2012,7 @@ window.JH_FEATURE_FLAGS = Object.assign({
   autoUpdateNotice: true,
   idleDeferral: true,
   reviewMode: 'post',
-  assetVersion: '20261222.12'
+  assetVersion: '20261223.1'
 }, window.JH_FEATURE_FLAGS || {});
 </script>
 <script src="js/exam-sync-guard.js?v=20261222.1"></script>
@@ -4155,6 +4164,39 @@ window.JH_FEATURE_FLAGS = Object.assign({
     ? STATIC_QDATA.subjectDefaultGuide
     : { '自然': { tip: '先辨識核心變因與條件，再核對選項推論。', mnemonic: '先辨變因找因果，條件對齊不踩雷！' } };
 
+  // ---------- 學期冊次範圍過濾（2026-12-23 急修） ----------
+  // 現行期末範圍為國二上（第 3 冊）：日常／層次出題只允許「八上」「八-」
+  // 與無冊次標記的內建題，排除八下、七年級、九年級題目，避免基本 5 題
+  // 撈到八下三角形、簡單層次又跳回八上一元二次的冊次混亂。
+  // 寒假（2027-01-21~02-10）為下學期預習模式，合法放行八下；
+  // 下學期（2027-02-11 起）八下為現行冊次，八上保留複習。
+  // 2027-06-30 休業式後範圍未公告，不再過濾（不捏造國三範圍）。
+  // 錯題重測／跨科錯題總檢不套用（過去錯題本來就該重測，呼叫端以
+  // opts.allowOutOfScope 放行；週六本地錯題亦不受此過濾）。
+  var BUILTIN_NEXT_TERM_TOPICS = { '數列與級數': 1, '化學反應與莫耳概念': 1 };
+  function questionTermPrefix(q) {
+    var topic = trimStr(q && (q.topic || q.chapter));
+    var m = /^([七八九][上下]?)[-－]/.exec(topic);
+    return m ? m[1] : '';
+  }
+  function isQuestionInCurrentScope(q, dateStr) {
+    var d = dateStr || getTaipeiNow().dateStr;
+    if (d > '2027-06-30') return true;
+    var prefix = questionTermPrefix(q);
+    var topic = trimStr(q && (q.topic || q.chapter));
+    if (d < '2027-01-21') {
+      // 國二上期末衝刺期：只出八上／八-／無冊次標記（內建八下主題除外）
+      if (prefix) return prefix === '八上' || prefix === '八';
+      return !BUILTIN_NEXT_TERM_TOPICS[topic];
+    }
+    // 寒假預習＋國二下：放行八下與八上複習，仍排除七／九年級
+    if (prefix) return prefix === '八下' || prefix === '八上' || prefix === '八';
+    return true;
+  }
+  function scopeFilterPool(pool, dateStr) {
+    return (pool || []).filter(function (q) { return isQuestionInCurrentScope(q, dateStr); });
+  }
+
   function enrichQuestionFeedback(q, studentAnswer) {
     var subj = trimStr((q && q.subject) || (appState.quiz && appState.quiz.subject) || '國二綜合');
     var topic = trimStr((q && (q.topic || q.chapter)) || '核心觀念');
@@ -4162,16 +4204,39 @@ window.JH_FEATURE_FLAGS = Object.assign({
     var wrongAns = trimStr(studentAnswer || (q && q.studentAnswer) || '未作答');
     var guide = SUBJECT_DEFAULT_GUIDE[subj] || SUBJECT_DEFAULT_GUIDE['自然'];
 
+    // 答對／答錯評語必須分流：答對時絕不可印「你選的 B 容易被誤導，
+    // 對照正解 B」這類錯答評語（2026-12-23 急修）。
+    var pickedAns = wrongAns.toUpperCase();
+    var rightAns = correctAns.toUpperCase();
+    var isCorrectPick = !!pickedAns && pickedAns !== '未作答' && !!rightAns && pickedAns === rightAns;
+    var isWrongPick = !!pickedAns && pickedAns !== '未作答' && !!rightAns && pickedAns !== rightAns;
     var feynman = trimStr(q && q.feynman);
     if (!feynman) {
       var baseExp = trimStr(q && q.explanation);
-      feynman = baseExp
-        ? ('用白話來看這題【' + topic + '】：' + baseExp + (wrongAns && wrongAns !== '未作答' ? '（你選的 ' + wrongAns + ' 容易被題目表面敘述誤導，記得對照正解 ' + correctAns + ' 的關鍵條件！）' : ''))
-        : ('把這題【' + subj + '・' + topic + '】想像成生活中的小實驗：先抓住題目問的核心條件，就能看出為什麼 ' + (correctAns || '正解') + ' 才完全符合，而 ' + wrongAns + ' 漏掉了關鍵限制！');
+      if (baseExp) {
+        feynman = '用白話來看這題【' + topic + '】：' + baseExp +
+          (isCorrectPick ? '（你選的 ' + wrongAns + ' 正是正解，關鍵條件抓對了！）'
+            : isWrongPick ? '（你選的 ' + wrongAns + ' 容易被題目表面敘述誤導，記得對照正解 ' + correctAns + ' 的關鍵條件！）'
+            : '');
+      } else if (isCorrectPick) {
+        feynman = '把這題【' + subj + '・' + topic + '】想像成生活中的小實驗：你選的 ' + wrongAns +
+          ' 正是正解，代表你有抓住題目問的核心條件，繼續保持！';
+      } else if (isWrongPick) {
+        feynman = '把這題【' + subj + '・' + topic + '】想像成生活中的小實驗：先抓住題目問的核心條件，就能看出為什麼 ' +
+          correctAns + ' 才完全符合，而 ' + wrongAns + ' 漏掉了關鍵限制！';
+      } else {
+        feynman = '把這題【' + subj + '・' + topic + '】想像成生活中的小實驗：先抓住題目問的核心條件，再逐一對照選項是否完全符合。';
+      }
     }
     var tip = trimStr(q && q.tip) || guide.tip;
-    var mnemonic = trimStr(q && q.mnemonic) || guide.mnemonic;
-    return { feynman: feynman, tip: tip, mnemonic: mnemonic };
+    // 題目本身沒有口訣時，不得把全科共用的泛用句冒充該題口訣；
+    // 改以 genericReminder 回傳，顯示端標示「通用提醒」。
+    var ownMnemonic = trimStr(q && q.mnemonic);
+    return {
+      feynman: feynman, tip: tip,
+      mnemonic: ownMnemonic,
+      genericReminder: ownMnemonic ? '' : guide.mnemonic
+    };
   }
 
   function normalizeDifficulty(rawDiff, qText, formula) {
@@ -4195,7 +4260,7 @@ window.JH_FEATURE_FLAGS = Object.assign({
 
   function getBuiltinQuestionsForSubject(subject, count, difficulty) {
     var targetCount = Math.min(MAX_QUESTIONS_PER_TIER, count || MAX_QUESTIONS_PER_TIER);
-    var normBank = getNormalizedBuiltinBank();
+    var normBank = scopeFilterPool(getNormalizedBuiltinBank());
     var picked = [];
     var used = {};
     function pushFrom(list) {
@@ -4258,6 +4323,11 @@ window.JH_FEATURE_FLAGS = Object.assign({
           return Object.assign({}, q, { source: 'builtin', options: Object.assign({}, q.options) });
         })
       : cloudPool;
+    // 學期冊次過濾：日常／層次只出目前學期範圍；跨科錯題總檢放行。
+    // 週六錯題重測的本地錯題在下方獨立組卷，不受此過濾；弱科補位池仍過濾。
+    if (!(opts && opts.allowOutOfScope === true)) {
+      combined = scopeFilterPool(combined, tp.dateStr);
+    }
     // 週日跨科錯題總檢（subjectFilter === ''）優先將本地錯題本中對應題目置頂（僅在已選定來源池內）
     if (!subjectFilter && Guard && typeof Guard.loadWrongBank === 'function') {
       var wrongEntries = Guard.loadWrongBank();
@@ -5007,6 +5077,24 @@ window.JH_FEATURE_FLAGS = Object.assign({
   }
   els['map-wrap'].addEventListener('click', function (ev) {
     var node = ev.target && ev.target.closest ? ev.target.closest('.smap-node') : null;
+    if (!node && mapNodePoints.length && typeof ev.clientX === 'number') {
+      // 3D 物件／標籤周邊點擊：找最近關卡節點（360x196 座標系 54 單位內），
+      // 不讓 full 模式的點擊落在物件與 SVG 節點之間就無反應。
+      var svgEl = els['map-wrap'].querySelector('svg');
+      var rect = svgEl ? svgEl.getBoundingClientRect() : null;
+      if (rect && rect.width > 0 && rect.height > 0) {
+        var vx = (ev.clientX - rect.left) / rect.width * 360;
+        var vy = (ev.clientY - rect.top) / rect.height * 196;
+        var bestIdx = -1, bestDist = 54;
+        mapNodePoints.forEach(function (pt, idx) {
+          var dist = Math.hypot(pt.x - vx, pt.y - vy);
+          if (dist < bestDist) { bestDist = dist; bestIdx = idx; }
+        });
+        if (bestIdx >= 0) {
+          node = els['map-wrap'].querySelector('.smap-node[data-node-idx="' + bestIdx + '"]');
+        }
+      }
+    }
     triggerNodeInteract(node);
   });
   els['map-wrap'].addEventListener('keydown', function (ev) {
@@ -5256,7 +5344,7 @@ window.JH_FEATURE_FLAGS = Object.assign({
         d.localBuiltin = false;
         d.allQuestions = normCloud;
         // GAS可達：allowBuiltin不傳（預設禁止）。有同科JH才出題；無同科JH回空，不以G8/他科補位。
-        d.questions = buildTierQuestions('base', rot.filterSubj, normCloud, { wrongRetest: rot.mode === 'wrong_retest' });
+        d.questions = buildTierQuestions('base', rot.filterSubj, normCloud, { wrongRetest: rot.mode === 'wrong_retest', allowOutOfScope: rot.mode === 'cross_wrong' });
         d.subjectMismatch = !!(rot.filterSubj && !hasSameSubjectCloudJh(normCloud, rot.filterSubj));
         transition('DAILY_CACHE_SET', { cache: { data: d, at: Date.now(), dateKey: getTaipeiNow().dateStr } });
         saveDailyStorage(d);
@@ -5286,7 +5374,7 @@ window.JH_FEATURE_FLAGS = Object.assign({
               if (storedDaily && storedDaily.dateKey === todayStr &&
                   hasSameSubjectCloudJh(normStoredPool, rot.filterSubj)) {
                 transition('CLOUD_POOL_SET', { pool: normStoredPool, gasReachable: !unreachable, source: 'cloud' });
-                var cachedQs = buildTierQuestions('base', rot.filterSubj, normStoredPool, { wrongRetest: rot.mode === 'wrong_retest' });
+                var cachedQs = buildTierQuestions('base', rot.filterSubj, normStoredPool, { wrongRetest: rot.mode === 'wrong_retest', allowOutOfScope: rot.mode === 'cross_wrong' });
                 setSyncPill('⚡ 離線快取（' + cachedQs.length + '題）', true);
                 return { ok: true, mode: rot.mode, subject: rot.subject, source: 'cloud', localBuiltin: false, questions: cachedQs };
               }
@@ -5299,7 +5387,7 @@ window.JH_FEATURE_FLAGS = Object.assign({
               }
               // GAS完全不可達且無同科雲端快取：唯一啟用內建G8的路徑，整卷標source=builtin
               transition('CLOUD_POOL_SET', { pool: [], gasReachable: false, source: 'builtin' });
-              var builtinQs = buildTierQuestions('base', rot.filterSubj, [], { allowBuiltin: true, wrongRetest: rot.mode === 'wrong_retest' });
+              var builtinQs = buildTierQuestions('base', rot.filterSubj, [], { allowBuiltin: true, wrongRetest: rot.mode === 'wrong_retest', allowOutOfScope: rot.mode === 'cross_wrong' });
               var localPack = { ok: true, mode: rot.mode, subject: rot.subject, source: 'builtin',
                 questions: builtinQs, localBuiltin: true };
               transition('DAILY_CACHE_SET', { cache: { data: localPack, at: Date.now(), dateKey: todayStr } });
@@ -5323,6 +5411,14 @@ window.JH_FEATURE_FLAGS = Object.assign({
     if (!draft || !Array.isArray(draft.questions) || !draft.questions.length) return false;
     var normQs = normalizeQuestionList(draft.questions.slice(0, MAX_QUESTIONS_PER_TIER));
     if (!normQs.length) {
+      clearDraft();
+      return false;
+    }
+    // 舊版冊次混亂時期留下的草稿（如基本 5 題撈到八下）不再續作，
+    // 清掉本機草稿重新出目前學期範圍的題；錯題重測草稿不受影響。
+    // 只清本機草稿，不動任何生產紀錄。
+    if (draft.mode !== 'wrong_retest' && draft.mode !== 'cross_wrong' &&
+        normQs.some(function (q) { return !isQuestionInCurrentScope(q); })) {
       clearDraft();
       return false;
     }
@@ -5422,7 +5518,7 @@ window.JH_FEATURE_FLAGS = Object.assign({
     var rot = getTodayRotation(new Date());
     // 僅GAS已確認不可達才允許內建G8；雲端池有同科JH時buildTierQuestions仍強制禁G8補位
     var qs = buildTierQuestions(tk, rot.filterSubj, appState.cloudQuestionPool,
-      { allowBuiltin: appState.gasReachable === false, wrongRetest: rot.mode === 'wrong_retest' });
+      { allowBuiltin: appState.gasReachable === false, wrongRetest: rot.mode === 'wrong_retest', allowOutOfScope: rot.mode === 'cross_wrong' });
     if (!qs.length) {
       setLoadState('empty');
       showError('雲端尚無今日科目（' + (rot.filterSubj || rot.subject) + '）題目，未啟用內建題，請稍後重試。', { retry: true });
@@ -5877,7 +5973,7 @@ window.JH_FEATURE_FLAGS = Object.assign({
       fallbackTts();
     }
     try {
-      fetchWithTimeout('audio/' + encodeURIComponent(qid) + '.b64?v=20261222.12', null, API_TIMEOUT_MS)
+      fetchWithTimeout('audio/' + encodeURIComponent(qid) + '.b64?v=20261223.1', null, API_TIMEOUT_MS)
         .then(function (resp) { if (!resp.ok) throw new Error('AUDIO_HTTP_' + resp.status); return resp.text(); })
         .then(function (b64) {
           if (mySeq !== appState.speechSeq) return;
@@ -6150,7 +6246,9 @@ window.JH_FEATURE_FLAGS = Object.assign({
           mnemonic: q.mnemonic
         }, qz.selected);
         var prevBody = '<div>' + esc(prevEnriched.feynman) + '</div>' +
-          '<div style="margin-top:4px;font-weight:700;color:#4c1d95">🎵 口訣：' + esc(prevEnriched.mnemonic) + '</div>' +
+          (prevEnriched.mnemonic
+            ? '<div style="margin-top:4px;font-weight:700;color:#4c1d95">🎵 口訣：' + esc(prevEnriched.mnemonic) + '</div>'
+            : (prevEnriched.genericReminder ? '<div style="margin-top:4px;font-weight:700;color:#4c1d95">💡 通用提醒：' + esc(prevEnriched.genericReminder) + '</div>' : '')) +
           (prevRes.formula || q.formula ? '<div>計算式：' + esc(prevRes.formula || q.formula) + '</div>' : '');
         showFeedback(prevIsCorrect ? 'good' : 'bad',
           prevIsCorrect ? ('★ 過關！' + todayHero().name + '往前跳了一步') : '差一點，這關標記待重測',
@@ -6275,7 +6373,9 @@ window.JH_FEATURE_FLAGS = Object.assign({
         mnemonic: q.mnemonic
       }, answer);
       var body = '<div>' + esc(enriched.feynman) + '</div>' +
-        '<div style="margin-top:4px;font-weight:700;color:#4c1d95">🎵 口訣：' + esc(enriched.mnemonic) + '</div>';
+        (enriched.mnemonic
+          ? '<div style="margin-top:4px;font-weight:700;color:#4c1d95">🎵 口訣：' + esc(enriched.mnemonic) + '</div>'
+          : (enriched.genericReminder ? '<div style="margin-top:4px;font-weight:700;color:#4c1d95">💡 通用提醒：' + esc(enriched.genericReminder) + '</div>' : ''));
       if (formulaText) body += '<div>計算式：' + esc(formulaText) + '</div>';
       if (isCorrect) {
         activeQuiz.results[q.id] = { answer: answer, timeMs: timeMs, marked: false, status: 'passed', correctAnswer: normCorrect, explanation: expText || q.explanation || '', formula: formulaText || q.formula || '' };
@@ -6717,7 +6817,7 @@ window.JH_FEATURE_FLAGS = Object.assign({
         wrongRetestCount: answers.filter(function (a) { return a.retestLabel === '錯題重測'; }).length,
         weakFillCount: answers.filter(function (a) { return a.retestLabel.indexOf('弱科補位') === 0; }).length,
         payloadVersion: '20261222.1',
-        assetVersion: '20261222.12',
+        assetVersion: '20261223.1',
         subjectStats: statsSnap.subjectStats,
         tierStats: statsSnap.tierStats,
         test: !!cfg.testMode
@@ -6901,11 +7001,13 @@ window.JH_FEATURE_FLAGS = Object.assign({
               '<div style="margin-top:6px"><button type="button" class="quiz-mini-btn" data-eng-replay="1.0" data-eng-idx="' + curIdx + '">🔊 重聽 1.0x</button> <button type="button" class="quiz-mini-btn" data-eng-replay="0.8" data-eng-idx="' + curIdx + '">🐢 慢速 0.8x</button> <button type="button" class="quiz-mini-btn" data-eng-replay="1.2" data-eng-idx="' + curIdx + '">🐇 1.2x</button></div></div>' : '') +
           '</div>' +
           '<div class="feynman-layer tip"><span class="layer-label">② 考場秒殺技巧</span><div>' + esc(enriched.tip) + '</div></div>' +
-          '<div class="feynman-layer mnemonic"><span class="layer-label">③ 記憶口訣</span><div>' + esc(enriched.mnemonic) + '</div></div>' +
+          (enriched.mnemonic
+            ? '<div class="feynman-layer mnemonic"><span class="layer-label">③ 記憶口訣</span><div>' + esc(enriched.mnemonic) + '</div></div>'
+            : (enriched.genericReminder ? '<div class="feynman-layer mnemonic"><span class="layer-label">③ 通用提醒</span><div>' + esc(enriched.genericReminder) + '</div></div>' : '')) +
           (r.feynmanUrl ? '<p style="margin:6px 0 0;font-size:12.5px">延伸閱讀：' + feynmanHtml(r.feynmanUrl, topic) + '</p>' : '') +
           '<div class="flip-actions">' +
-            (chart ? '<button class="chart-btn" type="button" data-chart-src="' + esc(chart.src) + '" data-chart-label="' + esc(chart.label) + '" aria-expanded="false">📊 看圖表解析</button><div class="chart-box hidden"></div>' : '') +
-            '<button class="chart-btn" type="button" data-chart-src="' + esc(st.src) + '" data-chart-label="' + esc(st.label) + '" aria-expanded="false">🧭 看解題策略</button><div class="chart-box hidden"></div>' +
+            (chart ? '<button class="chart-btn" type="button" data-chart-src="' + esc(chart.src) + '" data-chart-label="' + esc(chart.label) + '" data-close-label="📊 收起圖表" aria-expanded="false">📊 看圖表解析</button><div class="chart-box hidden"></div>' : '') +
+            '<button class="chart-btn" type="button" data-chart-src="' + esc(st.src) + '" data-chart-label="' + esc(st.label) + '" data-close-label="🧭 收起策略" aria-expanded="false">🧭 看解題策略</button><div class="chart-box hidden"></div>' +
             '<button class="stitch-cta-btn" type="button" data-stitch-idx="' + curIdx + '">🚀 這題還是有點卡？帶去問史迪奇與 Gemini</button>' +
           '</div>' +
         '</div>' +
@@ -7230,7 +7332,7 @@ window.JH_FEATURE_FLAGS = Object.assign({
     var open = box.classList.toggle('hidden') === false;
     btn.setAttribute('aria-expanded', open ? 'true' : 'false');
     if (!btn.dataset.label) btn.dataset.label = btn.textContent;
-    btn.textContent = open ? '收起圖表' : btn.dataset.label;
+    btn.textContent = open ? (btn.getAttribute('data-close-label') || '收起圖表') : btn.dataset.label;
     if (!open || box.dataset.loaded) return;
     box.dataset.loaded = '1';
     var src = btn.getAttribute('data-chart-src');
@@ -7385,7 +7487,9 @@ window.JH_FEATURE_FLAGS = Object.assign({
           '<div style="margin:3px 0;font-weight:700">' + esc(w.question) + '</div>' +
           '<div>錯選：<strong style="color:#dc2626">' + esc(w.studentAnswer) + '</strong>｜正解：<strong style="color:#15803d">' + esc(w.correctAnswer) + '</strong></div>' +
           '<div style="margin-top:4px;color:#1e3a8a">💡 解析：' + esc(enrichedW.feynman) + '</div>' +
-          '<div style="margin-top:2px;color:#4c1d95;font-weight:700">🎵 口訣：' + esc(enrichedW.mnemonic) + '</div>' +
+          (enrichedW.mnemonic
+            ? '<div style="margin-top:2px;color:#4c1d95;font-weight:700">🎵 口訣：' + esc(enrichedW.mnemonic) + '</div>'
+            : (enrichedW.genericReminder ? '<div style="margin-top:2px;color:#4c1d95;font-weight:700">💡 通用提醒：' + esc(enrichedW.genericReminder) + '</div>' : '')) +
         '</div>';
       });
     }
@@ -7551,11 +7655,45 @@ window.JH_FEATURE_FLAGS = Object.assign({
     checkOverdue2100();
   }, 60000);
 
+  // 版本通知守衛（2026-12-23 急修）：version.json 曾停在舊版
+  // （20261217.2），updater 以「不同版本」判定更新，導致 .11/.12
+  // 仍彈舊版通知。此處先比對版本序，遠端嚴格大於目前版才啟動
+  // updater；遠端較舊／相同／讀不到一律不彈。頁面開著時切回前景
+  // 會再檢查，之後真正的新版仍能通知。
+  var updaterStarted = false;
+  function isNewerVersion(remoteVer, currentVer) {
+    var r = String(remoteVer || '').split('.');
+    var c = String(currentVer || '').split('.');
+    var len = Math.max(r.length, c.length);
+    for (var i = 0; i < len; i++) {
+      var rv = parseInt(r[i], 10) || 0;
+      var cv = parseInt(c[i], 10) || 0;
+      if (rv !== cv) return rv > cv;
+    }
+    return false;
+  }
+  function maybeInitUpdater() {
+    if (updaterStarted) return;
+    if (!window.AppUpdater || typeof window.AppUpdater.init !== 'function') return;
+    if (typeof fetch !== 'function') return;
+    var curVer = (window.JH_FEATURE_FLAGS && window.JH_FEATURE_FLAGS.assetVersion) || '';
+    if (!curVer) return;
+    fetch('./version.json?t=' + Date.now(), { cache: 'no-store' })
+      .then(function (r) { return r && r.ok ? r.json() : null; })
+      .then(function (remote) {
+        if (remote && isNewerVersion(remote.version, curVer)) {
+          updaterStarted = true;
+          try { window.AppUpdater.init(); } catch (e) {}
+        }
+      })
+      .catch(function () {});
+  }
   function initDeferredPlugins() {
     try {
-      if (window.AppUpdater && typeof window.AppUpdater.init === 'function') {
-        window.AppUpdater.init();
-      }
+      maybeInitUpdater();
+      document.addEventListener('visibilitychange', function () {
+        if (!document.hidden) maybeInitUpdater();
+      });
     } catch (e) {}
     try {
       if (window.location && /(?:^\?|&)epic=1(?:&|$)/.test(window.location.search || '')) {
@@ -7579,6 +7717,8 @@ window.JH_FEATURE_FLAGS = Object.assign({
     triggerEpicClear: launchEpicPreview,
     gradeQuiz: gradeQuiz,
     buildTierQuestions: buildTierQuestions,
+    isQuestionInCurrentScope: isQuestionInCurrentScope,
+    enrichQuestionFeedback: enrichQuestionFeedback,
     questionSourceOf: questionSourceOf,
     isGasUnreachableError: isGasUnreachableError,
     dailyRotation: DAILY_ROTATION,
