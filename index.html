@@ -1865,9 +1865,6 @@
         <div class="countdown" id="countdown"></div>
         <button type="button" class="countdown-hint" id="btn-open-exam-modal">📅 進度表 ›</button>
       </div>
-      <div class="countdown-subrow">
-        <button type="button" class="sync-pill" id="sync-pill" title="開啟同步診斷與本地錯題本">☁️ 同步中…</button>
-      </div>
       <div class="overdue-banner hidden" id="overdue-banner" role="alert">⏰ 已超過 21:00，請盡快完成今日國二段考挑戰！</div>
     </div>
 
@@ -2012,7 +2009,7 @@ window.JH_FEATURE_FLAGS = Object.assign({
   autoUpdateNotice: true,
   idleDeferral: true,
   reviewMode: 'post',
-  assetVersion: '20261223.5'
+  assetVersion: '20261223.6'
 }, window.JH_FEATURE_FLAGS || {});
 </script>
 <script src="js/exam-sync-guard.js?v=20261222.1"></script>
@@ -5543,7 +5540,6 @@ window.JH_FEATURE_FLAGS = Object.assign({
       var pool = normStoredHome;
       transition('CLOUD_POOL_SET', { pool: pool, source: 'cloud' });
       transition('DAILY_CACHE_SET', { cache: { data: storedDaily.data, at: storedDaily.at, dateKey: todayStr } });
-      setSyncPill('☁️ 已快取同步', false);
       setLoadState(storedDaily.data.questions.length ? 'ready' : 'empty');
       renderHome(mergeHome(storedDaily.data));
       updateStartBtnForDraft();
@@ -6030,7 +6026,7 @@ window.JH_FEATURE_FLAGS = Object.assign({
       fallbackTts();
     }
     try {
-      fetchWithTimeout('audio/' + encodeURIComponent(qid) + '.b64?v=20261223.5', null, API_TIMEOUT_MS)
+      fetchWithTimeout('audio/' + encodeURIComponent(qid) + '.b64?v=20261223.6', null, API_TIMEOUT_MS)
         .then(function (resp) { if (!resp.ok) throw new Error('AUDIO_HTTP_' + resp.status); return resp.text(); })
         .then(function (b64) {
           if (mySeq !== appState.speechSeq) return;
@@ -6875,7 +6871,7 @@ window.JH_FEATURE_FLAGS = Object.assign({
         wrongRetestCount: answers.filter(function (a) { return a.retestLabel === '錯題重測'; }).length,
         weakFillCount: answers.filter(function (a) { return a.retestLabel.indexOf('弱科補位') === 0; }).length,
         payloadVersion: '20261222.1',
-        assetVersion: '20261223.5',
+        assetVersion: '20261223.6',
         subjectStats: statsSnap.subjectStats,
         tierStats: statsSnap.tierStats,
         test: !!cfg.testMode
