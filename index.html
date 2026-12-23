@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>國二段考闖關・互動學習系統</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%8E%AE%3C/text%3E%3C/svg%3E">
 <link rel="preconnect" href="https://script.google.com" crossorigin>
 <link rel="preconnect" href="https://script.googleusercontent.com" crossorigin>
 <style>
@@ -5331,7 +5332,11 @@ window.JH_FEATURE_FLAGS = Object.assign({
     appState.dailyPromise = apiGet('questions', {
       mode: 'daily', grade: cfg.grade, student: cfg.studentId,
       subject: fetchSubject, subjectCode: subjectCodeOf(fetchSubject),
-      weekday: rot0.weekday
+      weekday: rot0.weekday,
+      // 冊次過濾（2026-12-23）：115-1 期末前只出八上；寒假起 115-2 放行八下預習。
+      // 舊版 GAS 忽略未知參數，前端 scopeFilterPool 仍作第二層白名單防呆。
+      term: getTaipeiNow().dateStr < '2027-01-21' ? '115-1' : '115-2',
+      semester: getTaipeiNow().dateStr < '2027-01-21' ? '八上' : '八下'
     })
       .then(function (d) {
         var normCloud = normalizeQuestionList(d.questions).filter(function (q) { return !isBuiltinQuestion(q); });
