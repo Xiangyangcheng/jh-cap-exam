@@ -8,7 +8,7 @@
 <meta http-equiv="Cache-Control" content="no-cache">
 <script>
 /* 強制更新守衛：遠端版號較新時自動帶版號參數重載，避開舊快取 */
-(function(){try{var cur='20261223.9';fetch('./version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r&&r.ok?r.json():null}).then(function(v){if(!v||!v.version)return;var a=String(v.version).split('.'),b=cur.split('.'),newer=false;for(var i=0;i<Math.max(a.length,b.length);i++){var x=parseInt(a[i],10)||0,y=parseInt(b[i],10)||0;if(x!==y){newer=x>y;break}}if(newer&&location.search.indexOf('v='+v.version)<0){location.replace(location.pathname+'?v='+encodeURIComponent(v.version))}}).catch(function(){})}catch(e){}})();
+(function(){try{var cur='20261223.10';fetch('./version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r&&r.ok?r.json():null}).then(function(v){if(!v||!v.version)return;var a=String(v.version).split('.'),b=cur.split('.'),newer=false;for(var i=0;i<Math.max(a.length,b.length);i++){var x=parseInt(a[i],10)||0,y=parseInt(b[i],10)||0;if(x!==y){newer=x>y;break}}if(newer&&location.search.indexOf('v='+v.version)<0){location.replace(location.pathname+'?v='+encodeURIComponent(v.version))}}).catch(function(){})}catch(e){}})();
 </script>
 <link rel="preconnect" href="https://script.google.com" crossorigin>
 <link rel="preconnect" href="https://script.googleusercontent.com" crossorigin>
@@ -635,6 +635,29 @@
   body[data-gfx-tier="off"] .map-3d-viewport {
     background: #172042;
     box-shadow: none;
+  }
+  /* 銀河旋臂背景（CSS 生成，參考附件銀河圖構圖；不用浮水印原圖） */
+  .map-3d-viewport::before {
+    content: ""; position: absolute; inset: -18% -8%; z-index: 0; pointer-events: none;
+    background:
+      radial-gradient(ellipse 46% 30% at 50% 50%, rgba(255,244,214,.95) 0%, rgba(254,215,170,.55) 18%, rgba(191,219,254,.28) 38%, rgba(129,140,248,.12) 58%, transparent 74%),
+      conic-gradient(from 210deg at 50% 50%, transparent 0deg, rgba(224,242,254,.34) 38deg, transparent 84deg, rgba(196,181,253,.26) 150deg, transparent 205deg, rgba(224,242,254,.30) 262deg, transparent 318deg, rgba(254,215,170,.22) 350deg, transparent 360deg),
+      radial-gradient(circle at 18% 24%, rgba(255,255,255,.9) 0 1px, transparent 1.6px),
+      radial-gradient(circle at 82% 18%, rgba(255,255,255,.85) 0 1px, transparent 1.6px),
+      radial-gradient(circle at 68% 82%, rgba(255,255,255,.8) 0 1px, transparent 1.6px),
+      radial-gradient(circle at 28% 78%, rgba(255,255,255,.75) 0 1px, transparent 1.6px);
+    transform: rotate(-11deg) scaleY(.72);
+    filter: blur(.4px); opacity: .82;
+  }
+  .map-3d-scene { z-index: 1; }
+  /* 關卡文字最上層：動態 3D 圖形永遠不能擋住文字 */
+  .map-label-layer { position: absolute; inset: 0; z-index: 20; pointer-events: none; }
+  .map-label {
+    position: absolute; transform: translate(-50%,-50%); white-space: nowrap;
+    font-size: clamp(10px, 3vw, 12px); font-weight: 900; line-height: 1.25; color: #fff;
+    background: rgba(8,15,40,.78); border: 1px solid rgba(191,219,254,.55);
+    padding: 1px 7px; border-radius: 999px;
+    text-shadow: 0 1px 2px rgba(0,0,0,.9); box-shadow: 0 1px 4px rgba(0,0,0,.45);
   }
   body[data-gfx-tier="lite"] .map-3d-viewport,
   body[data-gfx-tier="lite"] .smap-node,
@@ -1894,6 +1917,7 @@
           <div class="map-stage-board" id="map-stage-board">
             <div id="map-wrap" role="region" aria-label="S 型立體闖關地圖：今日關卡沿蜿蜒路徑通往國二段考城堡"></div>
             <div class="map-3d-canvas-host" id="map-3d-canvas-host" aria-label="3D 程式化瑪利歐關卡物件互動層"></div>
+            <div class="map-label-layer" id="map-label-layer" aria-hidden="true"></div>
           </div>
         </div>
         <div class="map-toast hidden" id="map-toast" role="status"></div>
@@ -2022,7 +2046,7 @@ window.JH_FEATURE_FLAGS = Object.assign({
   autoUpdateNotice: true,
   idleDeferral: true,
   reviewMode: 'post',
-  assetVersion: '20261223.9'
+  assetVersion: '20261223.10'
 }, window.JH_FEATURE_FLAGS || {});
 </script>
 <script src="js/exam-sync-guard.js?v=20261222.1"></script>
@@ -2033,7 +2057,7 @@ window.JH_FEATURE_FLAGS = Object.assign({
 <script src="js/mario-clear-overlay.js?v=20261222.1" defer></script>
 <script src="js/epic-audio-controller.js?v=20261222.1" defer></script>
 <script src="js/epic-clear-overlay.js?v=20261222.1" defer></script>
-<script src="js/app-updater.js?v=20261223.9" defer></script>
+<script src="js/app-updater.js?v=20261223.10" defer></script>
 <script src="js/learning-resources.js?v=20261220.1" defer></script>
 <script src="js/battle-assets.js?v=20261220.2" defer></script>
 <script>
@@ -5047,7 +5071,7 @@ window.JH_FEATURE_FLAGS = Object.assign({
           svg += '<text x="' + p.x + '" y="' + (p.y + 5) + '" text-anchor="middle" font-size="14" opacity=".82">' + n.icon + '</text>';
         }
       }
-      svg += '<text x="' + p.x + '" y="' + (p.y + 26) + '" text-anchor="middle" font-size="11" font-weight="800" fill="#f8fafc" stroke="#0f172a" stroke-width="3" style="paint-order:stroke">' + esc(n.label) + (n.objectType === 'star' ? ' ⭐' : '') + '</text>';
+      // 關卡文字改由最上層 HTML 標籤層顯示，避免 3D 動態圖形遮擋
       svg += '</g>';
     });
 
@@ -5057,6 +5081,14 @@ window.JH_FEATURE_FLAGS = Object.assign({
     svg += '</svg>';
 
     els['map-wrap'].innerHTML = svg;
+    var labelLayer = document.getElementById('map-label-layer');
+    if (labelLayer) {
+      labelLayer.innerHTML = nodes.map(function (n, idx) {
+        var p = pts[idx];
+        return '<span class="map-label" style="left:' + (p.x / W * 100) + '%;top:' + ((p.y + 27) / H * 100) + '%">' +
+          esc(n.label) + (n.objectType === 'star' ? ' ⭐' : '') + '</span>';
+      }).join('');
+    }
     els['map-wrap'].setAttribute('aria-label', '瑪利歐銀河電影版 S 型 3D 闖關地圖：目標 ' + activeMs.name);
 
     // 僅在首頁可見且未播放期末劇院影片時掛載單一 WebGL（或自動降級 CSS 3D 像素風 SVG），避免背景洩漏
@@ -6039,7 +6071,7 @@ window.JH_FEATURE_FLAGS = Object.assign({
       fallbackTts();
     }
     try {
-      fetchWithTimeout('audio/' + encodeURIComponent(qid) + '.b64?v=20261223.9', null, API_TIMEOUT_MS)
+      fetchWithTimeout('audio/' + encodeURIComponent(qid) + '.b64?v=20261223.10', null, API_TIMEOUT_MS)
         .then(function (resp) { if (!resp.ok) throw new Error('AUDIO_HTTP_' + resp.status); return resp.text(); })
         .then(function (b64) {
           if (mySeq !== appState.speechSeq) return;
@@ -6884,7 +6916,7 @@ window.JH_FEATURE_FLAGS = Object.assign({
         wrongRetestCount: answers.filter(function (a) { return a.retestLabel === '錯題重測'; }).length,
         weakFillCount: answers.filter(function (a) { return a.retestLabel.indexOf('弱科補位') === 0; }).length,
         payloadVersion: '20261222.1',
-        assetVersion: '20261223.9',
+        assetVersion: '20261223.10',
         subjectStats: statsSnap.subjectStats,
         tierStats: statsSnap.tierStats,
         test: !!cfg.testMode
