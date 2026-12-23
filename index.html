@@ -2013,7 +2013,7 @@ window.JH_FEATURE_FLAGS = Object.assign({
   autoUpdateNotice: true,
   idleDeferral: true,
   reviewMode: 'post',
-  assetVersion: '20261223.2'
+  assetVersion: '20261223.3'
 }, window.JH_FEATURE_FLAGS || {});
 </script>
 <script src="js/exam-sync-guard.js?v=20261222.1"></script>
@@ -2086,6 +2086,10 @@ window.JH_FEATURE_FLAGS = Object.assign({
   }
   var MAX_QUESTIONS_PER_TIER = 5;
   var DAILY_QUESTION_COUNT = 15; // 2026-12-23 使用者定：一天嚴格 15 題，簡/中/難各 5 全打散單卷
+  // 衝刺（2027-01-09~01-13）與寒假（2027-01-21~02-10）同步嚴格15題簡中難打散，不再10題/3+2
+  var SPRINT_START='2027-01-09', SPRINT_END='2027-01-13', WINTER_START='2027-01-21', WINTER_END='2027-02-10';
+  function getSeasonQuizMode(dateStr){var d=String(dateStr||'');if(d>=SPRINT_START&&d<=SPRINT_END)return 'sprint';if(d>=WINTER_START&&d<=WINTER_END)return 'winter';return '';}
+  function seasonQuizLabel(mode){return mode==='sprint'?'衝刺 15 題（簡中難打散）':mode==='winter'?'寒假 15 題（簡中難打散）':'今日 15 題（簡中難打散）';}
   var CORE_SUBJECTS = ['國文', '英文', '數學', '自然', '社會'];
 
   // P0 學生安全：track/subject 穩定代碼 registry（畫面仍顯示中文標籤；代碼供 URL hash 等非敏感狀態使用）
@@ -2116,7 +2120,7 @@ window.JH_FEATURE_FLAGS = Object.assign({
 
   // P0 學生安全：URL hash 只存 mode/subject/unit 等非敏感狀態，
   // 絕不寫入答案、成績、個資或 token；既有 hash 中的敏感鍵一律剝除。
-  var HASH_MODE_WHITELIST = { home: 1, quiz: 1, result: 1, daily: 1, sprint: 1, cross_wrong: 1, weak_boost: 1, wrong_retest: 1, review: 1 };
+  var HASH_MODE_WHITELIST = { home: 1, quiz: 1, result: 1, daily: 1, sprint: 1, winter: 1, cross_wrong: 1, weak_boost: 1, wrong_retest: 1, review: 1 };
   function buildSafeHash(state) {
     var st = state || {};
     var parts = [];
@@ -4621,7 +4625,8 @@ window.JH_FEATURE_FLAGS = Object.assign({
       examDates: [msInfo.active.date],
       countdownDays: msInfo.countdownDays,
       today: msInfo.todayStr,
-      taskType: msInfo.inSprint ? 'sprint' : rot.mode,
+      taskType: getSeasonQuizMode(msInfo.todayStr) || (msInfo.inSprint ? 'sprint' : rot.mode),
+      seasonMode: getSeasonQuizMode(msInfo.todayStr),
       subject: rot.subject,
       displaySubject: rot.displaySubject,
       filterSubj: rot.filterSubj,
@@ -4629,7 +4634,8 @@ window.JH_FEATURE_FLAGS = Object.assign({
       totalScore: 100,
       passScore: 80,
       passCount: 12,
-      inSprint: msInfo.inSprint,
+      inSprint: msInfo.inSprint || getSeasonQuizMode(msInfo.todayStr)==='sprint',
+      inWinter: getSeasonQuizMode(msInfo.todayStr)==='winter',
       message: ''
     };
   }
@@ -4644,6 +4650,7 @@ window.JH_FEATURE_FLAGS = Object.assign({
       countdownDays: fb.countdownDays,
       today: fb.today,
       taskType: fb.taskType,
+      seasonMode: fb.seasonMode,
       subject: fb.subject,
       displaySubject: fb.displaySubject,
       filterSubj: fb.filterSubj,
@@ -4652,11 +4659,13 @@ window.JH_FEATURE_FLAGS = Object.assign({
       passScore: 80,
       passCount: 12,
       inSprint: fb.inSprint,
+      inWinter: fb.inWinter,
       message: d.message || ''
     };
   }
   function taskTypeLabel(t, inSprint) {
-    if (inSprint || t === 'sprint') return '衝刺挑戰';
+    if (t === 'winter') return '寒假 15 題（簡中難打散）';
+    if (inSprint || t === 'sprint') return '衝刺 15 題（簡中難打散）';
     if (t === 'retest') return '錯題重測關卡';
     if (t === 'review') return '複習關卡';
     return '今日挑戰';
@@ -5259,7 +5268,8 @@ window.JH_FEATURE_FLAGS = Object.assign({
     var todayRec = getTodayDailyRecord(tpToday);
     var doneTiers = Array.isArray(todayRec.tiersDone) ? todayRec.tiersDone : [];
 
-    var label = nextMeta ? nextMeta.label : '今日 15 題完成';
+    var seasonMode = state.seasonMode || getSeasonQuizMode(tpToday);
+    var label = nextMeta ? seasonQuizLabel(seasonMode) : seasonQuizLabel(seasonMode).replace(' 15 題（簡中難打散）',' 15 題完成');
     var parts = ['今日輪替', '<span class="subject">' + esc(state.displaySubject || state.subject) + '</span>', label];
     els['task-line'].innerHTML = parts.join('・');
     if (els['task-note']) {
@@ -5272,8 +5282,8 @@ window.JH_FEATURE_FLAGS = Object.assign({
     }
     els['btn-start'].disabled = false;
     els['btn-start'].textContent = nextTierKey === 'mixed'
-      ? '開始今日 15 題（簡中難打散）'
-      : '今日 15 題已完成，再練一卷 15 題';
+      ? '開始' + seasonQuizLabel(seasonMode)
+      : seasonQuizLabel(seasonMode).replace(' 15 題（簡中難打散）',' 15 題已完成') + '，再練一卷 15 題';
     syncSharedProgress();
   }
 
@@ -5598,7 +5608,9 @@ window.JH_FEATURE_FLAGS = Object.assign({
       showError('今日題目不足 15 題（目前 ' + qs.length + ' 題），不以少題開卷；雲端尚無今日科目（' + (rot.filterSubj || rot.subject) + '）題目，未啟用內建題，請稍後重試。', { retry: true });
       return false;
     }
-    return startQuiz(rot.mode || 'daily', qs, rot.subject, tk, rot.subject);
+    var seasonMode = getSeasonQuizMode(getTaipeiNow().dateStr);
+    var quizMode = (rot.mode==='wrong_retest'||rot.mode==='cross_wrong') ? rot.mode : (seasonMode || rot.mode || 'daily');
+    return startQuiz(quizMode, qs, rot.subject, tk, rot.subject);
   }
 
   els['btn-start'].onclick = function () {
@@ -6047,7 +6059,7 @@ window.JH_FEATURE_FLAGS = Object.assign({
       fallbackTts();
     }
     try {
-      fetchWithTimeout('audio/' + encodeURIComponent(qid) + '.b64?v=20261223.2', null, API_TIMEOUT_MS)
+      fetchWithTimeout('audio/' + encodeURIComponent(qid) + '.b64?v=20261223.3', null, API_TIMEOUT_MS)
         .then(function (resp) { if (!resp.ok) throw new Error('AUDIO_HTTP_' + resp.status); return resp.text(); })
         .then(function (b64) {
           if (mySeq !== appState.speechSeq) return;
@@ -6892,7 +6904,7 @@ window.JH_FEATURE_FLAGS = Object.assign({
         wrongRetestCount: answers.filter(function (a) { return a.retestLabel === '錯題重測'; }).length,
         weakFillCount: answers.filter(function (a) { return a.retestLabel.indexOf('弱科補位') === 0; }).length,
         payloadVersion: '20261222.1',
-        assetVersion: '20261223.2',
+        assetVersion: '20261223.3',
         subjectStats: statsSnap.subjectStats,
         tierStats: statsSnap.tierStats,
         test: !!cfg.testMode
