@@ -8,7 +8,7 @@
 <meta http-equiv="Cache-Control" content="no-cache">
 <script>
 /* 強制更新守衛：遠端版號較新時自動帶版號參數重載，避開舊快取 */
-(function(){try{var cur='20261223.10';fetch('./version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r&&r.ok?r.json():null}).then(function(v){if(!v||!v.version)return;var a=String(v.version).split('.'),b=cur.split('.'),newer=false;for(var i=0;i<Math.max(a.length,b.length);i++){var x=parseInt(a[i],10)||0,y=parseInt(b[i],10)||0;if(x!==y){newer=x>y;break}}if(newer&&location.search.indexOf('v='+v.version)<0){location.replace(location.pathname+'?v='+encodeURIComponent(v.version))}}).catch(function(){})}catch(e){}})();
+(function(){try{var cur='20261223.11';fetch('./version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r&&r.ok?r.json():null}).then(function(v){if(!v||!v.version)return;var a=String(v.version).split('.'),b=cur.split('.'),newer=false;for(var i=0;i<Math.max(a.length,b.length);i++){var x=parseInt(a[i],10)||0,y=parseInt(b[i],10)||0;if(x!==y){newer=x>y;break}}if(newer&&location.search.indexOf('v='+v.version)<0){location.replace(location.pathname+'?v='+encodeURIComponent(v.version))}}).catch(function(){})}catch(e){}})();
 </script>
 <link rel="preconnect" href="https://script.google.com" crossorigin>
 <link rel="preconnect" href="https://script.googleusercontent.com" crossorigin>
@@ -2046,7 +2046,7 @@ window.JH_FEATURE_FLAGS = Object.assign({
   autoUpdateNotice: true,
   idleDeferral: true,
   reviewMode: 'post',
-  assetVersion: '20261223.10'
+  assetVersion: '20261223.11'
 }, window.JH_FEATURE_FLAGS || {});
 </script>
 <script src="js/exam-sync-guard.js?v=20261222.1"></script>
@@ -2057,7 +2057,7 @@ window.JH_FEATURE_FLAGS = Object.assign({
 <script src="js/mario-clear-overlay.js?v=20261222.1" defer></script>
 <script src="js/epic-audio-controller.js?v=20261222.1" defer></script>
 <script src="js/epic-clear-overlay.js?v=20261222.1" defer></script>
-<script src="js/app-updater.js?v=20261223.10" defer></script>
+<script src="js/app-updater.js?v=20261223.11" defer></script>
 <script src="js/learning-resources.js?v=20261220.1" defer></script>
 <script src="js/battle-assets.js?v=20261220.2" defer></script>
 <script>
@@ -2199,6 +2199,21 @@ window.JH_FEATURE_FLAGS = Object.assign({
     5: { subject: '社會', short: '社', mode: 'daily', filterSubj: '社會' },
     6: { subject: '錯題重測', short: '錯題', mode: 'wrong_retest', filterSubj: '' }
   };
+
+  // 寒假輪替（2026-12-23 使用者定，2027-01-21~02-10）：一數學、三英文、五理化（自然池）；
+  // 二、四、六生活百科；週日維持跨科錯題總檢。2027-02-11 開學自動恢復正常輪替。
+  var WINTER_ROTATION = {
+    0: { subject: '跨科錯題總檢', short: '錯題', mode: 'cross_wrong', filterSubj: '' },
+    1: { subject: '數學', short: '數', mode: 'winter', filterSubj: '數學' },
+    2: { subject: '生活百科', short: '百科', mode: 'winter', filterSubj: '生活百科' },
+    3: { subject: '英文', short: '英', mode: 'winter', filterSubj: '英文' },
+    4: { subject: '生活百科', short: '百科', mode: 'winter', filterSubj: '生活百科' },
+    5: { subject: '理化', short: '理化', mode: 'winter', filterSubj: '自然' },
+    6: { subject: '生活百科', short: '百科', mode: 'winter', filterSubj: '生活百科' }
+  };
+  function getRotationForDate(dateStr, wd) {
+    return (getSeasonQuizMode(dateStr) === 'winter' ? WINTER_ROTATION[wd] : DAILY_ROTATION[wd]) || DAILY_ROTATION[1];
+  }
 
   var TIER_META = {
     mixed:  { key: 'mixed',  label: '今日 15 題（簡中難打散）', short: '15題', next: null, nextBtn: '', btnCls: '' },
@@ -2867,10 +2882,10 @@ window.JH_FEATURE_FLAGS = Object.assign({
   function getTodayRotation(dateObj) {
     var tp = getTaipeiNow(dateObj instanceof Date ? dateObj : null);
     var wd = tp.weekday;
-    var rot = DAILY_ROTATION[wd] || DAILY_ROTATION[1];
+    var rot = getRotationForDate(tp.dateStr, wd);
     var resolvedFilter = rot.filterSubj;
     var displaySubject = rot.subject;
-    if (wd === 6) {
+    if (wd === 6 && rot.mode === 'wrong_retest') {
       // 週六錯題重測（2026-12-22 使用者定）：本地錯題本跨科優先，不足才以最弱科補位並標示。
       // filterSubj 保持 ''（跨科）；最弱科僅供補位與向 GAS 取補位池，見 buildTierQuestions/fetchDaily。
       var wrongCntSat = 0;
@@ -5272,7 +5287,7 @@ window.JH_FEATURE_FLAGS = Object.assign({
       var day = addDays(sunday, i);
       var dk = dateKey(day);
       var wdIdx = day.getDay();
-      var dayRot = DAILY_ROTATION[wdIdx] || DAILY_ROTATION[1];
+      var dayRot = getRotationForDate(dk, wdIdx);
       if (months.indexOf(day.getMonth() + 1) < 0) months.push(day.getMonth() + 1);
       var cls = examSet[dk] ? 'exam' : dk < state.today ? 'past' : dk === state.today ? 'today' : 'future';
       if (examSet[dk] && dk === state.today) cls += ' today';
@@ -6071,7 +6086,7 @@ window.JH_FEATURE_FLAGS = Object.assign({
       fallbackTts();
     }
     try {
-      fetchWithTimeout('audio/' + encodeURIComponent(qid) + '.b64?v=20261223.10', null, API_TIMEOUT_MS)
+      fetchWithTimeout('audio/' + encodeURIComponent(qid) + '.b64?v=20261223.11', null, API_TIMEOUT_MS)
         .then(function (resp) { if (!resp.ok) throw new Error('AUDIO_HTTP_' + resp.status); return resp.text(); })
         .then(function (b64) {
           if (mySeq !== appState.speechSeq) return;
@@ -6916,7 +6931,7 @@ window.JH_FEATURE_FLAGS = Object.assign({
         wrongRetestCount: answers.filter(function (a) { return a.retestLabel === '錯題重測'; }).length,
         weakFillCount: answers.filter(function (a) { return a.retestLabel.indexOf('弱科補位') === 0; }).length,
         payloadVersion: '20261222.1',
-        assetVersion: '20261223.10',
+        assetVersion: '20261223.11',
         subjectStats: statsSnap.subjectStats,
         tierStats: statsSnap.tierStats,
         test: !!cfg.testMode
