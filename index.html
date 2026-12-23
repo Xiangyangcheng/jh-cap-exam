@@ -2013,7 +2013,7 @@ window.JH_FEATURE_FLAGS = Object.assign({
   autoUpdateNotice: true,
   idleDeferral: true,
   reviewMode: 'post',
-  assetVersion: '20261223.3'
+  assetVersion: '20261223.4'
 }, window.JH_FEATURE_FLAGS || {});
 </script>
 <script src="js/exam-sync-guard.js?v=20261222.1"></script>
@@ -5269,21 +5269,11 @@ window.JH_FEATURE_FLAGS = Object.assign({
     var doneTiers = Array.isArray(todayRec.tiersDone) ? todayRec.tiersDone : [];
 
     var seasonMode = state.seasonMode || getSeasonQuizMode(tpToday);
-    var label = nextMeta ? seasonQuizLabel(seasonMode) : seasonQuizLabel(seasonMode).replace(' 15 題（簡中難打散）',' 15 題完成');
-    var parts = ['今日輪替', '<span class="subject">' + esc(state.displaySubject || state.subject) + '</span>', label];
+    var parts = ['今日輪替', '<span class="subject">' + esc(state.displaySubject || state.subject) + '</span>'];
     els['task-line'].innerHTML = parts.join('・');
-    if (els['task-note']) {
-      els['task-note'].innerHTML = ['mixed'].map(function (tk) {
-        var isDone = doneTiers.indexOf(tk) >= 0;
-        var isCur = tk === nextTierKey;
-        var pillCls = 'stepper-pill' + (isDone ? ' done' : (isCur ? ' current' : ''));
-        return '<span class="' + pillCls + '">' + (isDone ? '✓ ' : '') + esc(TIER_META[tk].short) + '</span>';
-      }).join('<span class="stepper-arrow" aria-hidden="true">›</span>');
-    }
+    if (els['task-note']) { els['task-note'].innerHTML = ''; els['task-note'].style.display = 'none'; }
     els['btn-start'].disabled = false;
-    els['btn-start'].textContent = nextTierKey === 'mixed'
-      ? '開始' + seasonQuizLabel(seasonMode)
-      : seasonQuizLabel(seasonMode).replace(' 15 題（簡中難打散）',' 15 題已完成') + '，再練一卷 15 題';
+    els['btn-start'].textContent = nextTierKey === 'mixed' ? '開始挑戰' : '已完成，再練一卷';
     syncSharedProgress();
   }
 
@@ -5572,7 +5562,7 @@ window.JH_FEATURE_FLAGS = Object.assign({
       var pool = normStoredHome;
       transition('CLOUD_POOL_SET', { pool: pool, source: 'cloud' });
       transition('DAILY_CACHE_SET', { cache: { data: storedDaily.data, at: storedDaily.at, dateKey: todayStr } });
-      setSyncPill('☁️ 已快取同步（' + storedDaily.data.questions.length + '題）', false);
+      setSyncPill('☁️ 已快取同步', false);
       setLoadState(storedDaily.data.questions.length ? 'ready' : 'empty');
       renderHome(mergeHome(storedDaily.data));
       updateStartBtnForDraft();
@@ -6059,7 +6049,7 @@ window.JH_FEATURE_FLAGS = Object.assign({
       fallbackTts();
     }
     try {
-      fetchWithTimeout('audio/' + encodeURIComponent(qid) + '.b64?v=20261223.3', null, API_TIMEOUT_MS)
+      fetchWithTimeout('audio/' + encodeURIComponent(qid) + '.b64?v=20261223.4', null, API_TIMEOUT_MS)
         .then(function (resp) { if (!resp.ok) throw new Error('AUDIO_HTTP_' + resp.status); return resp.text(); })
         .then(function (b64) {
           if (mySeq !== appState.speechSeq) return;
@@ -6904,7 +6894,7 @@ window.JH_FEATURE_FLAGS = Object.assign({
         wrongRetestCount: answers.filter(function (a) { return a.retestLabel === '錯題重測'; }).length,
         weakFillCount: answers.filter(function (a) { return a.retestLabel.indexOf('弱科補位') === 0; }).length,
         payloadVersion: '20261222.1',
-        assetVersion: '20261223.3',
+        assetVersion: '20261223.4',
         subjectStats: statsSnap.subjectStats,
         tierStats: statsSnap.tierStats,
         test: !!cfg.testMode
