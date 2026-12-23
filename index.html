@@ -2003,7 +2003,7 @@ window.JH_FEATURE_FLAGS = Object.assign({
   autoUpdateNotice: true,
   idleDeferral: true,
   reviewMode: 'post',
-  assetVersion: '20261222.11'
+  assetVersion: '20261222.12'
 }, window.JH_FEATURE_FLAGS || {});
 </script>
 <script src="js/exam-sync-guard.js?v=20261222.1"></script>
@@ -5877,7 +5877,7 @@ window.JH_FEATURE_FLAGS = Object.assign({
       fallbackTts();
     }
     try {
-      fetchWithTimeout('audio/' + encodeURIComponent(qid) + '.b64?v=20261222.11', null, API_TIMEOUT_MS)
+      fetchWithTimeout('audio/' + encodeURIComponent(qid) + '.b64?v=20261222.12', null, API_TIMEOUT_MS)
         .then(function (resp) { if (!resp.ok) throw new Error('AUDIO_HTTP_' + resp.status); return resp.text(); })
         .then(function (b64) {
           if (mySeq !== appState.speechSeq) return;
@@ -6228,6 +6228,21 @@ window.JH_FEATURE_FLAGS = Object.assign({
     return s;
   }
 
+  // 管道無偏差（2026-12-23）：check 回應必須對題號、正解 A-D、isCorrect 與
+  // 「作答===正解」三者一致；任一不一致視為回傳異常，絕不拿來結算成績。
+  function validateCheckData(d, q, answer) {
+    if (!d || typeof d.isCorrect !== 'boolean') throw new Error('check回傳格式不符');
+    var normCorrect = normalizeAnswerKey(d.correctAnswer, q && q.options);
+    if (!/^[ABCD]$/.test(normCorrect)) throw new Error('check正解格式不符');
+    var returnedId = d.question_id != null ? d.question_id : (d.qid != null ? d.qid : d.id);
+    if (returnedId != null && String(returnedId).trim() !== '' &&
+        Guard.normalizeQuestionId(returnedId, '') !== Guard.normalizeQuestionId(q && q.id, '')) {
+      throw new Error('check回傳題號不符');
+    }
+    if (d.isCorrect !== (answer === normCorrect)) throw new Error('check批改結果不一致');
+    return normCorrect;
+  }
+
   function confirmLevel() {
     var activeQuiz = appState.quiz;
     if (!activeQuiz) return;
@@ -6316,9 +6331,7 @@ window.JH_FEATURE_FLAGS = Object.assign({
 
     apiGet('check', { question_id: q.id, qid: q.id, answer: answer }, getSessionSignal()).then(function (d) {
       if (!isActiveQuizSession(activeSid, activeQuiz, activeIdx)) return;
-      if (typeof d.isCorrect !== 'boolean') throw new Error('check 回傳格式不符');
-      var normCorrect = normalizeAnswerKey(d.correctAnswer, q.options);
-      if (!/^[ABCD]$/.test(normCorrect)) throw new Error('check 正解格式不符');
+      var normCorrect = validateCheckData(d, q, answer);
       if (isPostMode) {
         finishDeferred(normCorrect, d.explanation || '', d.formula || '');
       } else {
@@ -6336,7 +6349,9 @@ window.JH_FEATURE_FLAGS = Object.assign({
 
   // ---------- 精準批改引擎 gradeQuiz()（統一正規化、弱點統計與進度同步） ----------
   function gradeQuiz(quizState, serverData) {
-    var qs = (quizState && Array.isArray(quizState.questions)) ? quizState.questions.slice(0, 50) : [];
+    var allQs = (quizState && Array.isArray(quizState.questions)) ? quizState.questions : [];
+    var qs = allQs.slice(0, 50);
+    var overflowCount = Math.max(0, allQs.length - qs.length); // 超上限不靜默截斷結算，計入待確認
     var srvReviewMap = {};
     if (serverData && Array.isArray(serverData.review)) {
       serverData.review.forEach(function (item) {
@@ -6356,7 +6371,7 @@ window.JH_FEATURE_FLAGS = Object.assign({
     var wrongQuestions = [];
     var topicBuckets = {};
     var correctCount = 0;
-    var unknownCount = 0;
+    var unknownCount = overflowCount;
 
     qs.forEach(function (q, idx) {
       var qid = Guard.normalizeQuestionId(q && (q.id != null ? q.id : q.qid), 'Q-' + (idx + 1));
@@ -6371,10 +6386,11 @@ window.JH_FEATURE_FLAGS = Object.assign({
       // 不得當成永遠答錯寫入成績/錯題本（交卷前 check 補查亦以此為準）。
       var correctAnswer = /^[ABCD]$/.test(correctAnswerNorm) ? correctAnswerNorm : '';
       var isCorrect = null;
-      if (typeof srv.isCorrect === 'boolean') {
-        isCorrect = srv.isCorrect;
-      } else if (correctAnswer) {
+      if (correctAnswer) {
+        // 無偏差：有正解一律以「作答===正解」重算，不採信外部 isCorrect 旗標。
         isCorrect = (studentAnswer !== '' && studentAnswer === correctAnswer);
+      } else if (typeof srv.isCorrect === 'boolean') {
+        isCorrect = srv.isCorrect;
       } else if (r.status === 'passed') {
         isCorrect = true;
       } else if (r.status === 'retry') {
@@ -6439,7 +6455,7 @@ window.JH_FEATURE_FLAGS = Object.assign({
       }
     });
 
-    var totalCount = qs.length;
+    var totalCount = Math.max(qs.length, allQs.length);
     var accuracyRate = safePct(correctCount, totalCount);
     var wrongRate = safeWrongRate(wrongQuestions.length, totalCount);
     var passLine = Guard.toFiniteNumber(appState.homeState && appState.homeState.passScore, 80);
@@ -6536,30 +6552,49 @@ window.JH_FEATURE_FLAGS = Object.assign({
       showError('還有第 ' + (unansweredIdx + 1) + ' 題未作答，請點選答案後再交卷（已作答的題目都保留）。');
       return;
     }
+    var missingSeen = {};
     var missing = (qz.questions || []).filter(function (q) {
       var r = (qz.results && qz.results[q.id]) || {};
-      return !/^[ABCD]$/.test(normalizeAnswerKey(q.answer, q.options))
+      if (missingSeen[q.id]) return false; // 同題號只查一次，防重複請求互相干擾
+      var need = !/^[ABCD]$/.test(normalizeAnswerKey(q.answer, q.options))
         && !/^[ABCD]$/.test(normalizeAnswerKey(r.correctAnswer, q.options))
         && r.status !== 'passed' && r.status !== 'retry';
+      if (need) missingSeen[q.id] = true;
+      return need;
     });
+    if (missing.length > DEFENSE.maxAnswers) {
+      showError('題數異常（超過 ' + DEFENSE.maxAnswers + ' 題），已保留作答不結算，請通知管理員。');
+      return;
+    }
     if (!missing.length) { submitQuizSettled(); return; }
     // 非同步補查期間鎖定本卷：防連點重複 check，且暫停回首頁/另開新卷後
     // 舊 Promise 回來不得誤交新卷（submitQuizSettled 以 appState.quiz 為準）。
     var submitSid = appState.sessionId;
     qz.checkingAnswers = true;
     if (els['btn-action']) { els['btn-action'].disabled = true; els['btn-action'].textContent = '批改核對中…'; }
-    Promise.all(missing.map(function (q) {
-      var r = (qz.results && qz.results[q.id]) || {};
-      var ans = normalizeAnswerKey(r.answer, q.options);
-      return apiGet('check', { question_id: q.id, qid: q.id, answer: ans || 'A' }).then(function (d) {
-        if (typeof d.isCorrect !== 'boolean' || !d.correctAnswer) throw new Error('check回傳格式不符');
-        var normCorrect = normalizeAnswerKey(d.correctAnswer, q.options);
-        if (!/^[ABCD]$/.test(normCorrect)) throw new Error('check正解格式不符');
-        qz.results[q.id] = { answer: ans, timeMs: r.timeMs || 0, marked: ans !== normCorrect,
-          status: ans === normCorrect ? 'passed' : 'retry', correctAnswer: normCorrect,
-          explanation: d.explanation || '', formula: d.formula || '' };
-      });
-    })).then(function () {
+    // 管道暢通（2026-12-23）：平行查正解；單題暫時失敗只重試該題（有界兩輪），
+    // 已成功題目保留不重查，一題干擾不拖垮整卷、也不無限重試溢位。
+    function attemptCheck(list) {
+      return Promise.all(list.map(function (q) {
+        var r = (qz.results && qz.results[q.id]) || {};
+        var ans = normalizeAnswerKey(r.answer, q.options);
+        if (!/^[ABCD]$/.test(ans)) return Promise.resolve(q); // 未作答已在前面擋下；異常不送假答案
+        return apiGet('check', { question_id: q.id, qid: q.id, answer: ans }).then(function (d) {
+          var normCorrect = validateCheckData(d, q, ans);
+          qz.results[q.id] = { answer: ans, timeMs: r.timeMs || 0, marked: ans !== normCorrect,
+            status: ans === normCorrect ? 'passed' : 'retry', correctAnswer: normCorrect,
+            explanation: d.explanation || '', formula: d.formula || '' };
+          return null;
+        }).catch(function () { return q; });
+      })).then(function (res) { return res.filter(Boolean); });
+    }
+    attemptCheck(missing).then(function (failed1) {
+      if (!failed1.length) return [];
+      if (appState.quiz !== qz || appState.sessionId !== submitSid) return failed1;
+      return new Promise(function (resolve) { setTimeout(resolve, 800); })
+        .then(function () { return attemptCheck(failed1); });
+    }).then(function (failed) {
+      if (failed && failed.length) throw new Error('check補查未完成');
       qz.checkingAnswers = false;
       if (appState.quiz !== qz || appState.sessionId !== submitSid || appState.view !== 'quiz') return;
       saveDraft(true);
@@ -6607,6 +6642,11 @@ window.JH_FEATURE_FLAGS = Object.assign({
       });
 
       var graded = gradeQuiz(finishedQuiz, null);
+      // 無偏差結算門檻：待確認/題數對不起來絕不顯示成績、不寫紀錄、不回傳假分數。
+      if (!graded.totalCount || graded.gradingPending || graded.unknownCount > 0 ||
+          graded.correctCount + graded.wrongQuestions.length !== graded.totalCount) {
+        throw new Error('批改待確認，作答已保留，不以0分計算，請再按交卷');
+      }
       var currentTier = (finishedQuiz && TIER_META[finishedQuiz.tier]) ? finishedQuiz.tier : 'base';
       tierMeta = TIER_META[currentTier];
       var weekdaySubj = (finishedQuiz && finishedQuiz.weekdaySubject) || getTodayRotation().subject;
@@ -6677,7 +6717,7 @@ window.JH_FEATURE_FLAGS = Object.assign({
         wrongRetestCount: answers.filter(function (a) { return a.retestLabel === '錯題重測'; }).length,
         weakFillCount: answers.filter(function (a) { return a.retestLabel.indexOf('弱科補位') === 0; }).length,
         payloadVersion: '20261222.1',
-        assetVersion: '20261222.11',
+        assetVersion: '20261222.12',
         subjectStats: statsSnap.subjectStats,
         tierStats: statsSnap.tierStats,
         test: !!cfg.testMode
@@ -6922,8 +6962,8 @@ window.JH_FEATURE_FLAGS = Object.assign({
       : (Number(d.score) === 100 && Number(d.correctCount) === 5 && Number(d.totalCount) === 5);
 
     if (d.passed && !isPerfect100) {
-      launchConfetti();
-      MarioAudioEngine.play('stageClear');
+      try { launchConfetti(); } catch (eFx) {}
+      try { MarioAudioEngine.play('stageClear'); } catch (eFx2) {}
     }
     var total = d.total != null && isFinite(Number(d.total)) ? Number(d.total)
       : (d.totalScore != null && isFinite(Number(d.totalScore)) ? Number(d.totalScore) : '');
