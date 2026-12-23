@@ -8,7 +8,7 @@
 <meta http-equiv="Cache-Control" content="no-cache">
 <script>
 /* 強制更新守衛：遠端版號較新時自動帶版號參數重載，避開舊快取 */
-(function(){try{var cur='20261223.8';fetch('./version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r&&r.ok?r.json():null}).then(function(v){if(!v||!v.version)return;var a=String(v.version).split('.'),b=cur.split('.'),newer=false;for(var i=0;i<Math.max(a.length,b.length);i++){var x=parseInt(a[i],10)||0,y=parseInt(b[i],10)||0;if(x!==y){newer=x>y;break}}if(newer&&location.search.indexOf('v='+v.version)<0){location.replace(location.pathname+'?v='+encodeURIComponent(v.version))}}).catch(function(){})}catch(e){}})();
+(function(){try{var cur='20261223.9';fetch('./version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r&&r.ok?r.json():null}).then(function(v){if(!v||!v.version)return;var a=String(v.version).split('.'),b=cur.split('.'),newer=false;for(var i=0;i<Math.max(a.length,b.length);i++){var x=parseInt(a[i],10)||0,y=parseInt(b[i],10)||0;if(x!==y){newer=x>y;break}}if(newer&&location.search.indexOf('v='+v.version)<0){location.replace(location.pathname+'?v='+encodeURIComponent(v.version))}}).catch(function(){})}catch(e){}})();
 </script>
 <link rel="preconnect" href="https://script.google.com" crossorigin>
 <link rel="preconnect" href="https://script.googleusercontent.com" crossorigin>
@@ -1293,7 +1293,9 @@
 
   /* 5. 今日任務卡與按鈕（整體縮小約 10%，緊湊易點） */
   .task-card { padding: 10px 13px; }
-  .task-line { font-size: 14.5px; font-weight: 800; line-height: 1.4; margin: 0; }
+  .task-start-row { display: flex; align-items: center; gap: 10px; min-width: 0; }
+  .task-line { flex: 0 1 auto; min-width: 0; white-space: nowrap; font-size: clamp(13px, 3.8vw, 15.5px); font-weight: 800; line-height: 1.4; margin: 0; }
+  .task-start-row .big-btn { flex: 1 1 auto; min-width: 0; width: auto; margin-top: 0; white-space: nowrap; }
   .task-line .subject { color: var(--theme); }
   .task-stepper {
     display: flex;
@@ -1715,10 +1717,11 @@
     .quote-track span { font-size: 11.5px; }
     .map-legend { font-size: 10.5px; }
     .task-card { padding: 8px 11px; }
-    .task-line { font-size: 13.5px; }
+    .task-start-row { gap: 8px; }
+    .task-line { font-size: clamp(12.5px, 3.9vw, 14.5px); }
     .task-stepper { gap: 3px; margin-top: 3px; }
     .stepper-pill { font-size: 10.5px; padding: 1px 7px; }
-    .task-card .big-btn { min-height: 40px; font-size: 14.5px; padding: 8px 12px; margin-top: 6px; }
+    .task-card .big-btn { min-height: 40px; font-size: clamp(13px, 3.9vw, 14.5px); padding: 8px 10px; margin-top: 0; }
     .week-card { padding: 7px 10px; }
     .week-head { margin-bottom: 4px; }
     .week-head h2 { font-size: 13px; }
@@ -1909,9 +1912,11 @@
   <section class="hud-right" aria-label="闖關挑戰與解析操作區">
     <div id="view-home">
       <div class="card task-card">
-        <p class="task-line" id="task-line">載入中…</p>
+        <div class="task-start-row">
+          <p class="task-line" id="task-line">載入中…</p>
+          <button class="big-btn" id="btn-start" type="button">開始挑戰</button>
+        </div>
         <div class="task-stepper" id="task-note" aria-label="今日闖關進度"></div>
-        <button class="big-btn" id="btn-start" type="button">開始挑戰</button>
       </div>
       <div class="card week-card" id="week-card">
         <div class="week-head">
@@ -2017,7 +2022,7 @@ window.JH_FEATURE_FLAGS = Object.assign({
   autoUpdateNotice: true,
   idleDeferral: true,
   reviewMode: 'post',
-  assetVersion: '20261223.8'
+  assetVersion: '20261223.9'
 }, window.JH_FEATURE_FLAGS || {});
 </script>
 <script src="js/exam-sync-guard.js?v=20261222.1"></script>
@@ -2028,7 +2033,7 @@ window.JH_FEATURE_FLAGS = Object.assign({
 <script src="js/mario-clear-overlay.js?v=20261222.1" defer></script>
 <script src="js/epic-audio-controller.js?v=20261222.1" defer></script>
 <script src="js/epic-clear-overlay.js?v=20261222.1" defer></script>
-<script src="js/app-updater.js?v=20261223.8" defer></script>
+<script src="js/app-updater.js?v=20261223.9" defer></script>
 <script src="js/learning-resources.js?v=20261220.1" defer></script>
 <script src="js/battle-assets.js?v=20261220.2" defer></script>
 <script>
@@ -6034,7 +6039,7 @@ window.JH_FEATURE_FLAGS = Object.assign({
       fallbackTts();
     }
     try {
-      fetchWithTimeout('audio/' + encodeURIComponent(qid) + '.b64?v=20261223.8', null, API_TIMEOUT_MS)
+      fetchWithTimeout('audio/' + encodeURIComponent(qid) + '.b64?v=20261223.9', null, API_TIMEOUT_MS)
         .then(function (resp) { if (!resp.ok) throw new Error('AUDIO_HTTP_' + resp.status); return resp.text(); })
         .then(function (b64) {
           if (mySeq !== appState.speechSeq) return;
@@ -6879,7 +6884,7 @@ window.JH_FEATURE_FLAGS = Object.assign({
         wrongRetestCount: answers.filter(function (a) { return a.retestLabel === '錯題重測'; }).length,
         weakFillCount: answers.filter(function (a) { return a.retestLabel.indexOf('弱科補位') === 0; }).length,
         payloadVersion: '20261222.1',
-        assetVersion: '20261223.8',
+        assetVersion: '20261223.9',
         subjectStats: statsSnap.subjectStats,
         tierStats: statsSnap.tierStats,
         test: !!cfg.testMode
