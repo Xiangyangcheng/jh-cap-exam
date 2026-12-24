@@ -8,7 +8,7 @@
 <meta http-equiv="Cache-Control" content="no-cache">
 <script>
 /* 強制更新守衛：遠端版號較新時自動帶版號參數重載，避開舊快取 */
-(function(){try{var cur='20261224.2';fetch('./version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r&&r.ok?r.json():null}).then(function(v){if(!v||!v.version)return;var a=String(v.version).split('.'),b=cur.split('.'),newer=false;for(var i=0;i<Math.max(a.length,b.length);i++){var x=parseInt(a[i],10)||0,y=parseInt(b[i],10)||0;if(x!==y){newer=x>y;break}}if(newer&&location.search.indexOf('v='+v.version)<0){location.replace(location.pathname+'?v='+encodeURIComponent(v.version))}}).catch(function(){})}catch(e){}})();
+(function(){try{var cur='20261224.3';fetch('./version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r&&r.ok?r.json():null}).then(function(v){if(!v||!v.version)return;var a=String(v.version).split('.'),b=cur.split('.'),newer=false;for(var i=0;i<Math.max(a.length,b.length);i++){var x=parseInt(a[i],10)||0,y=parseInt(b[i],10)||0;if(x!==y){newer=x>y;break}}if(newer&&location.search.indexOf('v='+v.version)<0){location.replace(location.pathname+'?v='+encodeURIComponent(v.version))}}).catch(function(){})}catch(e){}})();
 </script>
 <link rel="preconnect" href="https://script.google.com" crossorigin>
 <link rel="preconnect" href="https://script.googleusercontent.com" crossorigin>
@@ -2049,7 +2049,7 @@ window.JH_FEATURE_FLAGS = Object.assign({
   autoUpdateNotice: true,
   idleDeferral: true,
   reviewMode: 'post',
-  assetVersion: '20261224.2'
+  assetVersion: '20261224.3'
 }, window.JH_FEATURE_FLAGS || {});
 </script>
 <script src="js/exam-sync-guard.js?v=20261222.1"></script>
@@ -2060,7 +2060,7 @@ window.JH_FEATURE_FLAGS = Object.assign({
 <script src="js/mario-clear-overlay.js?v=20261222.1" defer></script>
 <script src="js/epic-audio-controller.js?v=20261222.1" defer></script>
 <script src="js/epic-clear-overlay.js?v=20261222.1" defer></script>
-<script src="js/app-updater.js?v=20261224.2" defer></script>
+<script src="js/app-updater.js?v=20261224.3" defer></script>
 <script src="js/learning-resources.js?v=20261220.1" defer></script>
 <script src="js/battle-assets.js?v=20261220.2" defer></script>
 <script>
@@ -4500,6 +4500,26 @@ window.JH_FEATURE_FLAGS = Object.assign({
         });
       }
     }
+    // 封存輪替確認題：每日≤2題混入日卷，佔同難度額（簡中難各5不變），總數嚴格15。
+    var confirmIds = Array.isArray(opts.confirmIds) ? opts.confirmIds.slice(0, 2) : [];
+    if (confirmIds.length && picked.length === DAILY_QUESTION_COUNT) {
+      var poolById = {};
+      normalizeQuestionList(extraPool || []).forEach(function (q) { poolById[q.id] = q; });
+      var inPaper = {}; picked.forEach(function (q) { inPaper[q.id] = true; });
+      confirmIds.forEach(function (cid) {
+        var cq = poolById[cid];
+        if (!cq || inPaper[cid]) return;
+        var bucket = buckets[cq.difficulty] || [];
+        for (var bi = bucket.length - 1; bi >= 0; bi--) {
+          if (confirmIds.indexOf(bucket[bi].id) < 0) {
+            delete inPaper[bucket[bi].id];
+            picked[picked.indexOf(bucket[bi])] = cq;
+            bucket[bi] = cq; inPaper[cid] = true;
+            break;
+          }
+        }
+      });
+    }
     return shuffleDaily15(picked.slice(0, DAILY_QUESTION_COUNT), subjectFilter, buckets);
   }
   function shuffleDaily15(list, subjectFilter, buckets) {
@@ -4569,6 +4589,8 @@ window.JH_FEATURE_FLAGS = Object.assign({
 
   function normalizeQuestion(raw, idx) {
     if (!raw || typeof raw !== 'object') return null;
+    var rawStatus = trimStr(raw.status || raw['狀態']);
+    if (rawStatus === '封存' || rawStatus === '下架' || rawStatus === '待查核') return null; // 封存輪替：封存題不抽出（含靜態備援）
     var qText = Guard.safeSlice(trimStr(raw.question || raw.stem || raw['題目']), 2000);
     if (!qText) return null;
     var opts = {};
@@ -5438,6 +5460,9 @@ window.JH_FEATURE_FLAGS = Object.assign({
     // 週六錯題重測向 GAS 取最弱科題作補位池（錯題本題目由本地優先出題，不靠雲端池）；
     // 週日跨科維持原參數。mode 維持 daily 相容既有 GAS。
     var fetchSubject = rot0.mode === 'wrong_retest' ? getWeakestSubject() : (rot0.filterSubj || rot0.subject);
+    var confirmPromise = apiGet('confirmqueue', { subject: fetchSubject })
+      .then(function (d) { return Array.isArray(d.confirmIds) ? d.confirmIds : []; })
+      .catch(function () { return []; }); // 舊版GAS無此action：不阻擋出題
     appState.dailyPromise = apiGet('questions', {
       mode: 'daily', grade: cfg.grade, student: cfg.studentId,
       subject: fetchSubject, subjectCode: subjectCodeOf(fetchSubject),
@@ -5447,6 +5472,7 @@ window.JH_FEATURE_FLAGS = Object.assign({
       term: getTaipeiNow().dateStr < '2027-01-21' ? '115-1' : '115-2',
       semester: getTaipeiNow().dateStr < '2027-01-21' ? '八上' : '八下'
     })
+      .then(function (d) { return confirmPromise.then(function (confirmIds) { d._confirmIds = confirmIds; return d; }); })
       .then(function (d) {
         var normCloud = normalizeQuestionList(d.questions).filter(function (q) { return !isBuiltinQuestion(q); });
         var rot = getTodayRotation();
@@ -5458,7 +5484,7 @@ window.JH_FEATURE_FLAGS = Object.assign({
         d.localBuiltin = false;
         d.allQuestions = normCloud;
         // GAS可達：allowBuiltin不傳（預設禁止）。有同科JH才出題；無同科JH回空，不以G8/他科補位。
-        d.questions = buildDaily15Questions( rot.filterSubj, normCloud, { wrongRetest: rot.mode === 'wrong_retest', allowOutOfScope: rot.mode === 'cross_wrong' });
+        d.questions = buildDaily15Questions( rot.filterSubj, normCloud, { wrongRetest: rot.mode === 'wrong_retest', allowOutOfScope: rot.mode === 'cross_wrong', confirmIds: rot.mode === 'wrong_retest' ? [] : (d._confirmIds || []) });
         d.subjectMismatch = !!(rot.filterSubj && !hasSameSubjectCloudJh(normCloud, rot.filterSubj));
         transition('DAILY_CACHE_SET', { cache: { data: d, at: Date.now(), dateKey: getTaipeiNow().dateStr } });
         saveDailyStorage(d);
@@ -6130,7 +6156,7 @@ window.JH_FEATURE_FLAGS = Object.assign({
       fallbackTts();
     }
     try {
-      fetchWithTimeout('audio/' + encodeURIComponent(qid) + '.b64?v=20261224.2', null, API_TIMEOUT_MS)
+      fetchWithTimeout('audio/' + encodeURIComponent(qid) + '.b64?v=20261224.3', null, API_TIMEOUT_MS)
         .then(function (resp) { if (!resp.ok) throw new Error('AUDIO_HTTP_' + resp.status); return resp.text(); })
         .then(function (b64) {
           if (mySeq !== appState.speechSeq) return;
@@ -6980,7 +7006,7 @@ window.JH_FEATURE_FLAGS = Object.assign({
         wrongRetestCount: answers.filter(function (a) { return a.retestLabel === '錯題重測'; }).length,
         weakFillCount: answers.filter(function (a) { return a.retestLabel.indexOf('弱科補位') === 0; }).length,
         payloadVersion: '20261222.1',
-        assetVersion: '20261224.2',
+        assetVersion: '20261224.3',
         subjectStats: statsSnap.subjectStats,
         tierStats: statsSnap.tierStats,
         test: !!cfg.testMode
