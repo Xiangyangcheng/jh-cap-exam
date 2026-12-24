@@ -8,7 +8,7 @@
 <meta http-equiv="Cache-Control" content="no-cache">
 <script>
 /* 強制更新守衛：遠端版號較新時自動帶版號參數重載，避開舊快取 */
-(function(){try{var cur='20261223.11';fetch('./version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r&&r.ok?r.json():null}).then(function(v){if(!v||!v.version)return;var a=String(v.version).split('.'),b=cur.split('.'),newer=false;for(var i=0;i<Math.max(a.length,b.length);i++){var x=parseInt(a[i],10)||0,y=parseInt(b[i],10)||0;if(x!==y){newer=x>y;break}}if(newer&&location.search.indexOf('v='+v.version)<0){location.replace(location.pathname+'?v='+encodeURIComponent(v.version))}}).catch(function(){})}catch(e){}})();
+(function(){try{var cur='20261224.1';fetch('./version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r&&r.ok?r.json():null}).then(function(v){if(!v||!v.version)return;var a=String(v.version).split('.'),b=cur.split('.'),newer=false;for(var i=0;i<Math.max(a.length,b.length);i++){var x=parseInt(a[i],10)||0,y=parseInt(b[i],10)||0;if(x!==y){newer=x>y;break}}if(newer&&location.search.indexOf('v='+v.version)<0){location.replace(location.pathname+'?v='+encodeURIComponent(v.version))}}).catch(function(){})}catch(e){}})();
 </script>
 <link rel="preconnect" href="https://script.google.com" crossorigin>
 <link rel="preconnect" href="https://script.googleusercontent.com" crossorigin>
@@ -1446,6 +1446,9 @@
     color: #64748b;
     border: 3px solid transparent;
     box-shadow: 0 3px 0 rgba(15, 23, 42, .12);
+    font-family: inherit;
+    padding: 0;
+    cursor: pointer;
   }
   .level-node.current { background: #fff; color: var(--theme); border-color: var(--theme); box-shadow: 0 0 0 3px var(--theme-soft); animation: node-pulse 1.6s ease-in-out infinite; }
   .level-node.locked { background: #f1f5f9; color: #94a3b8; border: 3px dashed #cbd5e1; }
@@ -2046,7 +2049,7 @@ window.JH_FEATURE_FLAGS = Object.assign({
   autoUpdateNotice: true,
   idleDeferral: true,
   reviewMode: 'post',
-  assetVersion: '20261223.11'
+  assetVersion: '20261224.1'
 }, window.JH_FEATURE_FLAGS || {});
 </script>
 <script src="js/exam-sync-guard.js?v=20261222.1"></script>
@@ -2057,7 +2060,7 @@ window.JH_FEATURE_FLAGS = Object.assign({
 <script src="js/mario-clear-overlay.js?v=20261222.1" defer></script>
 <script src="js/epic-audio-controller.js?v=20261222.1" defer></script>
 <script src="js/epic-clear-overlay.js?v=20261222.1" defer></script>
-<script src="js/app-updater.js?v=20261223.11" defer></script>
+<script src="js/app-updater.js?v=20261224.1" defer></script>
 <script src="js/learning-resources.js?v=20261220.1" defer></script>
 <script src="js/battle-assets.js?v=20261220.2" defer></script>
 <script>
@@ -5726,6 +5729,43 @@ window.JH_FEATURE_FLAGS = Object.assign({
     return true;
   }
 
+  // 作答進度（2026-12-24）：未滿提醒與自動下一題一律以實際已答數為準，
+  // 不以「在最後一題」推定全答完（跳題/改答案時會誤報）。
+  function quizUnansweredIndices(qz) {
+    var out = [];
+    ((qz && qz.questions) || []).forEach(function (q, idx) {
+      var r = (qz.results && qz.results[q.id]) || {};
+      if (!/^[ABCD]$/.test(normalizeAnswerKey(r.answer, q.options))) out.push(idx);
+    });
+    return out;
+  }
+  function quizAnsweredCount(qz) {
+    var total = ((qz && qz.questions) || []).length;
+    return total - quizUnansweredIndices(qz).length;
+  }
+  function nextUnansweredIndex(qz, fromIdx) {
+    var un = quizUnansweredIndices(qz);
+    for (var i = 0; i < un.length; i++) if (un[i] > fromIdx) return un[i];
+    return un.length ? un[0] : -1;
+  }
+  function jumpToQuestion(idx) {
+    var qz = appState.quiz;
+    if (!qz || appState.isSubmitting || qz.checkingAnswers || qz.submitting ||
+        qz.phase === 'moving' || qz.phase === 'checking') return false;
+    if (idx < 0 || idx >= qz.questions.length || idx === qz.index) return false;
+    var target = qz.questions[idx];
+    var tr = (qz.results && qz.results[target.id]) || {};
+    // 即時核對已顯示正解的題不可改答案；交卷後核對（post）交卷前可改。
+    if (getReviewMode() === 'instant' && (tr.status === 'passed' || tr.status === 'retry')) {
+      showError('第 ' + (idx + 1) + ' 題已即時核對，不能再改答案。');
+      return false;
+    }
+    qz.index = idx;
+    qz.selected = '';
+    renderLevel();
+    saveDraft(true);
+    return true;
+  }
   function renderLevelNodes() {
     var qz = appState.quiz;
     if (!qz) return;
@@ -5741,14 +5781,18 @@ window.JH_FEATURE_FLAGS = Object.assign({
       var cls = 'level-node', mark = String(idx + 1), title = '第 ' + (idx + 1) + ' 關';
       if (r && r.status === 'passed') { cls += ' passed'; mark = '★'; title += '：已過關'; }
       else if (r && r.status === 'retry') { cls += ' retry'; mark = '↻'; title += '：待重測'; }
-      else if (r) { cls += ' done-neutral'; mark = '✓'; title += '：已作答'; }
+      else if (r) { cls += ' done-neutral'; mark = '✓'; title += '：已作答，點選可改答案'; }
       else if (idx === qz.index) { cls += ' current'; title += '：' + hero.name + '挑戰中'; }
-      else { cls += ' locked'; mark = '？'; title += '：待解鎖'; }
+      else { cls += ' locked'; mark = '？'; title += '：未作答，點選前往'; }
       if (isFlagged) { cls += ' flagged'; title += '（標記待查）'; }
-      html += '<span class="' + cls + '" title="' + esc(title) + '" aria-label="' + esc(title) + '">' + mark + '</span>';
+      if (idx === qz.index && cls.indexOf(' current') < 0) cls += ' current';
+      html += '<button type="button" class="' + cls + '" data-level-idx="' + idx + '" title="' + esc(title) + '" aria-label="' + esc(title) + '">' + mark + '</button>';
     });
     html += '</div>';
     els['level-nodes'].innerHTML = html;
+    Array.prototype.forEach.call(els['level-nodes'].querySelectorAll('[data-level-idx]'), function (btn) {
+      btn.onclick = function () { jumpToQuestion(Number(btn.getAttribute('data-level-idx'))); };
+    });
     updateFlagJumpButton();
     if (appState.homeState && els['map-card'] && els['map-card'].offsetParent !== null) {
       renderMap(appState.homeState, qz.index);
@@ -6086,7 +6130,7 @@ window.JH_FEATURE_FLAGS = Object.assign({
       fallbackTts();
     }
     try {
-      fetchWithTimeout('audio/' + encodeURIComponent(qid) + '.b64?v=20261223.11', null, API_TIMEOUT_MS)
+      fetchWithTimeout('audio/' + encodeURIComponent(qid) + '.b64?v=20261224.1', null, API_TIMEOUT_MS)
         .then(function (resp) { if (!resp.ok) throw new Error('AUDIO_HTTP_' + resp.status); return resp.text(); })
         .then(function (b64) {
           if (mySeq !== appState.speechSeq) return;
@@ -6213,7 +6257,6 @@ window.JH_FEATURE_FLAGS = Object.assign({
         // 點交卷才立即批改給成績（交卷前不顯示對錯/解析）。
         var activeSid = appState.sessionId;
         var activeIdx = qz.index;
-        var isLastQ = activeIdx >= qz.questions.length - 1;
         qz.phase = 'moving';
         lockOptions(null);
         var prevR = (qz.results && qz.results[q.id]) || {};
@@ -6228,17 +6271,21 @@ window.JH_FEATURE_FLAGS = Object.assign({
         };
         saveDraft(true);
         renderLevelNodes();
-        if (isLastQ) {
+        var totalQ = qz.questions.length;
+        var answeredNow = quizAnsweredCount(qz);
+        var nextIdx = nextUnansweredIndex(qz, activeIdx);
+        if (nextIdx < 0) {
           qz.phase = 'feedback';
-          showFeedback('neutral', '全部題目已作答完成', '<div>請點「交卷看成績」，系統立即批改給成績。</div>');
+          showFeedback('neutral', '全部 ' + totalQ + ' 題已作答完成（' + answeredNow + '/' + totalQ + '）',
+            '<div>請點「交卷看成績」，系統立即批改給成績；交卷前可點上方關卡改答案。</div>');
           return;
         }
         els['btn-action'].disabled = true;
-        els['btn-action'].textContent = '自動前往下一題…';
+        els['btn-action'].textContent = '自動前往第 ' + (nextIdx + 1) + ' 題…（已答 ' + answeredNow + '/' + totalQ + '）';
         var advTimer = setTimeout(function () {
           appState.movingTimer = null;
           if (!isActiveQuizSession(activeSid, qz, activeIdx)) return;
-          qz.index += 1;
+          qz.index = nextIdx;
           qz.selected = '';
           saveDraft(true);
           renderLevel();
@@ -6334,13 +6381,16 @@ window.JH_FEATURE_FLAGS = Object.assign({
     if (getReviewMode() === 'instant') {
       els['btn-action'].disabled = !qz.selected;
       els['btn-action'].textContent = '確認挑戰';
-    } else if (qz.index >= qz.questions.length - 1 && qz.selected) {
+    } else if (qz.selected && quizAnsweredCount(qz) >= qz.questions.length) {
       els['btn-action'].disabled = false;
-      els['btn-action'].textContent = '交卷看成績';
+      els['btn-action'].textContent = '交卷看成績（已答 ' + qz.questions.length + '/' + qz.questions.length + '）';
+    } else if (qz.selected) {
+      // 回到已答題改答案/查看：不改也可直接前往下一未答題。
+      els['btn-action'].disabled = false;
+      els['btn-action'].textContent = '前往未作答題（已答 ' + quizAnsweredCount(qz) + '/' + qz.questions.length + '）';
     } else {
       els['btn-action'].disabled = true;
-      els['btn-action'].textContent = (qz.index >= qz.questions.length - 1)
-        ? '點選答案後交卷' : '點選答案自動下一題';
+      els['btn-action'].textContent = '點選答案自動下一題（已答 ' + quizAnsweredCount(qz) + '/' + qz.questions.length + '）';
     }
     if (getReviewMode() === 'instant' && prevRes && (prevRes.status === 'passed' || prevRes.status === 'retry' || prevRes.status === 'neutral')) {
       qz.phase = 'feedback';
@@ -6396,9 +6446,9 @@ window.JH_FEATURE_FLAGS = Object.assign({
     var qz = appState.quiz;
     els['feedback-box'].className = 'feedback ' + kind;
     els['feedback-box'].innerHTML = '<div class="fb-title">' + esc(title) + '</div>' + bodyHtml;
-    var isLast = qz ? (qz.index === qz.questions.length - 1) : true;
+    var complete = qz ? (quizAnsweredCount(qz) >= qz.questions.length) : true;
     els['btn-action'].disabled = false;
-    els['btn-action'].textContent = isLast ? '交卷看成績' : '下一關';
+    els['btn-action'].textContent = complete ? '交卷看成績' : '前往未作答題';
     els['feedback-box'].scrollIntoView({ block: 'nearest' });
   }
   function hopHero() {
@@ -6751,18 +6801,17 @@ window.JH_FEATURE_FLAGS = Object.assign({
     }
     // 五題點完才交卷：標記跳轉/草稿還原跳過未答題時不得直接交卷計錯，
     // 跳回第一題未答並保留全部作答。
-    var unansweredIdx = -1;
-    (qz.questions || []).forEach(function (q, idx) {
-      if (unansweredIdx >= 0) return;
-      var r0 = (qz.results && qz.results[q.id]) || {};
-      if (!/^[ABCD]$/.test(normalizeAnswerKey(r0.answer, q.options))) unansweredIdx = idx;
-    });
+    var unansweredList = quizUnansweredIndices(qz);
+    var unansweredIdx = unansweredList.length ? unansweredList[0] : -1;
     if (unansweredIdx >= 0) {
+      var totalSubmit = (qz.questions || []).length;
       qz.index = unansweredIdx;
       qz.selected = '';
       renderLevel();
       saveDraft(true);
-      showError('還有第 ' + (unansweredIdx + 1) + ' 題未作答，請點選答案後再交卷（已作答的題目都保留）。');
+      showError('還沒答完：已答 ' + (totalSubmit - unansweredList.length) + '/' + totalSubmit +
+        ' 題，還有 ' + unansweredList.length + ' 題未作答，先到第 ' + (unansweredIdx + 1) +
+        ' 題作答後再交卷（已作答都保留，可點上方關卡改答案）。');
       return;
     }
     var missingSeen = {};
@@ -6931,7 +6980,7 @@ window.JH_FEATURE_FLAGS = Object.assign({
         wrongRetestCount: answers.filter(function (a) { return a.retestLabel === '錯題重測'; }).length,
         weakFillCount: answers.filter(function (a) { return a.retestLabel.indexOf('弱科補位') === 0; }).length,
         payloadVersion: '20261222.1',
-        assetVersion: '20261223.11',
+        assetVersion: '20261224.1',
         subjectStats: statsSnap.subjectStats,
         tierStats: statsSnap.tierStats,
         test: !!cfg.testMode
@@ -6985,10 +7034,17 @@ window.JH_FEATURE_FLAGS = Object.assign({
     if (!qz || appState.isSubmitting) return;
     if (qz.phase === 'answer') {
       if (getReviewMode() === 'instant') { confirmLevel(); return; }
-      if (qz.index >= qz.questions.length - 1 && qz.selected) { submitQuiz(); }
+      if (qz.selected && quizAnsweredCount(qz) >= qz.questions.length) { submitQuiz(); return; }
+      if (qz.selected) {
+        var nxt = nextUnansweredIndex(qz, qz.index);
+        if (nxt >= 0) jumpToQuestion(nxt);
+      }
       return;
     }
     if (qz.phase === 'feedback') {
+      if (quizAnsweredCount(qz) >= qz.questions.length) { submitQuiz(); return; }
+      var nxtFb = nextUnansweredIndex(qz, qz.index);
+      if (nxtFb >= 0 && nxtFb !== qz.index + 1) { jumpToQuestion(nxtFb); return; }
       if (qz.index < qz.questions.length - 1) {
         var heroEl = document.getElementById('level-hero');
         var n = qz.questions.length;
@@ -7829,6 +7885,10 @@ window.JH_FEATURE_FLAGS = Object.assign({
     dailyRotation: DAILY_ROTATION,
     weekdaySubject: WEEKDAY_SUBJECT,
     submitQuiz: submitQuiz,
+    quizAnsweredCount: quizAnsweredCount,
+    quizUnansweredIndices: quizUnansweredIndices,
+    nextUnansweredIndex: nextUnansweredIndex,
+    jumpToQuestion: jumpToQuestion,
     startQuiz: startQuiz,
     notifyBackend: notifyBackend,
     loadStats: loadStats,
