@@ -8,7 +8,7 @@
 <meta http-equiv="Cache-Control" content="no-cache">
 <script>
 /* 強制更新守衛：遠端版號較新時自動帶版號參數重載，避開舊快取 */
-(function(){try{var cur='20261224.1';fetch('./version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r&&r.ok?r.json():null}).then(function(v){if(!v||!v.version)return;var a=String(v.version).split('.'),b=cur.split('.'),newer=false;for(var i=0;i<Math.max(a.length,b.length);i++){var x=parseInt(a[i],10)||0,y=parseInt(b[i],10)||0;if(x!==y){newer=x>y;break}}if(newer&&location.search.indexOf('v='+v.version)<0){location.replace(location.pathname+'?v='+encodeURIComponent(v.version))}}).catch(function(){})}catch(e){}})();
+(function(){try{var cur='20261224.2';fetch('./version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r&&r.ok?r.json():null}).then(function(v){if(!v||!v.version)return;var a=String(v.version).split('.'),b=cur.split('.'),newer=false;for(var i=0;i<Math.max(a.length,b.length);i++){var x=parseInt(a[i],10)||0,y=parseInt(b[i],10)||0;if(x!==y){newer=x>y;break}}if(newer&&location.search.indexOf('v='+v.version)<0){location.replace(location.pathname+'?v='+encodeURIComponent(v.version))}}).catch(function(){})}catch(e){}})();
 </script>
 <link rel="preconnect" href="https://script.google.com" crossorigin>
 <link rel="preconnect" href="https://script.googleusercontent.com" crossorigin>
@@ -2049,7 +2049,7 @@ window.JH_FEATURE_FLAGS = Object.assign({
   autoUpdateNotice: true,
   idleDeferral: true,
   reviewMode: 'post',
-  assetVersion: '20261224.1'
+  assetVersion: '20261224.2'
 }, window.JH_FEATURE_FLAGS || {});
 </script>
 <script src="js/exam-sync-guard.js?v=20261222.1"></script>
@@ -2060,7 +2060,7 @@ window.JH_FEATURE_FLAGS = Object.assign({
 <script src="js/mario-clear-overlay.js?v=20261222.1" defer></script>
 <script src="js/epic-audio-controller.js?v=20261222.1" defer></script>
 <script src="js/epic-clear-overlay.js?v=20261222.1" defer></script>
-<script src="js/app-updater.js?v=20261224.1" defer></script>
+<script src="js/app-updater.js?v=20261224.2" defer></script>
 <script src="js/learning-resources.js?v=20261220.1" defer></script>
 <script src="js/battle-assets.js?v=20261220.2" defer></script>
 <script>
@@ -6130,7 +6130,7 @@ window.JH_FEATURE_FLAGS = Object.assign({
       fallbackTts();
     }
     try {
-      fetchWithTimeout('audio/' + encodeURIComponent(qid) + '.b64?v=20261224.1', null, API_TIMEOUT_MS)
+      fetchWithTimeout('audio/' + encodeURIComponent(qid) + '.b64?v=20261224.2', null, API_TIMEOUT_MS)
         .then(function (resp) { if (!resp.ok) throw new Error('AUDIO_HTTP_' + resp.status); return resp.text(); })
         .then(function (b64) {
           if (mySeq !== appState.speechSeq) return;
@@ -6810,8 +6810,8 @@ window.JH_FEATURE_FLAGS = Object.assign({
       renderLevel();
       saveDraft(true);
       showError('還沒答完：已答 ' + (totalSubmit - unansweredList.length) + '/' + totalSubmit +
-        ' 題，還有 ' + unansweredList.length + ' 題未作答，先到第 ' + (unansweredIdx + 1) +
-        ' 題作答後再交卷（已作答都保留，可點上方關卡改答案）。');
+        ' 題，尚差 ' + unansweredList.length + ' 題，請繼續作答。已跳到第一未答第 ' + (unansweredIdx + 1) +
+        ' 題，作答後再交卷（已作答都保留，可點上方關卡改答案）。');
       return;
     }
     var missingSeen = {};
@@ -6980,7 +6980,7 @@ window.JH_FEATURE_FLAGS = Object.assign({
         wrongRetestCount: answers.filter(function (a) { return a.retestLabel === '錯題重測'; }).length,
         weakFillCount: answers.filter(function (a) { return a.retestLabel.indexOf('弱科補位') === 0; }).length,
         payloadVersion: '20261222.1',
-        assetVersion: '20261224.1',
+        assetVersion: '20261224.2',
         subjectStats: statsSnap.subjectStats,
         tierStats: statsSnap.tierStats,
         test: !!cfg.testMode
