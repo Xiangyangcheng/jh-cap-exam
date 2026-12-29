@@ -8,7 +8,7 @@
 <meta http-equiv="Cache-Control" content="no-cache">
 <script>
 /* 強制更新守衛：遠端版號較新時自動帶版號參數重載，避開舊快取 */
-(function(){try{var cur='20261224.3';fetch('./version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r&&r.ok?r.json():null}).then(function(v){if(!v||!v.version)return;var a=String(v.version).split('.'),b=cur.split('.'),newer=false;for(var i=0;i<Math.max(a.length,b.length);i++){var x=parseInt(a[i],10)||0,y=parseInt(b[i],10)||0;if(x!==y){newer=x>y;break}}if(newer&&location.search.indexOf('v='+v.version)<0){location.replace(location.pathname+'?v='+encodeURIComponent(v.version))}}).catch(function(){})}catch(e){}})();
+(function(){try{var cur='20261229.2';fetch('./version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r&&r.ok?r.json():null}).then(function(v){if(!v||!v.version)return;var a=String(v.version).split('.'),b=cur.split('.'),newer=false;for(var i=0;i<Math.max(a.length,b.length);i++){var x=parseInt(a[i],10)||0,y=parseInt(b[i],10)||0;if(x!==y){newer=x>y;break}}if(newer&&location.search.indexOf('v='+v.version)<0){location.replace(location.pathname+'?v='+encodeURIComponent(v.version))}}).catch(function(){})}catch(e){}})();
 </script>
 <link rel="preconnect" href="https://script.google.com" crossorigin>
 <link rel="preconnect" href="https://script.googleusercontent.com" crossorigin>
@@ -2049,7 +2049,7 @@ window.JH_FEATURE_FLAGS = Object.assign({
   autoUpdateNotice: true,
   idleDeferral: true,
   reviewMode: 'post',
-  assetVersion: '20261224.3'
+  assetVersion: '20261229.2'
 }, window.JH_FEATURE_FLAGS || {});
 </script>
 <script src="js/exam-sync-guard.js?v=20261222.1"></script>
@@ -2060,7 +2060,7 @@ window.JH_FEATURE_FLAGS = Object.assign({
 <script src="js/mario-clear-overlay.js?v=20261222.1" defer></script>
 <script src="js/epic-audio-controller.js?v=20261222.1" defer></script>
 <script src="js/epic-clear-overlay.js?v=20261222.1" defer></script>
-<script src="js/app-updater.js?v=20261224.3" defer></script>
+<script src="js/app-updater.js?v=20261229.2" defer></script>
 <script src="js/learning-resources.js?v=20261220.1" defer></script>
 <script src="js/battle-assets.js?v=20261220.2" defer></script>
 <script>
@@ -2195,7 +2195,7 @@ window.JH_FEATURE_FLAGS = Object.assign({
   }
 
   // 2026-12-29 使用者定立即生效：週一二國文、週三四社會（非歷史）、週五六歷史、週日跨科錯題重測；
-  // 英文/數學/自然暫停。歷史題在社會池以章節區分（中國史/晚清/世界史/歷史），社會日排除歷史章節。
+  // 英文/數學/自然暫停。歷史題在社會池以章節區分（中國史/晚清/世界史/歷史/台灣史/宋元明清/商周至隋唐/近代台灣），社會日排除歷史章節。
   // 命題以康軒出版資料為主、瑞祥高中附設國中部公告為準（既有題庫生活情境+費曼解題，不捏造新題）。
   var DAILY_ROTATION = {
     0: { subject: '跨科錯題重測', short: '錯題', mode: 'wrong_retest', filterSubj: '' },
@@ -2206,7 +2206,7 @@ window.JH_FEATURE_FLAGS = Object.assign({
     5: { subject: '歷史', short: '史', mode: 'daily', filterSubj: '社會', poolFilter: 'history' },
     6: { subject: '歷史', short: '史', mode: 'daily', filterSubj: '社會', poolFilter: 'history' }
   };
-  function isHistoryTopic(topic) { return /中國史|晚清|世界史|歷史/.test(String(topic || '')); }
+  function isHistoryTopic(topic) { return /中國史|晚清|世界史|歷史|台灣史|宋元明清|商周至隋唐|近代台灣/.test(String(topic || '')); }
   function applyPoolFilter(list, poolFilter) {
     if (!poolFilter) return list;
     return (list || []).filter(function (q) {
@@ -2896,7 +2896,7 @@ window.JH_FEATURE_FLAGS = Object.assign({
     var resolvedFilter = rot.filterSubj;
     var displaySubject = rot.subject;
     if (wd === 0 && rot.mode === 'wrong_retest') {
-      // 週六錯題重測（2026-12-22 使用者定）：本地錯題本跨科優先，不足才以最弱科補位並標示。
+      // 週日錯題重測（2026-12-22 使用者定）：本地錯題本跨科優先，不足才以最弱科補位並標示。
       // filterSubj 保持 ''（跨科）；最弱科僅供補位與向 GAS 取補位池，見 buildTierQuestions/fetchDaily。
       var wrongCntSat = 0;
       try {
@@ -4217,7 +4217,7 @@ window.JH_FEATURE_FLAGS = Object.assign({
   // 下學期（2027-02-11 起）八下為現行冊次，八上保留複習。
   // 2027-06-30 休業式後範圍未公告，不再過濾（不捏造國三範圍）。
   // 錯題重測／跨科錯題總檢不套用（過去錯題本來就該重測，呼叫端以
-  // opts.allowOutOfScope 放行；週六本地錯題亦不受此過濾）。
+  // opts.allowOutOfScope 放行；週日本地錯題亦不受此過濾）。
   var BUILTIN_NEXT_TERM_TOPICS = { '數列與級數': 1, '化學反應與莫耳概念': 1 };
   function questionTermPrefix(q) {
     var topic = trimStr(q && (q.topic || q.chapter));
@@ -4363,14 +4363,14 @@ window.JH_FEATURE_FLAGS = Object.assign({
       .map(function (q) { q.source = isCloudJhQuestion(q) ? 'cloud' : (q.source || 'cloud'); return q; });
     var useBuiltin = allowBuiltin && !hasSameSubjectCloudJh(cloudPool, subjectFilter);
     // 內建題庫為全域快取物件：必須複製再標 source/retestLabel，
-    // 否則週六「弱科補位」標籤會殘留在快取、平日出同一題也誤標並誤計 payload。
+    // 否則週日「弱科補位」標籤會殘留在快取、平日出同一題也誤標並誤計 payload。
     var combined = useBuiltin
       ? getNormalizedBuiltinBank().map(function (q) {
           return Object.assign({}, q, { source: 'builtin', options: Object.assign({}, q.options) });
         })
       : cloudPool;
     // 學期冊次過濾：日常／層次只出目前學期範圍；跨科錯題總檢放行。
-    // 週六錯題重測的本地錯題在下方獨立組卷，不受此過濾；弱科補位池仍過濾。
+    // 週日錯題重測的本地錯題在下方獨立組卷，不受此過濾；弱科補位池仍過濾。
     if (!(opts && opts.allowOutOfScope === true)) {
       combined = scopeFilterPool(combined, tp.dateStr);
     }
@@ -4394,7 +4394,7 @@ window.JH_FEATURE_FLAGS = Object.assign({
       }
     }
 
-    // 週六錯題重測：本地錯題本（完整題目/選項/正解）跨科優先出題，
+    // 週日錯題重測：本地錯題本（完整題目/選項/正解）跨科優先出題，
     // 不受雲端池是否含該題限制；不足 5 題才以最弱科題補位，補位題逐題標示。
     if (opts && opts.wrongRetest === true) {
       var retestPicked = [];
@@ -5467,7 +5467,7 @@ window.JH_FEATURE_FLAGS = Object.assign({
     var rot0 = getTodayRotation();
     // 附上考生頁排程科目（週一國文…週五社會）供GAS對齊；舊版GAS忽略未知參數亦無害。
     // 回傳subject僅作診斷（gasSubject），選題科目恆以考生頁排程為準，不被GAS排程覆蓋。
-    // 週六錯題重測向 GAS 取最弱科題作補位池（錯題本題目由本地優先出題，不靠雲端池）；
+    // 週日錯題重測向 GAS 取最弱科題作補位池（錯題本題目由本地優先出題，不靠雲端池）；
     // 週日跨科維持原參數。mode 維持 daily 相容既有 GAS。
     var fetchSubject = rot0.mode === 'wrong_retest' ? getWeakestSubject() : (rot0.filterSubj || rot0.subject);
     var confirmPromise = apiGet('confirmqueue', { subject: fetchSubject })
@@ -6166,7 +6166,7 @@ window.JH_FEATURE_FLAGS = Object.assign({
       fallbackTts();
     }
     try {
-      fetchWithTimeout('audio/' + encodeURIComponent(qid) + '.b64?v=20261224.3', null, API_TIMEOUT_MS)
+      fetchWithTimeout('audio/' + encodeURIComponent(qid) + '.b64?v=20261229.2', null, API_TIMEOUT_MS)
         .then(function (resp) { if (!resp.ok) throw new Error('AUDIO_HTTP_' + resp.status); return resp.text(); })
         .then(function (b64) {
           if (mySeq !== appState.speechSeq) return;
@@ -6960,7 +6960,7 @@ window.JH_FEATURE_FLAGS = Object.assign({
         els['result-meta'].textContent = '⏳ 同步中…請勿關閉頁面・' + tierMeta.label + '・編號：' + submissionId;
       }
 
-      // 步驟 3 紀錄：成績、統計與錯題解析寫入本地（歸屬開題日 quizDateStr；錯題供星期六重測）
+      // 步驟 3 紀錄：成績、統計與錯題解析寫入本地（歸屬開題日 quizDateStr；錯題供星期日重測）
       if (!finishedQuiz.saved) {
         finishedQuiz.saved = true;
         saveCompletion({
@@ -7015,8 +7015,8 @@ window.JH_FEATURE_FLAGS = Object.assign({
         answers: answers,
         wrongRetestCount: answers.filter(function (a) { return a.retestLabel === '錯題重測'; }).length,
         weakFillCount: answers.filter(function (a) { return a.retestLabel.indexOf('弱科補位') === 0; }).length,
-        payloadVersion: '20261222.1',
-        assetVersion: '20261224.3',
+        payloadVersion: '20261229.2',
+        assetVersion: '20261229.2',
         subjectStats: statsSnap.subjectStats,
         tierStats: statsSnap.tierStats,
         test: !!cfg.testMode
@@ -7162,7 +7162,7 @@ window.JH_FEATURE_FLAGS = Object.assign({
       groupCounts[gk] = (groupCounts[gk] || 0) + 1;
     });
     var html = '<p style="margin:0 0 8px;font-weight:800;color:#b42318">未滿分：共 ' + wrong.length +
-      ' 題錯題，解析全部立即顯示如下（錯題已紀錄，星期六錯題重測再出題）。</p>' +
+      ' 題錯題，解析全部立即顯示如下（錯題已紀錄，星期日錯題重測再出題）。</p>' +
       '<div class="wrong-summary-chips">';
     Object.keys(groupCounts).forEach(function (gk) {
       html += '<span class="wrong-chip">🎯 ' + esc(gk) + '（錯 ' + groupCounts[gk] + ' 題）</span>';
