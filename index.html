@@ -4566,26 +4566,7 @@ window.JH_FEATURE_FLAGS = Object.assign({
         });
       }
     }
-    // 封存輪替確認題：每日≤2題混入日卷，佔同難度額（簡中難各5不變），總數嚴格15。
-    var confirmIds = Array.isArray(opts.confirmIds) ? opts.confirmIds.slice(0, 2) : [];
-    if (confirmIds.length && picked.length === DAILY_QUESTION_COUNT) {
-      var poolById = {};
-      applyPoolFilter(normalizeQuestionList(extraPool || []), opts.poolFilter).forEach(function (q) { poolById[q.id] = q; });
-      var inPaper = {}; picked.forEach(function (q) { inPaper[q.id] = true; });
-      confirmIds.forEach(function (cid) {
-        var cq = poolById[cid];
-        if (!cq || inPaper[cid]) return;
-        var bucket = buckets[cq.difficulty] || [];
-        for (var bi = bucket.length - 1; bi >= 0; bi--) {
-          if (confirmIds.indexOf(bucket[bi].id) < 0) {
-            delete inPaper[bucket[bi].id];
-            picked[picked.indexOf(bucket[bi])] = cq;
-            bucket[bi] = cq; inPaper[cid] = true;
-            break;
-          }
-        }
-      });
-    }
+    // 封存輪替已廢止（2026-12-29）：確認題永不混入日卷。
     return shuffleDaily15(picked.slice(0, DAILY_QUESTION_COUNT), subjectFilter, buckets);
   }
   function shuffleDaily15(list, subjectFilter, buckets) {
@@ -4673,7 +4654,7 @@ window.JH_FEATURE_FLAGS = Object.assign({
   function normalizeQuestion(raw, idx) {
     if (!raw || typeof raw !== 'object') return null;
     var rawStatus = trimStr(raw.status || raw['狀態']);
-    if (rawStatus === '封存' || rawStatus === '下架' || rawStatus === '待查核') return null; // 封存輪替：封存題不抽出（含靜態備援）
+    if (rawStatus === '封存' || rawStatus === '下架' || rawStatus === '待查核' || rawStatus === '刪除') return null; // 答對刪除/封存題永不抽
     var qText = Guard.safeSlice(trimStr(raw.question || raw.stem || raw['題目']), 2000);
     if (!qText) return null;
     var opts = {};
@@ -4723,6 +4704,8 @@ window.JH_FEATURE_FLAGS = Object.assign({
       audioText: isListening ? Guard.safeSlice(transcriptNorm, 4000) : '',
       transcript: isListening ? Guard.safeSlice(transcriptNorm, 4000) : '',
       // P0同步：題目來源標記。G8內建題恆為builtin；JH雲端題為cloud；其餘保留上游標記
+      _optMap: (raw._optMap && ['A','B','C','D'].every(function (k) { return /^[ABCD]$/.test(raw._optMap[k] || ''); })
+        && new Set(['A','B','C','D'].map(function (k) { return raw._optMap[k]; })).size === 4) ? raw._optMap : undefined,
       source: /^G8-/.test(qidNorm) ? 'builtin'
         : (/^JH-/.test(qidNorm) ? 'cloud'
           : (raw.source === 'builtin' || raw.source === 'cloud' ? raw.source : ''))
@@ -5504,7 +5487,9 @@ window.JH_FEATURE_FLAGS = Object.assign({
     }).then(function (d) {
       if (!d || d.ok === false) {
         var apiErr = new Error((d && d.error) || '後台回傳異常');
-        apiErr.code = 'BACKEND_REJECTED'; // GAS可達但拒絕（token/參數等），不等於不可達
+        apiErr.code = (d && d.code) || 'BACKEND_REJECTED'; // insufficient_questions 須嚴格擋下
+        apiErr.remaining = d && d.remaining;
+        apiErr.backendRejected = true;
         throw apiErr;
       }
       return d;
@@ -5526,7 +5511,7 @@ window.JH_FEATURE_FLAGS = Object.assign({
   function isGasUnreachableError(err) {
     if (typeof navigator !== 'undefined' && navigator.onLine === false) return true;
     if (!err) return false;
-    if (err.code === 'BACKEND_REJECTED' || err.code === 'NON_JSON_RESPONSE') return false;
+    if (err.backendRejected || err.code === 'BACKEND_REJECTED' || err.code === 'NON_JSON_RESPONSE') return false;
     if (typeof err.httpStatus === 'number') return err.httpStatus >= 500;
     var msg = String(err.message || err || '');
     if (/^HTTP_(5\d\d)$/.test(msg)) return true;
@@ -5538,86 +5523,98 @@ window.JH_FEATURE_FLAGS = Object.assign({
   function fetchDaily() {
     if (appState.dailyPromise) return appState.dailyPromise;
     var rot0 = getTodayRotation();
-    // 附上考生頁排程科目（週一國文…週五社會）供GAS對齊；舊版GAS忽略未知參數亦無害。
-    // 回傳subject僅作診斷（gasSubject），選題科目恆以考生頁排程為準，不被GAS排程覆蓋。
-    // 週日錯題重測向 GAS 取最弱科題作補位池（錯題本題目由本地優先出題，不靠雲端池）；
-    // 週日跨科維持原參數。mode 維持 daily 相容既有 GAS。
     var fetchSubject = rot0.mode === 'wrong_retest' ? getWeakestSubject() : (rot0.filterSubj || rot0.subject);
-    var confirmPromise = apiGet('confirmqueue', { subject: fetchSubject })
-      .then(function (d) { return Array.isArray(d.confirmIds) ? d.confirmIds : []; })
-      .catch(function () { return []; }); // 舊版GAS無此action：不阻擋出題
-    appState.dailyPromise = apiGet('questions', {
+    var term = getTaipeiNow().dateStr < '2027-01-21' ? '115-1' : '115-2';
+    // B 後端權威選題（2026-12-29）：startquiz 回嚴格15簡中難各5、已去重複/答對刪除/選項洗牌；
+    // insufficient_questions 嚴格擋下不補舊題；僅舊GAS不識action時 fallback 前端選題（.4止血邏輯）。
+    appState.dailyPromise = apiGet('startquiz', {
+      mode: rot0.mode === 'wrong_retest' ? 'wrong_retest' : 'daily',
+      subject: fetchSubject, poolFilter: rot0.poolFilter || '',
+      term: term, date: getTaipeiNow().dateStr, student: cfg.studentId
+    }).then(function (d) {
+      var qs = normalizeQuestionList(d.questions).filter(function (q) { return !isBuiltinQuestion(q); });
+      var rot = getTodayRotation();
+      if (qs.length !== DAILY_QUESTION_COUNT) {
+        var e = new Error('insufficient_questions'); e.code = 'insufficient_questions'; throw e;
+      }
+      transition('CLOUD_POOL_SET', { pool: qs, gasReachable: true, source: 'cloud' });
+      var pack = { ok: true, mode: rot.mode, subject: rot.subject, source: 'cloud',
+        localBuiltin: false, questions: qs, allQuestions: qs, backendPaper: true,
+        remaining: d.remaining || null };
+      transition('DAILY_CACHE_SET', { cache: { data: pack, at: Date.now(), dateKey: getTaipeiNow().dateStr } });
+      saveDailyStorage(pack);
+      setSyncPill('☁️ 後端選題已同步（15題）', false);
+      return pack;
+    }).catch(function (err) {
+      if (err && err.code === 'insufficient_questions') {
+        var rotI = getTodayRotation();
+        setSyncPill('⚠️ 今日可用新題不足15題，不以舊題補位', true);
+        return { ok: true, mode: rotI.mode, subject: rotI.subject, source: 'cloud',
+          localBuiltin: false, questions: [], insufficient: true,
+          remaining: err.remaining || null };
+      }
+      return fetchDailyFallback_(err);
+    }).then(function (d) { appState.dailyPromise = null; return d; },
+      function (err) { appState.dailyPromise = null; throw err; });
+    return appState.dailyPromise;
+  }
+  function fetchDailyFallback_(startErr) {
+    var rot0 = getTodayRotation();
+    var fetchSubject = rot0.mode === 'wrong_retest' ? getWeakestSubject() : (rot0.filterSubj || rot0.subject);
+    return apiGet('questions', {
       mode: 'daily', grade: cfg.grade, student: cfg.studentId,
       subject: fetchSubject, subjectCode: subjectCodeOf(fetchSubject),
       weekday: rot0.weekday,
-      // 冊次過濾（2026-12-23）：115-1 期末前只出八上；寒假起 115-2 放行八下預習。
-      // 舊版 GAS 忽略未知參數，前端 scopeFilterPool 仍作第二層白名單防呆。
       term: getTaipeiNow().dateStr < '2027-01-21' ? '115-1' : '115-2',
       semester: getTaipeiNow().dateStr < '2027-01-21' ? '八上' : '八下'
-    })
-      .then(function (d) { return confirmPromise.then(function (confirmIds) { d._confirmIds = confirmIds; return d; }); })
-      .then(function (d) {
+    }).then(function (d) {
         var normCloud = normalizeQuestionList(d.questions).filter(function (q) { return !isBuiltinQuestion(q); });
         var rot = getTodayRotation();
-        var gasSubject = trimStr(d.subject || '');
         transition('CLOUD_POOL_SET', { pool: normCloud, gasReachable: true, source: 'cloud' });
-        d.gasSubject = gasSubject;
+        d.gasSubject = trimStr(d.subject || '');
         d.subject = rot.subject;
         d.source = 'cloud';
         d.localBuiltin = false;
         d.allQuestions = normCloud;
-        // GAS可達：allowBuiltin不傳（預設禁止）。有同科JH才出題；無同科JH回空，不以G8/他科補位。
-        d.questions = buildDaily15Questions( rot.filterSubj, normCloud, { wrongRetest: rot.mode === 'wrong_retest', allowOutOfScope: rot.mode === 'cross_wrong', confirmIds: rot.mode === 'wrong_retest' ? [] : (d._confirmIds || []), poolFilter: rot.poolFilter });
+        d.questions = buildDaily15Questions( rot.filterSubj, normCloud, { wrongRetest: rot.mode === 'wrong_retest', allowOutOfScope: rot.mode === 'cross_wrong', poolFilter: rot.poolFilter });
         d.subjectMismatch = !!(rot.filterSubj && !hasSameSubjectCloudJh(normCloud, rot.filterSubj));
         transition('DAILY_CACHE_SET', { cache: { data: d, at: Date.now(), dateKey: getTaipeiNow().dateStr } });
         saveDailyStorage(d);
-        if (d.subjectMismatch) {
-          setSyncPill('☁️ 雲端已同步，但無今日科目（' + (rot.filterSubj || rot.subject) + '）題目，未啟用內建題', true);
-        } else {
-          setSyncPill('☁️ 雲端已同步（' + d.questions.length + '題）', false);
-        }
+        setSyncPill('☁️ 雲端已同步（' + d.questions.length + '題）', false);
         return d;
-      })
-      .then(function (d) { appState.dailyPromise = null; return d; },
-            function (err) {
-              appState.dailyPromise = null;
-              var rot = getTodayRotation();
-              var todayStr = getTaipeiNow().dateStr;
-              var unreachable = isGasUnreachableError(err);
-              var storedDaily = loadDailyStorage();
-              var storedPool = storedDaily && storedDaily.data && storedDaily.data.source !== 'builtin' && !storedDaily.data.localBuiltin
-                ? (Array.isArray(storedDaily.data.allQuestions) && storedDaily.data.allQuestions.length
-                  ? storedDaily.data.allQuestions
-                  : storedDaily.data.questions)
-                : null;
-              var normStoredPool = Array.isArray(storedPool)
-                ? normalizeQuestionList(storedPool).filter(function (q) { return !isBuiltinQuestion(q); })
-                : [];
-              // 今日雲端快取有同科JH：優先用快取JH（禁G8補位），不論本次失敗原因
-              if (storedDaily && storedDaily.dateKey === todayStr &&
-                  hasSameSubjectCloudJh(normStoredPool, rot.filterSubj)) {
-                transition('CLOUD_POOL_SET', { pool: normStoredPool, gasReachable: !unreachable, source: 'cloud' });
-                var cachedQs = buildDaily15Questions( rot.filterSubj, normStoredPool, { wrongRetest: rot.mode === 'wrong_retest', allowOutOfScope: rot.mode === 'cross_wrong', poolFilter: rot.poolFilter });
-                setSyncPill('⚡ 離線快取（' + cachedQs.length + '題）', true);
-                return { ok: true, mode: rot.mode, subject: rot.subject, source: 'cloud', localBuiltin: false, questions: cachedQs };
-              }
-              if (!unreachable) {
-                // GAS可達但拒絕/設定異常：不啟用內建題，避免G8紀錄污染正式同步
-                transition('CLOUD_POOL_SET', { pool: [], gasReachable: true, source: 'cloud' });
-                setSyncPill('⚠️ 後台回應異常，未啟用內建題，請稍後重試', true);
-                return { ok: true, mode: rot.mode, subject: rot.subject, source: 'cloud', localBuiltin: false,
-                  questions: [], gasError: String((err && err.message) || err || 'BACKEND_ERROR') };
-              }
-              // GAS完全不可達且無同科雲端快取：唯一啟用內建G8的路徑，整卷標source=builtin
-              transition('CLOUD_POOL_SET', { pool: [], gasReachable: false, source: 'builtin' });
-              var builtinQs = buildDaily15Questions( rot.filterSubj, [], { allowBuiltin: true, wrongRetest: rot.mode === 'wrong_retest', allowOutOfScope: rot.mode === 'cross_wrong', poolFilter: rot.poolFilter });
-              var localPack = { ok: true, mode: rot.mode, subject: rot.subject, source: 'builtin',
-                questions: builtinQs, localBuiltin: true };
-              transition('DAILY_CACHE_SET', { cache: { data: localPack, at: Date.now(), dateKey: todayStr } });
-              setSyncPill('📚 國二內建題庫（' + builtinQs.length + '題・離線備援）', true);
-              return localPack;
-            });
-    return appState.dailyPromise;
+      }).catch(function (err) {
+        var rot = getTodayRotation();
+        var todayStr = getTaipeiNow().dateStr;
+        var unreachable = isGasUnreachableError(err) && isGasUnreachableError(startErr);
+        var storedDaily = loadDailyStorage();
+        var storedPool = storedDaily && storedDaily.data && storedDaily.data.source !== 'builtin' && !storedDaily.data.localBuiltin
+          ? (Array.isArray(storedDaily.data.allQuestions) && storedDaily.data.allQuestions.length
+            ? storedDaily.data.allQuestions : storedDaily.data.questions) : null;
+        var normStoredPool = Array.isArray(storedPool)
+          ? normalizeQuestionList(storedPool).filter(function (q) { return !isBuiltinQuestion(q); }) : [];
+        if (storedDaily && storedDaily.dateKey === todayStr && storedDaily.data &&
+            storedDaily.data.backendPaper && Array.isArray(storedDaily.data.questions) &&
+            storedDaily.data.questions.length === DAILY_QUESTION_COUNT) {
+          var cachedPaper = normalizeQuestionList(storedDaily.data.questions);
+          transition('CLOUD_POOL_SET', { pool: cachedPaper, gasReachable: !unreachable, source: 'cloud' });
+          setSyncPill('⚡ 離線快取後端卷（15題）', true);
+          return { ok: true, mode: rot.mode, subject: rot.subject, source: 'cloud',
+            localBuiltin: false, questions: cachedPaper, backendPaper: true };
+        }
+        if (!unreachable) {
+          transition('CLOUD_POOL_SET', { pool: [], gasReachable: true, source: 'cloud' });
+          setSyncPill('⚠️ 後台回應異常，未啟用內建題，請稍後重試', true);
+          return { ok: true, mode: rot.mode, subject: rot.subject, source: 'cloud', localBuiltin: false,
+            questions: [], gasError: String((err && err.message) || err || 'BACKEND_ERROR') };
+        }
+        transition('CLOUD_POOL_SET', { pool: [], gasReachable: false, source: 'builtin' });
+        var builtinQs = buildDaily15Questions( rot.filterSubj, [], { allowBuiltin: true, wrongRetest: rot.mode === 'wrong_retest', allowOutOfScope: rot.mode === 'cross_wrong', poolFilter: rot.poolFilter });
+        var localPack = { ok: true, mode: rot.mode, subject: rot.subject, source: 'builtin',
+          questions: builtinQs, localBuiltin: true };
+        transition('DAILY_CACHE_SET', { cache: { data: localPack, at: Date.now(), dateKey: todayStr } });
+        setSyncPill('📚 國二內建題庫（' + builtinQs.length + '題・離線備援）', true);
+        return localPack;
+      });
   }
   function freshDaily() {
     if (appState.dailyCache && appState.dailyCache.dateKey === getTaipeiNow().dateStr && (Date.now() - appState.dailyCache.at) < DAILY_CACHE_MS) {
@@ -5740,7 +5737,12 @@ window.JH_FEATURE_FLAGS = Object.assign({
     var tk = 'mixed';
     var rot = getTodayRotation(new Date());
     // 僅GAS已確認不可達才允許內建G8；雲端池有同科JH時buildTierQuestions仍強制禁G8補位
-    var qs = buildDaily15Questions(rot.filterSubj, appState.cloudQuestionPool,
+    var cachedPaper = appState.dailyCache && appState.dailyCache.dateKey === getTaipeiNow().dateStr &&
+      appState.dailyCache.data && appState.dailyCache.data.backendPaper &&
+      Array.isArray(appState.dailyCache.data.questions) &&
+      appState.dailyCache.data.questions.length === DAILY_QUESTION_COUNT
+      ? normalizeQuestionList(appState.dailyCache.data.questions) : null;
+    var qs = cachedPaper || buildDaily15Questions(rot.filterSubj, appState.cloudQuestionPool,
       { allowBuiltin: appState.gasReachable === false, wrongRetest: rot.mode === 'wrong_retest', allowOutOfScope: rot.mode === 'cross_wrong', poolFilter: rot.poolFilter });
     if (qs.length !== DAILY_QUESTION_COUNT) {
       setLoadState('empty');
