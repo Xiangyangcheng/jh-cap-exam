@@ -2097,7 +2097,7 @@ window.JH_FEATURE_FLAGS = Object.assign({
   var OVERDUE_SENT_PREFIX = 'jh_cap_overdue_sent_';
   var EXAM_OVERRIDES_KEY = 'jh_g8_exam_overrides_v1';
   var STATS_KEY = 'jh_g8_stats_v1';
-  var MASTERED_KEY = 'jh_g8_mastered_v1'; // 答對封存清單（只封存不刪紀錄，2026-12-29）
+  var MASTERED_KEY = 'jh_g8_mastered_v1'; // 鐵律：答對即從題庫刪除供題資格，永久不再抽（不刪交卷/成績/錯題紀錄，2026-12-29）
   var GFX_TIER_KEY = 'jh_g8_gfx_tier_v1';
   var AUDIO_MUTE_KEY = 'jh_g8_audio_mute_v1';
   var STITCH_FALLBACK_URL = 'https://xiangyangcheng.github.io/stitch-gemini-3d/';
@@ -2885,13 +2885,12 @@ window.JH_FEATURE_FLAGS = Object.assign({
     return set;
   }
   function updateMasteredFromReview(review) {
-    // 答對即封存（不再出題）；之後答錯則解除封存回錯題重測。紀錄本身不刪除。
+    // 鐵律：答對即刪除供題資格，永久不再出題、不解除；交卷/成績/錯題紀錄不刪除。
     var set = loadMasteredIds();
     (review || []).forEach(function (r) {
       var rid = Guard.normalizeQuestionId(r && (r.id != null ? r.id : r.qid), '');
       if (!rid) return;
-      if (r.isCorrect === true) set[rid] = true;
-      else if (r.isCorrect === false) delete set[rid];
+      if (r.isCorrect === true) set[rid] = true; // 答錯不解除已刪除資格
     });
     var arr = Object.keys(set);
     if (arr.length > 5000) arr = arr.slice(arr.length - 5000);
@@ -4476,7 +4475,7 @@ window.JH_FEATURE_FLAGS = Object.assign({
         var fillPasses = [
           function (q) { return !alreadyUsed[q.id] && q.subject === weakSubjSat && (!targetDiff || q.difficulty === targetDiff); },
           function (q) { return !alreadyUsed[q.id] && q.subject === weakSubjSat; },
-          function (q) { return q.subject === weakSubjSat; }
+          function (q) { return !masteredSet[q.id] && q.subject === weakSubjSat; }
         ];
         fillPasses.forEach(function (fillFn) {
           for (var fi = 0; fi < combined.length && retestPicked.length < limit; fi++) {
@@ -4508,8 +4507,7 @@ window.JH_FEATURE_FLAGS = Object.assign({
     // 只取今日科目（subjectFilter有值時絕不跨科外溢）；同科雲端JH不足5題就回實際題數
     take(function (q) { return !alreadyUsed[q.id] && (!subjectFilter || q.subject === subjectFilter) && (!targetDiff || q.difficulty === targetDiff); });
     take(function (q) { return !alreadyUsed[q.id] && (!subjectFilter || q.subject === subjectFilter); });
-    take(function (q) { return (!subjectFilter || q.subject === subjectFilter) && (!targetDiff || q.difficulty === targetDiff); });
-    take(function (q) { return !subjectFilter || q.subject === subjectFilter; });
+    // 鐵律：已用/答對刪除題永不重用；不足15由開卷端嚴格擋下，不造假補題。
     return picked.slice(0, limit);
   }
 
@@ -4555,7 +4553,7 @@ window.JH_FEATURE_FLAGS = Object.assign({
           var sliceAll = pool.slice(lo, hi);
           var sliceFresh = seededShuffleList(sliceAll.filter(function (q) { return !usedToday[q.id]; }),
             getTaipeiNow().dateStr + '|' + (subjectFilter || 'cross') + '|' + d);
-          var slice = sliceFresh.concat(sliceAll.filter(function (q) { return usedToday[q.id]; }));
+          var slice = sliceFresh; // 鐵律：已用/答對刪除題永不重用
           slice.slice(0, MAX_QUESTIONS_PER_TIER).forEach(function (q) {
             q.difficulty = d; delete q._cx; buckets[d].push(q); picked.push(q);
           });
