@@ -8,7 +8,7 @@
 <meta http-equiv="Cache-Control" content="no-cache">
 <script>
 /* 強制更新守衛：遠端版號較新時自動帶版號參數重載，避開舊快取 */
-(function(){try{var cur='20261229.2';fetch('./version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r&&r.ok?r.json():null}).then(function(v){if(!v||!v.version)return;var a=String(v.version).split('.'),b=cur.split('.'),newer=false;for(var i=0;i<Math.max(a.length,b.length);i++){var x=parseInt(a[i],10)||0,y=parseInt(b[i],10)||0;if(x!==y){newer=x>y;break}}if(newer&&location.search.indexOf('v='+v.version)<0){location.replace(location.pathname+'?v='+encodeURIComponent(v.version))}}).catch(function(){})}catch(e){}})();
+(function(){try{var cur='20261229.3';fetch('./version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r&&r.ok?r.json():null}).then(function(v){if(!v||!v.version)return;var a=String(v.version).split('.'),b=cur.split('.'),newer=false;for(var i=0;i<Math.max(a.length,b.length);i++){var x=parseInt(a[i],10)||0,y=parseInt(b[i],10)||0;if(x!==y){newer=x>y;break}}if(newer&&location.search.indexOf('v='+v.version)<0){location.replace(location.pathname+'?v='+encodeURIComponent(v.version))}}).catch(function(){})}catch(e){}})();
 </script>
 <link rel="preconnect" href="https://script.google.com" crossorigin>
 <link rel="preconnect" href="https://script.googleusercontent.com" crossorigin>
@@ -2049,7 +2049,7 @@ window.JH_FEATURE_FLAGS = Object.assign({
   autoUpdateNotice: true,
   idleDeferral: true,
   reviewMode: 'post',
-  assetVersion: '20261229.2'
+  assetVersion: '20261229.3'
 }, window.JH_FEATURE_FLAGS || {});
 </script>
 <script src="js/exam-sync-guard.js?v=20261222.1"></script>
@@ -2060,7 +2060,7 @@ window.JH_FEATURE_FLAGS = Object.assign({
 <script src="js/mario-clear-overlay.js?v=20261222.1" defer></script>
 <script src="js/epic-audio-controller.js?v=20261222.1" defer></script>
 <script src="js/epic-clear-overlay.js?v=20261222.1" defer></script>
-<script src="js/app-updater.js?v=20261229.2" defer></script>
+<script src="js/app-updater.js?v=20261229.3" defer></script>
 <script src="js/learning-resources.js?v=20261220.1" defer></script>
 <script src="js/battle-assets.js?v=20261220.2" defer></script>
 <script>
@@ -2097,6 +2097,7 @@ window.JH_FEATURE_FLAGS = Object.assign({
   var OVERDUE_SENT_PREFIX = 'jh_cap_overdue_sent_';
   var EXAM_OVERRIDES_KEY = 'jh_g8_exam_overrides_v1';
   var STATS_KEY = 'jh_g8_stats_v1';
+  var MASTERED_KEY = 'jh_g8_mastered_v1'; // 答對封存清單（只封存不刪紀錄，2026-12-29）
   var GFX_TIER_KEY = 'jh_g8_gfx_tier_v1';
   var AUDIO_MUTE_KEY = 'jh_g8_audio_mute_v1';
   var STITCH_FALLBACK_URL = 'https://xiangyangcheng.github.io/stitch-gemini-3d/';
@@ -2874,6 +2875,57 @@ window.JH_FEATURE_FLAGS = Object.assign({
     var clean = Guard.sanitizeStatsObject(st, CORE_SUBJECTS);
     store.setJson(STATS_KEY, clean);
   }
+  function loadMasteredIds() {
+    var arr = store.getJson(MASTERED_KEY, []);
+    var set = {};
+    (Array.isArray(arr) ? arr : []).forEach(function (id) {
+      var nid = Guard.normalizeQuestionId(id, '');
+      if (nid) set[nid] = true;
+    });
+    return set;
+  }
+  function updateMasteredFromReview(review) {
+    // 答對即封存（不再出題）；之後答錯則解除封存回錯題重測。紀錄本身不刪除。
+    var set = loadMasteredIds();
+    (review || []).forEach(function (r) {
+      var rid = Guard.normalizeQuestionId(r && (r.id != null ? r.id : r.qid), '');
+      if (!rid) return;
+      if (r.isCorrect === true) set[rid] = true;
+      else if (r.isCorrect === false) delete set[rid];
+    });
+    var arr = Object.keys(set);
+    if (arr.length > 5000) arr = arr.slice(arr.length - 5000);
+    store.setJson(MASTERED_KEY, arr);
+  }
+  function getHistoryUsedIds() {
+    // 跨日不重複：歷來每日 usedIds 全部排除（舊版只排當日，致連續兩天同題）。
+    var st = loadStats();
+    var set = {};
+    Object.keys(st.daily || {}).forEach(function (d) {
+      ((st.daily[d] && st.daily[d].usedIds) || []).forEach(function (id) {
+        var nid = Guard.normalizeQuestionId(id, '');
+        if (nid) set[nid] = true;
+      });
+    });
+    return set;
+  }
+  function seededShuffleList(list, seedStr) {
+    var seed = 2166136261;
+    for (var i = 0; i < seedStr.length; i++) { seed ^= seedStr.charCodeAt(i); seed = Math.imul(seed, 16777619); }
+    function rnd() { seed = Math.imul(seed ^ (seed >>> 15), 2246822519); seed ^= seed >>> 13; return ((seed >>> 0) % 100000) / 100000; }
+    var a = (list || []).slice();
+    for (var j = a.length - 1; j > 0; j--) { var k = Math.floor(rnd() * (j + 1)); var t = a[j]; a[j] = a[k]; a[k] = t; }
+    return a;
+  }
+  function origAnswerOf(q, displayLetter) {
+    return (q && q._optMap && q._optMap[displayLetter]) || displayLetter;
+  }
+  function displayAnswerOf(q, origLetter) {
+    if (!q || !q._optMap) return origLetter;
+    var keys = ['A','B','C','D'];
+    for (var i = 0; i < keys.length; i++) if (q._optMap[keys[i]] === origLetter) return keys[i];
+    return origLetter;
+  }
   function getWeakestSubject() {
     var st = loadStats();
     var weakest = '數學';
@@ -3017,6 +3069,7 @@ window.JH_FEATURE_FLAGS = Object.assign({
     });
     if (dr.usedIds.length > 200) dr.usedIds = dr.usedIds.slice(-200);
     saveStats(st);
+    updateMasteredFromReview(graded.review || []);
     return st;
   }
   function buildStatsSnapshot() {
@@ -4351,9 +4404,9 @@ window.JH_FEATURE_FLAGS = Object.assign({
   function buildTierQuestions(tierKey, subjectFilter, extraPool, opts) {
     var limit = Math.max(1, Math.min(DAILY_QUESTION_COUNT, (opts && opts.limit) || MAX_QUESTIONS_PER_TIER));
     var tp = getTaipeiNow();
-    var todayRec = getTodayDailyRecord(tp.dateStr);
-    var alreadyUsed = {};
-    (todayRec.usedIds || []).forEach(function (id) { alreadyUsed[id] = true; });
+    var alreadyUsed = getHistoryUsedIds();
+    var masteredSet = loadMasteredIds();
+    Object.keys(masteredSet).forEach(function (id) { alreadyUsed[id] = true; });
     var targetDiff = (tierKey === 'easy' || tierKey === 'medium' || tierKey === 'hard') ? tierKey : '';
     var allowBuiltin = !!(opts && opts.allowBuiltin === true);
 
@@ -4412,7 +4465,7 @@ window.JH_FEATURE_FLAGS = Object.assign({
           formula: w.formula, transcript: w.transcript || w.audioText,
           retestLabel: '錯題重測'
         }, wIdx);
-        if (!wq || retestSeen[wq.id] || alreadyUsed[wq.id]) return;
+        if (!wq || retestSeen[wq.id] || masteredSet[wq.id]) return;
         if (!trimStr(wq.options && wq.options.A) || !trimStr(wq.options && wq.options.B)) return;
         retestSeen[wq.id] = true;
         retestPicked.push(wq);
@@ -4439,6 +4492,8 @@ window.JH_FEATURE_FLAGS = Object.assign({
       return retestPicked.slice(0, limit);
     }
 
+    // 選題本身以日期+科目+難度種子洗牌（舊版依池序取前段，連續兩天同科必同題）
+    combined = seededShuffleList(combined, tp.dateStr + '|' + (subjectFilter || 'cross') + '|' + tierKey);
     var picked = [];
     var seen = {};
     function take(filterFn) {
@@ -4484,8 +4539,8 @@ window.JH_FEATURE_FLAGS = Object.assign({
         if (!poolSeen[q.id] && (!subjectFilter || q.subject === subjectFilter)) { poolSeen[q.id] = true; pool.push(q); }
       });
       if (pool.length >= DAILY_QUESTION_COUNT) {
-        var usedToday = {};
-        try { (getTodayDailyRecord(getTaipeiNow().dateStr).usedIds || []).forEach(function (id) { usedToday[id] = true; }); } catch (eU) {}
+        var usedToday = getHistoryUsedIds();
+        Object.keys(loadMasteredIds()).forEach(function (id) { usedToday[id] = true; });
         function complexity(q) {
           var s = trimStr(q.question).length + trimStr(q.scenario).length;
           ['A','B','C','D'].forEach(function (k) { s += trimStr(q.options && q.options[k]).length; });
@@ -4497,7 +4552,10 @@ window.JH_FEATURE_FLAGS = Object.assign({
         buckets = { easy: [], medium: [], hard: [] }; picked = [];
         ['easy','medium','hard'].forEach(function (d, di) {
           var lo = Math.floor(pool.length * di / 3), hi = Math.floor(pool.length * (di + 1) / 3);
-          var slice = pool.slice(lo, hi).sort(function (a, b) { return (usedToday[a.id] ? 1 : 0) - (usedToday[b.id] ? 1 : 0); });
+          var sliceAll = pool.slice(lo, hi);
+          var sliceFresh = seededShuffleList(sliceAll.filter(function (q) { return !usedToday[q.id]; }),
+            getTaipeiNow().dateStr + '|' + (subjectFilter || 'cross') + '|' + d);
+          var slice = sliceFresh.concat(sliceAll.filter(function (q) { return usedToday[q.id]; }));
           slice.slice(0, MAX_QUESTIONS_PER_TIER).forEach(function (q) {
             q.difficulty = d; delete q._cx; buckets[d].push(q); picked.push(q);
           });
@@ -4538,13 +4596,30 @@ window.JH_FEATURE_FLAGS = Object.assign({
     for (var i = 0; i < seedStr.length; i++) { seed ^= seedStr.charCodeAt(i); seed = Math.imul(seed, 16777619); }
     function rnd() { seed = Math.imul(seed ^ (seed >>> 15), 2246822519); seed ^= seed >>> 13; return ((seed >>> 0) % 100000) / 100000; }
     function sh(a) { a = a.slice(); for (var j = a.length - 1; j > 0; j--) { var k = Math.floor(rnd() * (j + 1)); var t = a[j]; a[j] = a[k]; a[k] = t; } return a; }
-    if (!buckets) return sh(list);
+    if (!buckets) return shuffleOptionsDaily(sh(list), seedStr);
     var pools = { easy: sh(buckets.easy || []), medium: sh(buckets.medium || []), hard: sh(buckets.hard || []) };
     var pattern = sh(['easy','medium','hard','easy','medium','hard','easy','medium','hard','easy','medium','hard','easy','medium','hard']);
     var out = [];
     pattern.forEach(function (d) { if (pools[d].length) out.push(pools[d].pop()); });
     ['easy','medium','hard'].forEach(function (d) { while (pools[d].length && out.length < DAILY_QUESTION_COUNT) out.push(pools[d].pop()); });
-    return out.slice(0, DAILY_QUESTION_COUNT);
+    return shuffleOptionsDaily(out.slice(0, DAILY_QUESTION_COUNT), seedStr);
+  }
+  function shuffleOptionsDaily(list, seedStr) {
+    // 選項洗牌：顯示順序逐日逐題不同，嚴禁與題庫原序相同（可洗時）；
+    // _optMap 顯示字母->原字母，雲端 check/回傳一律換回原字母判分。
+    return (list || []).map(function (q) {
+      var keys = ['A','B','C','D'].filter(function (k) { return trimStr(q.options && q.options[k]); });
+      if (keys.length < 2 || q._optMap) return q;
+      var perm = seededShuffleList(keys, seedStr + '|opt|' + q.id);
+      if (perm.join('') === keys.join('')) perm = perm.slice(1).concat(perm[0]);
+      var opts = {}, map = {};
+      keys.forEach(function (disp, i) { opts[disp] = q.options[perm[i]]; map[disp] = perm[i]; });
+      ['A','B','C','D'].forEach(function (k) { if (!(k in opts)) opts[k] = (q.options && q.options[k]) || ''; });
+      var copy = Object.assign({}, q, { options: opts, _optMap: map });
+      var localAns = normalizeAnswerKey(q.answer, q.options);
+      if (/^[ABCD]$/.test(localAns)) copy.answer = displayAnswerOf(copy, localAns);
+      return copy;
+    });
   }
 
   // ---------- 前後台題庫欄位正規化與空白列防崩潰（向下相容舊題庫＋自動難度歸類） ----------
@@ -6166,7 +6241,7 @@ window.JH_FEATURE_FLAGS = Object.assign({
       fallbackTts();
     }
     try {
-      fetchWithTimeout('audio/' + encodeURIComponent(qid) + '.b64?v=20261229.2', null, API_TIMEOUT_MS)
+      fetchWithTimeout('audio/' + encodeURIComponent(qid) + '.b64?v=20261229.3', null, API_TIMEOUT_MS)
         .then(function (resp) { if (!resp.ok) throw new Error('AUDIO_HTTP_' + resp.status); return resp.text(); })
         .then(function (b64) {
           if (mySeq !== appState.speechSeq) return;
@@ -6628,9 +6703,10 @@ window.JH_FEATURE_FLAGS = Object.assign({
       return;
     }
 
-    apiGet('check', { question_id: q.id, qid: q.id, answer: answer }, getSessionSignal()).then(function (d) {
+    var origAns = origAnswerOf(q, answer);
+    apiGet('check', { question_id: q.id, qid: q.id, answer: origAns }, getSessionSignal()).then(function (d) {
       if (!isActiveQuizSession(activeSid, activeQuiz, activeIdx)) return;
-      var normCorrect = validateCheckData(d, q, answer);
+      var normCorrect = displayAnswerOf(q, validateCheckData(d, q, origAns));
       if (isPostMode) {
         finishDeferred(normCorrect, d.explanation || '', d.formula || '');
       } else {
@@ -6877,8 +6953,9 @@ window.JH_FEATURE_FLAGS = Object.assign({
         var r = (qz.results && qz.results[q.id]) || {};
         var ans = normalizeAnswerKey(r.answer, q.options);
         if (!/^[ABCD]$/.test(ans)) return Promise.resolve(q); // 未作答已在前面擋下；異常不送假答案
-        return apiGet('check', { question_id: q.id, qid: q.id, answer: ans }).then(function (d) {
-          var normCorrect = validateCheckData(d, q, ans);
+        var origAns2 = origAnswerOf(q, ans);
+        return apiGet('check', { question_id: q.id, qid: q.id, answer: origAns2 }).then(function (d) {
+          var normCorrect = displayAnswerOf(q, validateCheckData(d, q, origAns2));
           qz.results[q.id] = { answer: ans, timeMs: r.timeMs || 0, marked: ans !== normCorrect,
             status: ans === normCorrect ? 'passed' : 'retry', correctAnswer: normCorrect,
             explanation: d.explanation || '', formula: d.formula || '' };
@@ -6931,7 +7008,7 @@ window.JH_FEATURE_FLAGS = Object.assign({
         return {
           qid: qid,
           source: isBuiltinQuestion(q) ? 'builtin' : 'cloud',
-          answer: normalizeAnswerKey(r.answer, q.options),
+          answer: origAnswerOf(q, normalizeAnswerKey(r.answer, q.options)),
           timeMs: Math.max(0, Math.floor(Guard.toFiniteNumber(r.timeMs, 0))),
           marked: !!r.marked,
           retestLabel: trimStr(q.retestLabel || ''),
@@ -7015,8 +7092,8 @@ window.JH_FEATURE_FLAGS = Object.assign({
         answers: answers,
         wrongRetestCount: answers.filter(function (a) { return a.retestLabel === '錯題重測'; }).length,
         weakFillCount: answers.filter(function (a) { return a.retestLabel.indexOf('弱科補位') === 0; }).length,
-        payloadVersion: '20261229.2',
-        assetVersion: '20261229.2',
+        payloadVersion: '20261229.3',
+        assetVersion: '20261229.3',
         subjectStats: statsSnap.subjectStats,
         tierStats: statsSnap.tierStats,
         test: !!cfg.testMode
