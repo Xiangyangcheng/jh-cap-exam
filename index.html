@@ -2138,7 +2138,8 @@ window.JH_FEATURE_FLAGS = Object.assign({
     math: { code: 'math', label: '數學' },
     social: { code: 'social', label: '社會' },
     science: { code: 'science', label: '自然' },
-    encyclopedia: { code: 'encyclopedia', label: '生活百科' }
+    encyclopedia: { code: 'encyclopedia', label: '生活百科' },
+    history: { code: 'history', label: '歷史' }
   };
   var SUBJECT_CODE_BY_LABEL = { '百科': 'encyclopedia' };
   Object.keys(SUBJECT_REGISTRY).forEach(function (code) {
@@ -2193,27 +2194,31 @@ window.JH_FEATURE_FLAGS = Object.assign({
     } catch (e) {}
   }
 
+  // 2026-12-29 使用者定立即生效：週一二國文、週三四社會（非歷史）、週五六歷史、週日跨科錯題重測；
+  // 英文/數學/自然暫停。歷史題在社會池以章節區分（中國史/晚清/世界史/歷史），社會日排除歷史章節。
+  // 命題以康軒出版資料為主、瑞祥高中附設國中部公告為準（既有題庫生活情境+費曼解題，不捏造新題）。
   var DAILY_ROTATION = {
-    0: { subject: '跨科錯題總檢', short: '錯題', mode: 'cross_wrong', filterSubj: '' },
+    0: { subject: '跨科錯題重測', short: '錯題', mode: 'wrong_retest', filterSubj: '' },
     1: { subject: '國文', short: '國', mode: 'daily', filterSubj: '國文' },
-    2: { subject: '英文', short: '英', mode: 'daily', filterSubj: '英文' },
-    3: { subject: '數學', short: '數', mode: 'daily', filterSubj: '數學' },
-    4: { subject: '自然', short: '自', mode: 'daily', filterSubj: '自然' },
-    5: { subject: '社會', short: '社', mode: 'daily', filterSubj: '社會' },
-    6: { subject: '錯題重測', short: '錯題', mode: 'wrong_retest', filterSubj: '' }
+    2: { subject: '國文', short: '國', mode: 'daily', filterSubj: '國文' },
+    3: { subject: '社會', short: '社', mode: 'daily', filterSubj: '社會', poolFilter: 'social_nonhistory' },
+    4: { subject: '社會', short: '社', mode: 'daily', filterSubj: '社會', poolFilter: 'social_nonhistory' },
+    5: { subject: '歷史', short: '史', mode: 'daily', filterSubj: '社會', poolFilter: 'history' },
+    6: { subject: '歷史', short: '史', mode: 'daily', filterSubj: '社會', poolFilter: 'history' }
   };
+  function isHistoryTopic(topic) { return /中國史|晚清|世界史|歷史/.test(String(topic || '')); }
+  function applyPoolFilter(list, poolFilter) {
+    if (!poolFilter) return list;
+    return (list || []).filter(function (q) {
+      var hist = isHistoryTopic(q && (q.topic || q.chapter));
+      return poolFilter === 'history' ? hist : !hist;
+    });
+  }
 
   // 寒假輪替（2026-12-23 使用者定，2027-01-21~02-10）：一數學、三英文、五理化（自然池）；
   // 二、四、六生活百科；週日維持跨科錯題總檢。2027-02-11 開學自動恢復正常輪替。
-  var WINTER_ROTATION = {
-    0: { subject: '跨科錯題總檢', short: '錯題', mode: 'cross_wrong', filterSubj: '' },
-    1: { subject: '數學', short: '數', mode: 'winter', filterSubj: '數學' },
-    2: { subject: '生活百科', short: '百科', mode: 'winter', filterSubj: '生活百科' },
-    3: { subject: '英文', short: '英', mode: 'winter', filterSubj: '英文' },
-    4: { subject: '生活百科', short: '百科', mode: 'winter', filterSubj: '生活百科' },
-    5: { subject: '理化', short: '理化', mode: 'winter', filterSubj: '自然' },
-    6: { subject: '生活百科', short: '百科', mode: 'winter', filterSubj: '生活百科' }
-  };
+  // 寒假沿用2026-12-29新輪替（英文/數學/自然暫停，未另行指示恢復前不回舊寒假輪替）
+  var WINTER_ROTATION = DAILY_ROTATION;
   function getRotationForDate(dateStr, wd) {
     return (getSeasonQuizMode(dateStr) === 'winter' ? WINTER_ROTATION[wd] : DAILY_ROTATION[wd]) || DAILY_ROTATION[1];
   }
@@ -2246,12 +2251,14 @@ window.JH_FEATURE_FLAGS = Object.assign({
     grade: '八'
   };
 
-  var WEEKDAY_SUBJECT = { 0: '跨科錯題總檢', 1: '國文', 2: '英文', 3: '數學', 4: '自然', 5: '社會', 6: '錯題重測' };
+  var WEEKDAY_SUBJECT = { 0: '跨科錯題重測', 1: '國文', 2: '國文', 3: '社會', 4: '社會', 5: '歷史', 6: '歷史' };
   var SUBJECT_THEME = {
     '數學': { main: '#175cd3', soft: '#eff4ff' },
     '國文': { main: '#c0264d', soft: '#fdf0f4' },
     '英文': { main: '#7c3aed', soft: '#f3efff' },
     '社會': { main: '#d97706', soft: '#fff7e8' },
+    '歷史': { main: '#92400e', soft: '#fef3c7' },
+    '跨科錯題重測': { main: '#0f766e', soft: '#e6f5f3' },
     '自然': { main: '#15803d', soft: '#e9f9ee' },
     '跨科錯題總檢': { main: '#0f766e', soft: '#e6f5f3' },
     '本週最弱科加強': { main: '#be123c', soft: '#fff1f2' },
@@ -2888,7 +2895,7 @@ window.JH_FEATURE_FLAGS = Object.assign({
     var rot = getRotationForDate(tp.dateStr, wd);
     var resolvedFilter = rot.filterSubj;
     var displaySubject = rot.subject;
-    if (wd === 6 && rot.mode === 'wrong_retest') {
+    if (wd === 0 && rot.mode === 'wrong_retest') {
       // 週六錯題重測（2026-12-22 使用者定）：本地錯題本跨科優先，不足才以最弱科補位並標示。
       // filterSubj 保持 ''（跨科）；最弱科僅供補位與向 GAS 取補位池，見 buildTierQuestions/fetchDaily。
       var wrongCntSat = 0;
@@ -2912,7 +2919,8 @@ window.JH_FEATURE_FLAGS = Object.assign({
       displaySubject: displaySubject,
       short: rot.short,
       mode: rot.mode,
-      filterSubj: resolvedFilter
+      filterSubj: resolvedFilter,
+      poolFilter: rot.poolFilter || ''
     };
   }
   function getTodayDailyRecord(dateStr) {
@@ -4366,6 +4374,7 @@ window.JH_FEATURE_FLAGS = Object.assign({
     if (!(opts && opts.allowOutOfScope === true)) {
       combined = scopeFilterPool(combined, tp.dateStr);
     }
+    if (opts && opts.poolFilter) combined = applyPoolFilter(combined, opts.poolFilter);
     // 週日跨科錯題總檢（subjectFilter === ''）優先將本地錯題本中對應題目置頂（僅在已選定來源池內）
     if (!subjectFilter && Guard && typeof Guard.loadWrongBank === 'function') {
       var wrongEntries = Guard.loadWrongBank();
@@ -4469,6 +4478,7 @@ window.JH_FEATURE_FLAGS = Object.assign({
         .filter(function (q) { return !isBuiltinQuestion(q); });
       if (!fillPool.length && opts.allowBuiltin === true) fillPool = getNormalizedBuiltinBank();
       if (!opts.allowOutOfScope) fillPool = scopeFilterPool(fillPool);
+      if (opts.poolFilter) fillPool = applyPoolFilter(fillPool, opts.poolFilter);
       var poolSeen = {}, pool = [];
       fillPool.forEach(function (q) {
         if (!poolSeen[q.id] && (!subjectFilter || q.subject === subjectFilter)) { poolSeen[q.id] = true; pool.push(q); }
@@ -4504,7 +4514,7 @@ window.JH_FEATURE_FLAGS = Object.assign({
     var confirmIds = Array.isArray(opts.confirmIds) ? opts.confirmIds.slice(0, 2) : [];
     if (confirmIds.length && picked.length === DAILY_QUESTION_COUNT) {
       var poolById = {};
-      normalizeQuestionList(extraPool || []).forEach(function (q) { poolById[q.id] = q; });
+      applyPoolFilter(normalizeQuestionList(extraPool || []), opts.poolFilter).forEach(function (q) { poolById[q.id] = q; });
       var inPaper = {}; picked.forEach(function (q) { inPaper[q.id] = true; });
       confirmIds.forEach(function (cid) {
         var cq = poolById[cid];
@@ -5484,7 +5494,7 @@ window.JH_FEATURE_FLAGS = Object.assign({
         d.localBuiltin = false;
         d.allQuestions = normCloud;
         // GAS可達：allowBuiltin不傳（預設禁止）。有同科JH才出題；無同科JH回空，不以G8/他科補位。
-        d.questions = buildDaily15Questions( rot.filterSubj, normCloud, { wrongRetest: rot.mode === 'wrong_retest', allowOutOfScope: rot.mode === 'cross_wrong', confirmIds: rot.mode === 'wrong_retest' ? [] : (d._confirmIds || []) });
+        d.questions = buildDaily15Questions( rot.filterSubj, normCloud, { wrongRetest: rot.mode === 'wrong_retest', allowOutOfScope: rot.mode === 'cross_wrong', confirmIds: rot.mode === 'wrong_retest' ? [] : (d._confirmIds || []), poolFilter: rot.poolFilter });
         d.subjectMismatch = !!(rot.filterSubj && !hasSameSubjectCloudJh(normCloud, rot.filterSubj));
         transition('DAILY_CACHE_SET', { cache: { data: d, at: Date.now(), dateKey: getTaipeiNow().dateStr } });
         saveDailyStorage(d);
@@ -5514,7 +5524,7 @@ window.JH_FEATURE_FLAGS = Object.assign({
               if (storedDaily && storedDaily.dateKey === todayStr &&
                   hasSameSubjectCloudJh(normStoredPool, rot.filterSubj)) {
                 transition('CLOUD_POOL_SET', { pool: normStoredPool, gasReachable: !unreachable, source: 'cloud' });
-                var cachedQs = buildDaily15Questions( rot.filterSubj, normStoredPool, { wrongRetest: rot.mode === 'wrong_retest', allowOutOfScope: rot.mode === 'cross_wrong' });
+                var cachedQs = buildDaily15Questions( rot.filterSubj, normStoredPool, { wrongRetest: rot.mode === 'wrong_retest', allowOutOfScope: rot.mode === 'cross_wrong', poolFilter: rot.poolFilter });
                 setSyncPill('⚡ 離線快取（' + cachedQs.length + '題）', true);
                 return { ok: true, mode: rot.mode, subject: rot.subject, source: 'cloud', localBuiltin: false, questions: cachedQs };
               }
@@ -5527,7 +5537,7 @@ window.JH_FEATURE_FLAGS = Object.assign({
               }
               // GAS完全不可達且無同科雲端快取：唯一啟用內建G8的路徑，整卷標source=builtin
               transition('CLOUD_POOL_SET', { pool: [], gasReachable: false, source: 'builtin' });
-              var builtinQs = buildDaily15Questions( rot.filterSubj, [], { allowBuiltin: true, wrongRetest: rot.mode === 'wrong_retest', allowOutOfScope: rot.mode === 'cross_wrong' });
+              var builtinQs = buildDaily15Questions( rot.filterSubj, [], { allowBuiltin: true, wrongRetest: rot.mode === 'wrong_retest', allowOutOfScope: rot.mode === 'cross_wrong', poolFilter: rot.poolFilter });
               var localPack = { ok: true, mode: rot.mode, subject: rot.subject, source: 'builtin',
                 questions: builtinQs, localBuiltin: true };
               transition('DAILY_CACHE_SET', { cache: { data: localPack, at: Date.now(), dateKey: todayStr } });
@@ -5658,7 +5668,7 @@ window.JH_FEATURE_FLAGS = Object.assign({
     var rot = getTodayRotation(new Date());
     // 僅GAS已確認不可達才允許內建G8；雲端池有同科JH時buildTierQuestions仍強制禁G8補位
     var qs = buildDaily15Questions(rot.filterSubj, appState.cloudQuestionPool,
-      { allowBuiltin: appState.gasReachable === false, wrongRetest: rot.mode === 'wrong_retest', allowOutOfScope: rot.mode === 'cross_wrong' });
+      { allowBuiltin: appState.gasReachable === false, wrongRetest: rot.mode === 'wrong_retest', allowOutOfScope: rot.mode === 'cross_wrong', poolFilter: rot.poolFilter });
     if (qs.length !== DAILY_QUESTION_COUNT) {
       setLoadState('empty');
       showError('今日題目不足 15 題（目前 ' + qs.length + ' 題），不以少題開卷；雲端尚無今日科目（' + (rot.filterSubj || rot.subject) + '）題目，未啟用內建題，請稍後重試。', { retry: true });
