@@ -2049,7 +2049,7 @@ window.JH_FEATURE_FLAGS = Object.assign({
   autoUpdateNotice: true,
   idleDeferral: true,
   reviewMode: 'post',
-  assetVersion: '20261229.3'
+  assetVersion: '20261230.6'
 }, window.JH_FEATURE_FLAGS || {});
 </script>
 <script src="js/exam-sync-guard.js?v=20261222.1"></script>
@@ -7009,6 +7009,8 @@ window.JH_FEATURE_FLAGS = Object.assign({
           qid: qid,
           source: isBuiltinQuestion(q) ? 'builtin' : 'cloud',
           answer: origAnswerOf(q, normalizeAnswerKey(r.answer, q.options)),
+          displayAnswer: normalizeAnswerKey(r.answer, q.options),
+          optMap: q._optMap || null,
           timeMs: Math.max(0, Math.floor(Guard.toFiniteNumber(r.timeMs, 0))),
           marked: !!r.marked,
           retestLabel: trimStr(q.retestLabel || ''),
@@ -7031,6 +7033,17 @@ window.JH_FEATURE_FLAGS = Object.assign({
       graded.weekdaySubject = weekdaySubj;
       graded.subject = subjectName;
 
+      // p37字母一致：answers/wrongQuestions一律原字母，顯示字母另欄保存。
+      var reviewById37 = {};
+      (graded.review || []).forEach(function (r37) { reviewById37[r37.id] = r37; });
+      answers.forEach(function (a37) {
+        var q37 = finishedQuiz.questions.filter(function (x) { return x.id === a37.qid; })[0] || {};
+        var r37 = reviewById37[a37.qid] || {};
+        a37.isCorrect = r37.isCorrect === true;
+        a37.correctAnswer = origAnswerOf(q37, r37.correctAnswer || '');
+        a37.displayCorrectAnswer = r37.correctAnswer || '';
+      });
+      var correctQuestionIds37 = answers.filter(function (a37) { return a37.isCorrect; }).map(function (a37) { return a37.qid; });
       // 步驟 2 成績：立即渲染成績結算；未滿分全部錯題解析一次展開（不分頁、不需點擊）
       renderResult(graded);
       if (els['result-meta']) {
@@ -7061,6 +7074,13 @@ window.JH_FEATURE_FLAGS = Object.assign({
       var sanitizedWrongs = (graded.wrongQuestions || []).map(function (wItem) {
         var cleanWrong = Guard.sanitizeWrongItemForBackend(wItem, subjectName).item;
         cleanWrong.source = wItem.source === 'builtin' ? 'builtin' : 'cloud';
+        var q37w = finishedQuiz.questions.filter(function (x) { return x.id === wItem.id; })[0] || {};
+        cleanWrong.displayStudentAnswer = wItem.studentAnswer || '';
+        cleanWrong.displayCorrectAnswer = wItem.correctAnswer || '';
+        cleanWrong.studentAnswer = origAnswerOf(q37w, wItem.studentAnswer || '');
+        cleanWrong.correctAnswer = origAnswerOf(q37w, wItem.correctAnswer || '');
+        cleanWrong.optMap = q37w._optMap || null;
+        cleanWrong.letterBasis = 'original';
         return cleanWrong;
       });
       var payloadSource = finishedQuiz.source || graded.source || questionSourceOf(finishedQuiz.questions);
@@ -7090,10 +7110,13 @@ window.JH_FEATURE_FLAGS = Object.assign({
         gradingPending: !!graded.gradingPending,
         wrongQuestions: sanitizedWrongs,
         answers: answers,
+        questionIds: answers.map(function (a37) { return a37.qid; }),
+        correctQuestionIds: correctQuestionIds37,
+        letterBasis: 'original',
         wrongRetestCount: answers.filter(function (a) { return a.retestLabel === '錯題重測'; }).length,
         weakFillCount: answers.filter(function (a) { return a.retestLabel.indexOf('弱科補位') === 0; }).length,
-        payloadVersion: '20261229.3',
-        assetVersion: '20261229.3',
+        payloadVersion: '20261230.6',
+        assetVersion: '20261230.6',
         subjectStats: statsSnap.subjectStats,
         tierStats: statsSnap.tierStats,
         test: !!cfg.testMode

@@ -1,1 +1,1 @@
-{"notes": "B後端權威選題startquiz嚴格15簡中難各5、跨日不重複、答對刪除、選項洗牌、不足擋下；封存輪替廢止", "releasedAt": "2026-12-29", "version": "20261229.5"}
+{"notes": "p37字母一致:answers/wrongQuestions原字母+顯示字母另欄;correctQuestionIds答對刪除;後端權威選題嚴格15", "releasedAt": "2026-12-30", "version": "20261230.6"}
