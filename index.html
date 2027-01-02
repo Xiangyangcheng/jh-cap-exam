@@ -2049,7 +2049,7 @@ window.JH_FEATURE_FLAGS = Object.assign({
   autoUpdateNotice: true,
   idleDeferral: true,
   reviewMode: 'post',
-  assetVersion: '20261230.6'
+  assetVersion: '20270102.7'
 }, window.JH_FEATURE_FLAGS || {});
 </script>
 <script src="js/exam-sync-guard.js?v=20261222.1"></script>
@@ -2220,7 +2220,17 @@ window.JH_FEATURE_FLAGS = Object.assign({
   // 二、四、六生活百科；週日維持跨科錯題總檢。2027-02-11 開學自動恢復正常輪替。
   // 寒假沿用2026-12-29新輪替（英文/數學/自然暫停，未另行指示恢復前不回舊寒假輪替）
   var WINTER_ROTATION = DAILY_ROTATION;
+  // 衝刺B全科覆蓋（2027-01-02 使用者選定）：1/9英文、1/10錯題、1/11數學、1/12自然、1/13國文；
+  // 每日嚴格15題簡中難各5打散（後端權威選題）；衝刺期外維持一般輪替，英數自不恢復常態。
+  var SPRINT_ROTATION = {
+    '2027-01-09': { subject: '英文', short: '英', mode: 'daily', filterSubj: '英文' },
+    '2027-01-10': { subject: '跨科錯題重測', short: '錯題', mode: 'wrong_retest', filterSubj: '' },
+    '2027-01-11': { subject: '數學', short: '數', mode: 'daily', filterSubj: '數學' },
+    '2027-01-12': { subject: '自然', short: '自', mode: 'daily', filterSubj: '自然' },
+    '2027-01-13': { subject: '國文', short: '國', mode: 'daily', filterSubj: '國文' }
+  };
   function getRotationForDate(dateStr, wd) {
+    if (SPRINT_ROTATION[dateStr]) return SPRINT_ROTATION[dateStr];
     return (getSeasonQuizMode(dateStr) === 'winter' ? WINTER_ROTATION[wd] : DAILY_ROTATION[wd]) || DAILY_ROTATION[1];
   }
 
@@ -2946,7 +2956,7 @@ window.JH_FEATURE_FLAGS = Object.assign({
     var rot = getRotationForDate(tp.dateStr, wd);
     var resolvedFilter = rot.filterSubj;
     var displaySubject = rot.subject;
-    if (wd === 0 && rot.mode === 'wrong_retest') {
+    if (rot.mode === 'wrong_retest') {
       // 週日錯題重測（2026-12-22 使用者定）：本地錯題本跨科優先，不足才以最弱科補位並標示。
       // filterSubj 保持 ''（跨科）；最弱科僅供補位與向 GAS 取補位池，見 buildTierQuestions/fetchDaily。
       var wrongCntSat = 0;
@@ -5520,6 +5530,47 @@ window.JH_FEATURE_FLAGS = Object.assign({
       || err.name === 'TypeError';
   }
 
+  // 錯題重測嚴格簡中難各5（2027-01-02）：後端wrong_retest未分層（實測4/6/5）；
+  // 不齊時以後端同日daily卷（弱科）新題補缺口難度、換下超額難度錯題（該錯題仍留錯題本下次重測）；
+  // 補不齊嚴格擋下不開卷，不以非5/5/5開卷。兩卷皆後端權威選題，前端不自選題庫。
+  function difficultyCountsOf(qs) {
+    var c = { easy: 0, medium: 0, hard: 0 };
+    (qs || []).forEach(function (q) { if (c[q.difficulty] != null) c[q.difficulty] += 1; });
+    return c;
+  }
+  function rebalanceWrongRetest(qs, term) {
+    var counts = difficultyCountsOf(qs);
+    if (counts.easy === 5 && counts.medium === 5 && counts.hard === 5) return Promise.resolve(qs);
+    return apiGet('startquiz', {
+      mode: 'daily', subject: getWeakestSubject(), poolFilter: '',
+      term: term, date: getTaipeiNow().dateStr, student: cfg.studentId
+    }).then(function (d) {
+      var fill = normalizeQuestionList(d.questions).filter(function (q) { return !isBuiltinQuestion(q); });
+      var out = qs.slice();
+      var ids = {};
+      out.forEach(function (q) { ids[q.id] = true; });
+      ['easy', 'medium', 'hard'].forEach(function (need) {
+        while (difficultyCountsOf(out)[need] < 5) {
+          var cand = null;
+          for (var i = 0; i < fill.length; i++) {
+            if (fill[i].difficulty === need && !ids[fill[i].id]) { cand = fill[i]; break; }
+          }
+          if (!cand) break;
+          var c2 = difficultyCountsOf(out);
+          var excess = ['hard', 'medium', 'easy'].filter(function (k) { return c2[k] > 5; })[0];
+          if (!excess) break;
+          for (var j = out.length - 1; j >= 0; j--) {
+            if (out[j].difficulty === excess) { delete ids[out[j].id]; out[j] = cand; ids[cand.id] = true; break; }
+          }
+        }
+      });
+      var c3 = difficultyCountsOf(out);
+      if (!(out.length === DAILY_QUESTION_COUNT && c3.easy === 5 && c3.medium === 5 && c3.hard === 5)) {
+        var e = new Error('insufficient_questions'); e.code = 'insufficient_questions'; throw e;
+      }
+      return seededShuffleList(out, getTaipeiNow().dateStr + '|wrong_retest|rebalanced|' + out.map(function (q) { return q.id; }).join(','));
+    });
+  }
   function fetchDaily() {
     if (appState.dailyPromise) return appState.dailyPromise;
     var rot0 = getTodayRotation();
@@ -5533,10 +5584,12 @@ window.JH_FEATURE_FLAGS = Object.assign({
       term: term, date: getTaipeiNow().dateStr, student: cfg.studentId
     }).then(function (d) {
       var qs = normalizeQuestionList(d.questions).filter(function (q) { return !isBuiltinQuestion(q); });
-      var rot = getTodayRotation();
       if (qs.length !== DAILY_QUESTION_COUNT) {
         var e = new Error('insufficient_questions'); e.code = 'insufficient_questions'; throw e;
       }
+      return rot0.mode === 'wrong_retest' ? rebalanceWrongRetest(qs, term) : qs;
+    }).then(function (qs) {
+      var rot = getTodayRotation();
       transition('CLOUD_POOL_SET', { pool: qs, gasReachable: true, source: 'cloud' });
       var pack = { ok: true, mode: rot.mode, subject: rot.subject, source: 'cloud',
         localBuiltin: false, questions: qs, allQuestions: qs, backendPaper: true,
@@ -7115,8 +7168,8 @@ window.JH_FEATURE_FLAGS = Object.assign({
         letterBasis: 'original',
         wrongRetestCount: answers.filter(function (a) { return a.retestLabel === '錯題重測'; }).length,
         weakFillCount: answers.filter(function (a) { return a.retestLabel.indexOf('弱科補位') === 0; }).length,
-        payloadVersion: '20261230.6',
-        assetVersion: '20261230.6',
+        payloadVersion: '20270102.7',
+        assetVersion: '20270102.7',
         subjectStats: statsSnap.subjectStats,
         tierStats: statsSnap.tierStats,
         test: !!cfg.testMode
